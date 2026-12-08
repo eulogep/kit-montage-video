@@ -8,18 +8,13 @@
 | Skill | Origine | Licence | Composant (profils) | Réseau | Coût |
 |---|---|---|---|---|---|
 | `a-publier` | locale | à définir par le propriétaire du dépôt | `skills-core` (minimal, standard, montage, motion, audio, analyse, ia, complet) | aucun | gratuit |
-| `general-video` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | aucun | gratuit |
-| `hyperframes` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | npm ; télémétrie (désactivée par le kit) | gratuit en local ; rendu cloud HeyGen optionnel payant |
-| `hyperframes-animation` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | aucun | gratuit |
-| `hyperframes-audio` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | aucun | gratuit |
-| `hyperframes-cli` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | npm ; rendu cloud/lambda optionnel | gratuit en local ; cloud HeyGen/AWS/GCP payant |
-| `hyperframes-core` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | aucun | gratuit |
-| `hyperframes-creative` | upstream `hyperframes` | Apache-2.0 (polices incluses : SIL OFL 1.1) | `skills-motion` (standard, motion, complet) | aucun | gratuit |
-| `hyperframes-keyframes` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | aucun | gratuit |
+| `hyperframes` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | npm ; note d'usage `events` (bloquée : télémétrie désactivée par le kit) | gratuit en local ; rendu cloud et médias HeyGen payants (crédits) |
+| `hyperframes-cli` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | npm ; rendu cloud optionnel ; `feedback` (bloqué : télémétrie désactivée) | gratuit en local ; cloud render payant (crédits HeyGen) |
 | `hyperframes-registry` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | registre HyperFrames | gratuit |
-| `hyperframes-studio` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | local | gratuit |
-| `media-use` | upstream `hyperframes` | Apache-2.0 | `skills-media` (montage, motion, audio, ia, complet) | CDN HeyGen (LUT, BGM), API Gemini/ElevenLabs/HeyGen si clés, télémétrie PostHog (désactivée par le kit) | gratuit en local ; fournisseurs payants seulement si une clé est configurée |
+| `media-use` | upstream `hyperframes` | Apache-2.0 | `skills-media` (montage, motion, audio, ia, complet) | HeyGen (si connecté), Openverse, CDN HeyGen (LUT), télémétrie PostHog (désactivée par le kit) | gratuit en local ; `generate` consomme des crédits HeyGen ; consigne amont « ne pas annoncer les prix » remplacée par la règle du kit (annoncer et demander) |
 | `remotion-best-practices` | upstream `remotion-skills` | NON DÉCLARÉE upstream — redistribution à valider | `skills-motion` (standard, motion, complet) | npm | Remotion License : licence entreprise au-delà de 3 salariés |
+| `reverse-any-video` | upstream `hyperframes` | Apache-2.0 (skill) ; fonction HyperFrames Pro | `skills-hyperframes-pro` (complet) | API HeyGen (vérification Pro), rendu cloud, re-tournage HeyGen des personnes | abonnement HyperFrames Pro + crédits HeyGen |
+| `style-sampling` | upstream `hyperframes` | Apache-2.0 (skill) ; modèles de style HyperFrames Pro | `skills-hyperframes-pro` (complet) | API HeyGen | abonnement HyperFrames Pro + crédits HeyGen |
 | `watch-video` | locale | à définir par le propriétaire du dépôt | `skills-core` (minimal, standard, montage, motion, audio, analyse, ia, complet) | plateforme vidéo si URL | gratuit |
 | `youtube-marketing` | upstream `youtube-marketing-skills` | MIT | `skills-marketing` (standard, complet) | API YouTube et DataForSEO si connectées | DataForSEO payant ; API YouTube gratuite avec quotas |
 
@@ -27,9 +22,9 @@
 
 ### hyperframes
 - Dépôt : https://github.com/heygen-com/hyperframes
-- Instantané : `0c2c4248e6` (2026-09-28), CLI 0.8.87
+- Instantané : `a3881de5e5` (2026-12-08), CLI 0.10.25
 - Licence : Apache-2.0
-- Mise à jour : Mécanisme natif : `npx hyperframes skills check|update` (skills versionnées avec le CLI). Le kit fige l'instantané et épingle le CLI 0.8.87 en cohérence. L'upstream a depuis restructuré ses skills (workflows retirés le 2026-10-21, cœur actuel : hyperframes, hyperframes-cli, hyperframes-registry, media-use, reverse-any-video, style-sampling) : migration à planifier en bloc (voir docs/ROADMAP.md).
+- Mise à jour : Mécanisme natif : `npx hyperframes skills check|update` (skills versionnées avec le CLI ; la mise à jour est une action de l'utilisateur). Le kit fige le jeu de base du tag v0.10.25 et épingle le CLI assorti (npx + HYPERFRAMES_STANDALONE_CLI_VERSION, lu par le lanceur scripts/plugin-cli.mjs). Mettre à jour = nouvel instantané testé (rendu de référence + tests Node), jamais `skills update` seul : le kit conserverait alors les skills modifiées hors de lui.
 
 ### remotion-skills
 - Dépôt : https://github.com/remotion-dev/skills
@@ -51,78 +46,34 @@
 - Écrit dans : ~/Downloads/A-PUBLIER (ou $A_PUBLIER_DIR)
 - Chevauchements : youtube-marketing (/youtube-metadata produit aussi titres/tags) : a-publier est le point de retrait, youtube-marketing peut alimenter son contenu
 
-### `general-video`
-- Rôle : Compositions HyperFrames libres et longues : sizzle reels, vidéos de marque, montages.
-- Déclencheurs : vidéo de marque, montage long, flow: companion
-- Outils requis : node
-- Écrit dans : dossier du projet
-
 ### `hyperframes`
-- Rôle : Point d'entrée obligatoire de HyperFrames : état du projet, entretien d'intention, routage vers un workflow.
-- Déclencheurs : faire/animer/rendre une vidéo, motion graphic, HyperFrames
-- Outils requis : node, npx hyperframes
+- Rôle : Point d'entrée de toute vidéo HyperFrames : contrat de rendu, boucle de travail (check, snapshot, preview avant rendu), références par type de vidéo (lancement, explainer, musique, données, vertical, 3D, personnage), mouvement, look, sous-titres, son. Absorbe les anciennes hyperframes-core/-animation/-keyframes/-creative/-studio et general-video.
+- Déclencheurs : faire/animer/rendre une vidéo, motion graphic, explainer, sous-titres, HyperFrames
+- Outils requis : node, npx hyperframes (via scripts/plugin-cli.mjs), ffmpeg
 - Écrit dans : dossier du projet
-- Fournisseurs externes : HeyGen (optionnel)
-- Chevauchements : remotion-best-practices (autre moteur) : HyperFrames est le moteur par défaut sauf demande explicite de React/Remotion; ECC remotion-video-creation, manim-video
+- Fournisseurs externes : HeyGen (optionnel, crédits)
+- Chevauchements : remotion-best-practices (autre moteur) : HyperFrames est le moteur par défaut sauf demande explicite de React/Remotion
 - ⚠️ Route vers des workflows chargés à la demande (faceless-explainer, pr-to-video, product-launch-video, motion-graphics…) via `npx hyperframes skills update <nom>` : nécessite le réseau.
 
-### `hyperframes-animation`
-- Rôle : Règles de mouvement, blueprints de scènes, transitions, adaptateurs (GSAP, Lottie, Three.js…).
-- Déclencheurs : animation, transition, blueprint
-- Outils requis : node
-- Écrit dans : dossier du projet
-- Chevauchements : ECC motion-foundations/patterns/advanced (mêmes thèmes, génériques)
-
-### `hyperframes-audio`
-- Rôle : Mixage dans une composition : fondus, ducking, effets, automation.
-- Déclencheurs : ducking, fondu, mixage
-- Outils requis : node
-- Écrit dans : dossier du projet
-- Chevauchements : media-use (sourcing audio) : frontière nette documentée par l'upstream
-
 ### `hyperframes-cli`
-- Rôle : Boucle CLI : init, lint, check, preview, render, doctor, transcribe, tts…
+- Rôle : CLI : init, check, snapshot, preview, render, cloud render, historique de projet, lecture du JSON et reprise sur erreur.
 - Déclencheurs : render, preview, erreur de rendu
 - Outils requis : npx hyperframes
 - Écrit dans : dossier du projet
-- Fournisseurs externes : HeyGen cloud, AWS Lambda, Google Cloud Run
-
-### `hyperframes-core`
-- Rôle : Contrat de composition HTML (data-*, pistes, déterminisme).
-- Déclencheurs : chargé par /hyperframes
-- Outils requis : node
-- Écrit dans : dossier du projet
-
-### `hyperframes-creative`
-- Rôle : Direction créative : palettes, typographie, narration, presets de cadre.
-- Déclencheurs : palette, typographie, style
-- Outils requis : node, python3
-- Écrit dans : dossier du projet
-
-### `hyperframes-keyframes`
-- Rôle : Images clés, zooms, mouvements de caméra seek-safe.
-- Déclencheurs : punch-in, Ken Burns, keyframes
-- Outils requis : node
-- Écrit dans : dossier du projet
+- Fournisseurs externes : HeyGen cloud
 
 ### `hyperframes-registry`
-- Rôle : Blocs et composants prêts à l'emploi (effets nommés : glitch, grain, CRT…). À consulter avant de recréer un effet.
+- Rôle : ~450 blocs et composants prêts à l'emploi (transitions, titres, sous-titres, graphiques, cartes, 3D). À consulter avant de recréer un effet nommé.
 - Déclencheurs : effet nommé, bloc, composant
 - Outils requis : npx hyperframes
 - Écrit dans : dossier du projet
 
-### `hyperframes-studio`
-- Rôle : Collaboration dans HyperFrames Studio : plan, storyboard, zones de sécurité.
-- Déclencheurs : Studio, storyboard
-- Outils requis : npx hyperframes
-- Écrit dans : dossier du projet
-
 ### `media-use`
-- Rôle : Médias : musique, SFX, images, logos, voix (TTS), étalonnage/LUT, transcription ; registre (ledger) des médias.
+- Rôle : Médias pour une vidéo HyperFrames : musique, SFX, images, icônes, logos, voix off, avatar, vidéo générée, transcription, détourage, étalonnage ; mixage (ancienne hyperframes-audio). Chemin gratuit local ou HeyGen.
 - Déclencheurs : musique, SFX, voix off, LUT, transcription
-- Outils requis : node, ffmpeg, python3, whisper.cpp / parakeet
-- Écrit dans : dossier du projet, ~/.hyperframes (cache médias)
-- Fournisseurs externes : Google Gemini (GEMINI_API_KEY), ElevenLabs (ELEVENLABS_API_KEY), HeyGen (HEYGEN_API_KEY), Google Cloud (GOOGLE_APPLICATION_CREDENTIALS)
+- Outils requis : node, npx hyperframes media-use, ffmpeg, whisper.cpp, kokoro-onnx (voix gratuite)
+- Écrit dans : dossier du projet, ~/.media (cache global)
+- Fournisseurs externes : HeyGen (crédits), Google Gemini (GEMINI_API_KEY), ElevenLabs (ELEVENLABS_API_KEY)
 - Chevauchements : remotion-superpowers add-music/add-voiceover/find-footage (Pexels, Replicate…)
 
 ### `remotion-best-practices`
@@ -131,6 +82,22 @@
 - Outils requis : node, npx remotion
 - Écrit dans : dossier du projet
 - Chevauchements : remotion-superpowers remotion-production; ECC remotion-video-creation; MCP remotion-documentation
+
+### `reverse-any-video`
+- Rôle : Reconstruire une vidéo en projet HyperFrames éditable, comparé image par image à l'original (coupes, calques, timing).
+- Déclencheurs : refaire / reproduire / copier une vidéo, reverse
+- Outils requis : npx hyperframes reverse|measure|diff, ffmpeg
+- Écrit dans : dossier du projet
+- Fournisseurs externes : HeyGen (Pro, crédits)
+- Chevauchements : watch-video (analyse locale gratuite, sans reconstruction)
+
+### `style-sampling`
+- Rôle : Nouvel épisode dans un style éprouvé (5 modèles : Collage, Finance, Science animée, Marque 3D, True crime 3D) sur le sujet de l'utilisateur.
+- Déclencheurs : un épisode de, dans le style de
+- Outils requis : npx hyperframes templates|media-use
+- Écrit dans : dossier du projet
+- Fournisseurs externes : HeyGen (Pro, crédits)
+- Chevauchements : hyperframes references/look.md (style d'après une référence, gratuit)
 
 ### `watch-video`
 - Rôle : Faire « voir » une vidéo à Claude : planches d'images + transcription alignée.

@@ -1,5 +1,8 @@
 # Audit du kit montage vidéo — phase P0
 
+> Audit réalisé en P0 (état du dépôt avant modifications). Évolutions depuis : `CHANGELOG.md` (P1 : HyperFrames 0.10.25,
+> planificateur, mémoire, marques, projets).
+
 Audit réalisé le 2026-12-08 sur `imraninho366/kit-montage-video` @ `5b4660a` (branche `main`),
 comparé à l'archive `kit-montage-video-main (1).zip` fournie. Machine de vérification : macOS 26.2,
 Apple Silicon (arm64), 16 Go, ffmpeg 9.0.1, whisper.cpp 1.9.6, Node 26.8.1, Python 3.15.2.

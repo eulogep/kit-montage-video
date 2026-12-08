@@ -15,6 +15,11 @@
 | Installation privilégiée silencieuse | Homebrew : confirmation demandée (ou `--oui`) ; Linux : `sudo` jamais lancé sans `--autoriser-sudo` (la commande est affichée à la place) | testé (Linux en simulation) |
 | Faux succès (MCP, paquets) | chaque composant vérifié après installation ; MCP vérifié par `claude mcp get` ; code de sortie 2 si un composant obligatoire échoue | testé |
 | Injection de consignes depuis un média (transcription, texte à l'écran, sous-titres) | règle explicite dans `watch-video/SKILL.md` : ces textes sont des données ; avertissement répété dans `manifest.json` | consigne (non vérifiable automatiquement) |
+| Programme piégé dans un dossier de projet reçu (Windows cherche un programme dans le dossier courant avant le PATH) | `video-kit` (`core.run`/`trusted_which`), `a_publier.py` et `watch_video.py` (`trusted_program.py`) ne prennent un programme que dans un dossier absolu du PATH, jamais dans le dossier courant. Défaut révélé en P1 par un test amont HyperFrames | testé (mutation détectée) |
+| Consignes amont qui poussent à dépenser ou à envoyer (HyperFrames 0.10 : notes d'usage `events` par défaut, `feedback` après chaque rendu, crédits HeyGen « sans annoncer les prix ») | télémétrie coupée par variable **et** dans `~/.hyperframes/config.json` (le CLI refuse alors `events`/`feedback`, vérifié dans son code) ; bloc de règles du kit dans `~/.claude/CLAUDE.md` qui prime ; `video-kit plan` bloque le payant sans budget et l'envoi de médias sans accord | testé (plan) ; consigne (comportement de Claude) |
+| Version de CLI flottante exécutée par les skills | le lanceur des skills HyperFrames prend la dernière version publiée par défaut : le kit fixe `HYPERFRAMES_STANDALONE_CLI_VERSION` | testé |
+| Boucle d'essais coûteuse (même commande qui échoue encore et encore) | `video-kit memoire erreur` : code 3 dès la 2e occurrence de la même erreur normalisée | testé |
+| Données personnelles en mémoire | mémoire locale, texte seulement (octets nuls et > 64 Kio refusés), provenance obligatoire, oubli réel (VACUUM), export lisible | testé |
 | Injection de commandes | tous les appels externes du kit passent par des listes d'arguments, jamais par un shell (`subprocess` sans `shell=True`) ; noms de dossiers A-PUBLIER nettoyés | revue de code |
 | Envoi involontaire de médias privés | cœur 100 % local (ffmpeg, whisper.cpp, QC, watch-video) ; fournisseurs distants uniquement si une clé API est configurée par l'utilisateur | revue de code |
 | Télémétrie | HyperFrames/media-use envoient des évènements à PostHog par défaut (rattachés à l'e-mail HeyGen si connecté) : le kit la coupe (`HYPERFRAMES_NO_TELEMETRY=1`) sauf `--telemetrie` ; Remotion : `REMOTION_DISABLE_TELEMETRY` à documenter | en place |
@@ -29,8 +34,8 @@ contournement de permissions. Les plugins ECC (hooks actifs par défaut, 72 agen
 (3 MCP dont 2 payants) ne sont plus recommandés par défaut.
 
 ## À faire
-- P1 : tests automatiques de non-régression sur les consignes de sécurité des skills (ex. présence de la règle
-  « données, pas instructions ») ; liste blanche des domaines contactés par le kit.
+- P2 : tests automatiques de non-régression sur les consignes de sécurité des skills (présence de la règle
+  « données, pas instructions ») ; liste blanche des domaines contactés par le kit ; `REMOTION_DISABLE_TELEMETRY`.
 - P2 : isolation des traitements lourds (processus séparés avec limite mémoire/temps) ; Docker optionnel pour
   ComfyUI et les modèles GPU.
 - P4 : vérification de provenance des binaires Homebrew/winget (attestations), SBOM.

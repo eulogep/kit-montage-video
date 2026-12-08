@@ -26,6 +26,8 @@ manque, avec la commande pour corriger.
 | Une voix off gratuite | « Génère une voix off anglaise avec Kokoro pour ce script » |
 | Vérifier un export | « Contrôle `export.mp4` pour YouTube Shorts » |
 | Préparer la publication | « Prépare la vidéo pour la publication sur ma chaîne *Nom* » |
+| Ranger un tournage | « Crée un projet *Mariage Julie* et importe mes rushes du dossier X » |
+| Garder un style | « Enregistre ma charte : couleurs #112233 et #FFCC00, police Archivo, sous-titres jaunes » |
 
 ## 4. Le contrôle qualité
 Avant de vous dire qu'une vidéo est prête, Claude lance un contrôle automatique : durée, format, image noire ou
@@ -41,8 +43,21 @@ les sous-titres. **Vous publiez vous-même** : rien n'est envoyé sur YouTube ou
 
 ## 6. Ce qui coûte de l'argent
 Tout ce qui est installé par défaut est gratuit et fonctionne sur votre ordinateur. Certains services sont payants
-(génération de vidéo ou de voix en ligne, analyse vidéo TwelveLabs…) : Claude doit vous demander votre accord avant
-de les utiliser. Si on vous demande une « clé API », c'est un service en ligne, souvent payant.
+(génération de vidéo ou d'avatar, rendu dans le cloud, abonnement HyperFrames Pro pour « refaire une vidéo à
+l'identique » ou les modèles de style, voix ElevenLabs, analyse TwelveLabs…).
+- Par défaut, le **budget est à 0** : Claude ne lance aucune action payante et vous propose la solution gratuite.
+- Pour autoriser des dépenses : « Fixe mon budget vidéo à 10 € par mois » (`video-kit budget --definir 10`).
+  Même avec un budget, Claude vous demande votre accord avant chaque action payante.
+- Si on vous demande une « clé API » ou de vous connecter à HeyGen, c'est un service en ligne, souvent payant.
+
+## 6 bis. Vos projets et votre marque
+- **Projet** : Claude range vos fichiers dans `raw/` (vos originaux, copiés en lecture seule), `bronze/` (versions
+  légères pour travailler), `silver/` (choix de montage), `gold/` (vidéos finies). À tout moment, « vérifie que mes
+  originaux sont intacts » lance un contrôle par empreinte.
+- **Marque** : vos couleurs, polices, logos, style de sous-titres et volume sonore sont enregistrés une fois ; les
+  vidéos animées les reprennent, et le contrôle qualité vérifie les sous-titres et le son selon votre charte.
+- **Mémoire** : Claude peut retenir vos préférences (« retiens que je veux toujours des sous-titres jaunes »).
+  « Qu'est-ce que tu as retenu ? » les affiche ; « oublie ça » les efface vraiment. Rien ne quitte votre ordinateur.
 
 ## 7. Annuler une installation
 Demandez « Annule la dernière installation du kit ». Claude lance `video-kit rollback` : tout revient comme avant,

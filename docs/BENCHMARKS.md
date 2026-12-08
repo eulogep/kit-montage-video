@@ -74,3 +74,29 @@ machine d'audit. Le README annonçait 15 à 40 min ; non vérifié.
 GPU (pas d'outil fiable de mesure GPU par processus sur macOS sans privilèges), coût par vidéo et tokens réels
 d'une session Claude (nécessite les journaux d'usage), qualité perceptuelle des exports (VMAF disponible dans
 ffmpeg : à intégrer), modèles Whisper plus gros, faster-whisper, DeepFilterNet, Real-ESRGAN.
+
+
+## P1 — HyperFrames 0.10.25 et planificateur (2026-12-08)
+
+### Rendu HyperFrames : 0.10.25 contre 0.8.87 (même composition, 1080×1920, 10 s, qualité draft)
+| Essai | 0.10.25 (lanceur des skills) | 0.8.87 (`npx hyperframes@0.8.87`) |
+|---|---|---|
+| 1er (à froid) | 44,6 s | — |
+| 1 | 7,4 s | échec (code 1) après 40,7 s |
+| 2 | 78,1 s | 70,4 s |
+| 3 | 8,1 s | 9,7 s |
+
+Forte variabilité non expliquée (deux essais vers 70–80 s, un sur chaque version) : **aucune conclusion de vitesse**
+n'est tirée. À refaire en P4 avec médiane et écart-type sur 10 essais. La mesure P0 (26,3 s) était un essai unique.
+
+### Contexte chargé par les skills (mesuré sur les fichiers)
+| | Fin de P0 (HyperFrames 0.8.87) | Fin de P1 (0.10.25) |
+|---|---|---|
+| Fichiers `SKILL.md` | 15 | 10 |
+| Descriptions (toujours présentes dans le contexte de Claude Code) | 3 621 caractères | **2 452 caractères (−32 %)** |
+| Corps de tous les `SKILL.md` (chargés à l'appel) | 178 763 caractères | **57 177 caractères (−68 %)** |
+
+### Instructions prescrites par `video-kit plan` (21 scénarios de `tests/python/test_p1.py`)
+Somme des `SKILL.md` à charger selon le plan : médiane **4 240** octets, moyenne 6 026, maximum 21 980, contre
+57 761 pour toutes les skills ; 10 scénarios sur 21 n’en demandent aucune (outils seuls). Estimation ≈ 4 caractères
+par token. C'est ce que le plan **prescrit**, pas une mesure de ce que Claude charge réellement.

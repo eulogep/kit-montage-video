@@ -21,6 +21,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
+from trusted_program import find_program
+
 # Accents et flèches lisibles même dans la console Windows
 for flux in (sys.stdout, sys.stderr):
     try:
@@ -65,7 +67,7 @@ def lier(src, dst):
 def duree(fichier):
     try:
         s = float(subprocess.check_output(
-            ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(fichier)],
+            [find_program('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(fichier)],
             text=True).strip())
         return f'{int(s // 60)}:{int(s % 60):02d}'
     except Exception:
@@ -75,7 +77,7 @@ def duree(fichier):
 def resolution(fichier):
     try:
         return subprocess.check_output(
-            ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+            [find_program('ffprobe'), '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
              '-of', 'csv=s=x:p=0', str(fichier)], text=True).strip().replace('x', '×')
     except Exception:
         return '?'
@@ -281,11 +283,11 @@ def ouvrir_dossier(chemin):
     chemin.mkdir(parents=True, exist_ok=True)
     try:
         if sys.platform == 'darwin':
-            subprocess.run(['open', str(chemin)], check=False)
+            subprocess.run([find_program('open'), str(chemin)], check=False)
         elif os.name == 'nt':
             os.startfile(str(chemin))  # Explorateur Windows
         else:
-            subprocess.run(['xdg-open', str(chemin)], check=False)
+            subprocess.run([find_program('xdg-open'), str(chemin)], check=False)
     except Exception as e:
         print(f'Impossible d’ouvrir le dossier ({e}) : {chemin}')
 

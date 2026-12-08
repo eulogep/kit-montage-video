@@ -1,6 +1,16 @@
 # Workflows
 
 Chaque workflow indique les skills à charger (et seulement celles-là), les outils et la vérification finale.
+Pour une demande quelconque : `bin/video-kit plan "<demande>"` donne la même chose, calculée sur la machine.
+
+## 0. Démarrer un projet
+```bash
+bin/video-kit projet creer ~/Videos/interview --fps 30 --marque "Ma marque"
+bin/video-kit projet importer ~/Videos/interview ~/Desktop/rush1.mov ~/Desktop/rush2.mov
+bin/video-kit projet preparer ~/Videos/interview     # proxys 540p + audio 16 kHz dans bronze/
+bin/video-kit projet verifier ~/Videos/interview     # originaux intacts ?
+```
+Travailler sur `bronze/` ; écrire les décisions dans `silver/` ; exporter dans `gold/`.
 
 ## 1. Analyser une vidéo (la sienne ou une référence autorisée)
 Skill : `watch-video`. Outils : yt-dlp (si URL), ffmpeg, whisper-cli.
@@ -20,10 +30,13 @@ whisper-cli -m ~/.claude/models/ggml-large-v3-turbo-q5_0.bin -f voix-coupee.wav 
 Vérification : `bin/video-kit qc export.mp4 --brief youtube --srt sous-titres.srt`.
 
 ## 3. Motion design
-Skill d'entrée : `/hyperframes` (elle charge elle-même core/animation/keyframes/registry selon le besoin).
+Skill d'entrée : `/hyperframes` (contrat, boucle de travail, références par type de vidéo) + `hyperframes-cli`.
+Avant de créer un effet à la main, chercher un bloc existant (`hyperframes-registry`, ~450 blocs). Médias
+(musique, SFX, logo, voix) : `media-use`, voie gratuite locale d'abord.
 Remotion seulement si une composition React est explicitement demandée (`remotion-best-practices`).
-Avant de créer un effet à la main, chercher un bloc existant (`hyperframes-registry`).
-Vérification : rendu → `video-kit qc` avec le brief (résolution, fps, durée) → `watch-video` pour regarder.
+Marque : `bin/video-kit marque appliquer "Ma marque" --projet <dossier>` écrit `design.md`, lu par HyperFrames.
+Vérification : rendu → `video-kit qc --brief <brief.json> --marque "Ma marque"` → `watch-video` pour regarder.
+Interdit sans accord : `cloud render`, `generate`, `feedback`, `events` (voir CLAUDE.md).
 
 ## 4. Livrer
 Skill : `a-publier`. `a_publier.py video "<Chaîne>" "<Titre>" --video rendu.mp4 --miniatures a.png b.png c.png --srt st.srt`
@@ -37,3 +50,11 @@ utiliser les commandes qui écrivent sur YouTube (`/youtube-batch-seo`, `/youtub
 
 ## 6. Contrôler une machine
 `bin/video-kit doctor` · `bin/video-kit status` · `bin/video-kit benchmark`.
+
+## 7. Quand une commande échoue
+```bash
+bin/video-kit memoire erreur --commande "<commande>" --message "<1re ligne de l'erreur>"
+```
+Code 3 = cette erreur s'est déjà produite : ne pas réessayer à l'identique ; appliquer la solution connue si elle
+est affichée, sinon changer d'approche ou demander. Une fois résolue :
+`bin/video-kit memoire solution <signature> --contenu "<ce qui a marché>" --source "<mesure/utilisateur>"`.

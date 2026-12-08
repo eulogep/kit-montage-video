@@ -65,6 +65,20 @@ Plugins optionnels, à taper dans Claude Code :
 TwelveLabs et Replicate (dans ce plugin) sont payants. ECC n'est plus recommandé par défaut
 (voir `docs/SKILLS_REGISTRY.md`).
 
-## Télémétrie
-Par défaut le kit ajoute `HYPERFRAMES_NO_TELEMETRY=1` dans un bloc délimité de `~/.zshrc` (ou `~/.bashrc`).
-Pour garder la télémétrie : `--telemetrie`.
+## Télémétrie et version de HyperFrames
+Par défaut le kit ajoute `HYPERFRAMES_NO_TELEMETRY=1` dans un bloc délimité de `~/.zshrc` (ou `~/.bashrc`) et lance
+`hyperframes telemetry disable` (réglage persistant dans `~/.hyperframes/config.json`, sauvegardé avant). Pour garder
+la télémétrie : `--telemetrie`. Le même bloc fixe `HYPERFRAMES_STANDALONE_CLI_VERSION` : sans lui, les skills
+HyperFrames lanceraient la dernière version publiée du CLI au lieu de celle testée avec elles. Sous Windows (pas de
+bloc de profil) : définir cette variable dans les variables d'environnement de l'utilisateur.
+
+## Règles globales pour Claude
+Le composant `claude-rules` (dans tous les profils) ajoute un bloc délimité à `~/.claude/CLAUDE.md` :
+argent, envois, publication, vérité, originaux. Le reste du fichier n'est pas touché ; copie de sauvegarde avant
+écriture ; retiré par `uninstall`, annulé par `rollback`.
+
+## Mise à jour depuis une version antérieure du kit
+`git pull` puis `bin/video-kit update`. Les skills installées par une ancienne version (même par l'ancien
+`install.sh`, sans état) sont reconnues par leur empreinte (`manifests/skills-history.json`) et mises à jour ; les
+7 skills que HyperFrames a retirées (`hyperframes-core`, `-animation`, `-keyframes`, `-creative`, `-studio`, `-audio`,
+`general-video`) sont mises de côté. Une skill **modifiée par vous** n'est jamais touchée sans `--force`.

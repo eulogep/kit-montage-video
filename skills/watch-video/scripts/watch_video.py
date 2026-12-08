@@ -23,6 +23,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from trusted_program import find_program
+
 for flux in (sys.stdout, sys.stderr):
     try:
         flux.reconfigure(encoding='utf-8')
@@ -33,8 +35,19 @@ HOME = Path(os.environ.get('VIDEO_KIT_HOME', Path.home()))
 CACHE = HOME / '.claude' / 'video-kit' / 'cache' / 'watch'
 
 
+def trouve(nom):
+    """Chemin absolu d'un programme pris dans le PATH, jamais dans le dossier courant (protection Windows)."""
+    try:
+        return find_program(nom)
+    except FileNotFoundError:
+        return None
+
+
 def run(cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, errors='replace', **kw)
+    exe = cmd[0] if os.path.isabs(cmd[0]) else trouve(cmd[0])
+    if not exe:
+        return subprocess.CompletedProcess(cmd, 127, '', f'{cmd[0]} introuvable')
+    return subprocess.run([exe, *cmd[1:]], capture_output=True, text=True, errors='replace', **kw)
 
 
 def probe(src):
@@ -67,7 +80,7 @@ def empreinte(src):
 
 
 def telecharger(url, work):
-    if not shutil.which('yt-dlp'):
+    if not trouve('yt-dlp'):
         sys.exit('yt-dlp introuvable : video-kit install, ou fournir un fichier local.')
     out = work / 'source.%(ext)s'
     r = run(['yt-dlp', '--no-playlist', '-f', 'bv*[height<=1080]+ba/b[height<=1080]/b',
@@ -130,7 +143,7 @@ def extraire_images(src, dossier, instants, largeur=360):
 
 
 def transcrire(src, work, modele, langue):
-    if not shutil.which('whisper-cli'):
+    if not trouve('whisper-cli'):
         return None, 'whisper-cli introuvable'
     if not modele.exists():
         return None, f'modèle absent : {modele}'
@@ -164,7 +177,7 @@ def main():
     a = p.parse_args()
 
     for outil in ('ffmpeg', 'ffprobe'):
-        if not shutil.which(outil):
+        if not trouve(outil):
             sys.exit(f'{outil} introuvable : video-kit install')
     work = Path(a.out).expanduser() if a.out else Path(tempfile.mkdtemp(prefix='watch-video-'))
     work.mkdir(parents=True, exist_ok=True)

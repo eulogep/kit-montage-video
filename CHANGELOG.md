@@ -1,5 +1,40 @@
 # Journal des modifications
 
+## 2.1.0-p1 — 2026-12-08 (branche `video-agent-os/p1`, point de restauration : tag `restore/pre-p1`)
+
+### Ajouté
+- `video-kit plan` : registre de 21 capacités (`manifests/capabilities.json`) → skills à charger, outils manquants,
+  coûts, matériel, vérifications ; payant bloqué sans budget, envoi de médias bloqué sans accord, alternative gratuite.
+- `video-kit memoire` (alias `memory`) : mémoire SQLite avec provenance, oubli réel, export/import, réinitialisation
+  par déplacement, détection de boucle d'erreurs (code 3), journal des plans.
+- `video-kit budget` : budget mensuel (0 par défaut) et dépenses notées.
+- `video-kit marque` : identité de marque validée ; `appliquer` écrit le `design.md` lu par HyperFrames ; `qc --marque`.
+- `video-kit projet` : projet raw/bronze/silver/gold, originaux en lecture seule et vérifiés par empreinte, proxys.
+- Composant `claude-rules` : bloc de règles du kit dans `~/.claude/CLAUDE.md` (réversible), dans tous les profils.
+- Composant `skills-hyperframes-pro` (profil complet) : `reverse-any-video`, `style-sampling` (abonnement payant).
+- `doctor` : skills retirées encore présentes, version du CLI HyperFrames épinglée, règles globales, télémétrie persistante.
+- 31 tests (81 au total), tests par mutation.
+
+### Modifié
+- **HyperFrames 0.8.87 → 0.10.25** (tag v0.10.25) : skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry`,
+  `media-use` mises à jour ; `hyperframes-core`, `-animation`, `-keyframes`, `-creative`, `-studio`, `-audio` et
+  `general-video` retirées par l'amont (contenu repris dans `hyperframes/references` et `media-use/references`) et mises
+  de côté à l'installation si intactes.
+- Version du CLI exécutée par les skills épinglée (`HYPERFRAMES_STANDALONE_CLI_VERSION`) ; télémétrie coupée aussi de
+  façon persistante (`~/.hyperframes/config.json`, sauvegardé).
+- L'installateur reconnaît les copies installées par toute version antérieure du kit (`manifests/skills-history.json`)
+  et les met à jour, au lieu de les prendre pour des modifications de l'utilisateur.
+- `qc` : limites de sous-titres réglables par le brief (`subtitle_max_chars`, `subtitle_max_cps`).
+
+### Corrigé
+- Sécurité (Windows) : `a_publier.py`, `watch_video.py` et `video-kit` pouvaient lancer un `ffmpeg`/`ffprobe` piégé
+  placé dans le dossier courant. Programmes désormais pris dans le PATH seulement (`trusted_program`).
+
+### Connu / non résolu
+- 38 échecs de tests Node amont, tous expliqués (`tests/known-failures.json`), dont 1 défaut amont reproduit dans l'amont.
+- Adaptateurs Codex/OpenCode non réalisés (outils absents) ; CI non exécutée ; Windows, Linux, Mac Intel non testés.
+- Temps de rendu très variables d'un essai à l'autre : pas de conclusion de performance.
+
 ## 2.0.0-p0 — 2026-12-08 (branche `video-agent-os/p0`, point de restauration : tag `restore/pre-p0`)
 
 ### Ajouté

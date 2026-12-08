@@ -1,0 +1,140 @@
+{
+ "schema": 1,
+ "notes": "Empreintes des skills publiées par les versions successives du kit (git). Générées par tools/dev/skills_history.py.",
+ "skills": {
+  "general-video": [
+   {
+    "hash": "4d292332df47a047d49bb4e5f17931f857456f01cb42fead1cfdee6b4e881509",
+    "commit": "82d6083"
+   }
+  ],
+  "higgsfield-generate": [
+   {
+    "hash": "1b877a33c0f8e19266f397cbf295b4b8a0d9222e87aa9a404b28b30e517e9098",
+    "commit": "82d6083"
+   }
+  ],
+  "higgsfield-marketplace-cards": [
+   {
+    "hash": "eaf580e088ae57904e5bc96b9039959b68ec016fe984cd01c3ddd591583e0b81",
+    "commit": "82d6083"
+   }
+  ],
+  "higgsfield-product-photoshoot": [
+   {
+    "hash": "01ae10dbc7cf4127aeeb517136b0e9b3cb59609610df572f8c4ec4a5ca2a760c",
+    "commit": "82d6083"
+   }
+  ],
+  "higgsfield-soul-id": [
+   {
+    "hash": "55c8ef29987f195c78a75ab30218193aac665445be57d821a1d6eac5e5c5eb54",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes": [
+   {
+    "hash": "9231ef4c9ef0d09c355cec558bd2db9d774090e891068430b9db3c6ae8d45d7f",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-animation": [
+   {
+    "hash": "08ef8e0398017e6702aaeb59579cbcb5995421246b480fe2d0af9da0aff5625a",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-audio": [
+   {
+    "hash": "92753e6bb429e8fda7baf1e7912e0215e9c5acfb167db5f239d93377859576dc",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-cli": [
+   {
+    "hash": "1eb5d4e326d92eacf7b5ce9478290ccd7e279b23ff9e0d16c886160e8bd36f6e",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-core": [
+   {
+    "hash": "4558127682a0dfb6e2e24bc4add5a9236bba0674d3f6485bfd333a4d63c7bac4",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-creative": [
+   {
+    "hash": "75e435e9e1eba7bc41369949d0d6dd5bb363f772da3632a251fa6d3e7f34c39f",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-keyframes": [
+   {
+    "hash": "c39c8d0499bca7d18eb95a2e10ac0203e985b30770555add947af4165dd0b16a",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-registry": [
+   {
+    "hash": "abc28b6cb44f06f35765bcddbd5000fbdcc80b3e51c5e495201ab5280e1338e5",
+    "commit": "82d6083"
+   }
+  ],
+  "hyperframes-studio": [
+   {
+    "hash": "dd6988f737581917cc8691d0a2dc63a803d18173d7da51427baeeab5ed843938",
+    "commit": "82d6083"
+   }
+  ],
+  "media-use": [
+   {
+    "hash": "c29e082cbc5bda2c937dc09364c1b561428857f74199517ee7af606461fa18df",
+    "commit": "82d6083"
+   }
+  ],
+  "remotion-best-practices": [
+   {
+    "hash": "dfe6733397cc23d75522e633c425dca1faf1d5cbd60ccd5866829fd20631d6e2",
+    "commit": "82d6083"
+   }
+  ],
+  "watch-video": [
+   {
+    "hash": "c3f8c867718467f2c47daebee9b61e223f0016d72c8714ea19d44757fea00346",
+    "commit": "82d6083"
+   },
+   {
+    "hash": "f3716e4c925028a80e83517ba2b0e96e3cbb592a2628c367773362e8e2423bcf",
+    "commit": "34f68f2"
+   },
+   {
+    "hash": "fff39fc656f66fc9202fe8fb85e7375b64a01ac0dccbd05bf0a2ebcc25d9450c",
+    "commit": "7d07bb0"
+   }
+  ],
+  "youtube-marketing": [
+   {
+    "hash": "54e668977f81e2b8170f501aef4e2cc059d4ce4cda1e58b8d245831a80d235fb",
+    "commit": "82d6083"
+   }
+  ],
+  "a-publier": [
+   {
+    "hash": "69b7d078e9ac6b7aa13265bbdf7585e8b5e28074afe15540af3cb2c84df38958",
+    "commit": "c23e750"
+   },
+   {
+    "hash": "c69ee29f34f3dbb625fb9867d4eeb8295aa3842654e07ea8e653a1971be0e742",
+    "commit": "e11a688"
+   },
+   {
+    "hash": "cb9bea859ee5fa1bef7f73094926a705ea7fa2aa852b96f543f41fed98aae958",
+    "commit": "34f68f2"
+   },
+   {
+    "hash": "e76d4144fa04ab2f95dbc6328c58ffe8715acec6914c17976499d8b14a9d236d",
+    "commit": "7d07bb0"
+   }
+  ]
+ }
+}

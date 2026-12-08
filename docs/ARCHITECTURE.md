@@ -3,88 +3,81 @@
 ## Principe directeur
 Claude Code reste l'interface. Le kit n'ajoute **pas** un second agent qui concurrencerait le routage natif des
 skills : il ajoute (1) un outillage déterministe et testé (`video-kit`), (2) des manifestes qui décrivent les
-capacités disponibles, (3) des consignes de routage progressif dans `CLAUDE.md`. Tout ce qui peut être calculé
-(installer, vérifier, mesurer, contrôler) l'est par du code, pas par un modèle.
+capacités disponibles, (3) des règles globales pour Claude. Tout ce qui peut être calculé (installer, vérifier,
+mesurer, contrôler, planifier) l'est par du code, pas par un modèle.
 
-## Aujourd'hui (après P0)
+## État après P1
 
 ```
-Claude Code ──lit──> CLAUDE.md (règles, routage progressif)
+Claude Code ──lit──> ~/.claude/CLAUDE.md : bloc de règles du kit (argent, envois, vérité, originaux) — partout
+     │               CLAUDE.md du dépôt : consignes détaillées quand on travaille dans le kit
      │
-     ├─ charge à la demande ─> skills/ (14) ──┬─ HyperFrames (11, upstream épinglé 0.8.87)
-     │                                        ├─ remotion-best-practices (upstream)
-     │                                        ├─ youtube-marketing (upstream)
-     │                                        └─ a-publier, watch-video (locales)
+     ├─ demande ───> video-kit plan "<demande>" ──> capacités → skills à charger, outils manquants, coûts, vérifications
+     │                                              (manifests/capabilities.json ; journalisé dans la mémoire)
      │
-     └─ exécute ──> outils locaux : ffmpeg, whisper-cli, yt-dlp, npx hyperframes/remotion, Blender
+     ├─ charge ────> skills/ (10) ─┬─ HyperFrames v0.10.25 : hyperframes, hyperframes-cli, hyperframes-registry, media-use
+     │                             │    (+ reverse-any-video, style-sampling : Pro, profil complet)
+     │                             ├─ remotion-best-practices · youtube-marketing (amont)
+     │                             └─ a-publier · watch-video (kit)
+     │
+     └─ exécute ──> ffmpeg, whisper-cli, yt-dlp, lanceur HyperFrames (CLI épinglé), Remotion, Blender
                     bin/video-kit ──> tools/video_kit/
-                                       ├─ installer  (transactions, rollback, uninstall)
-                                       ├─ doctor     (diagnostic)
-                                       ├─ qc         (contrôle qualité indépendant)
-                                       ├─ bench      (mesures)
-                                       └─ registry   (cohérence + docs générées)
-                                            │
-                              manifests/ ───┘  components.json   dépendances, versions, empreintes, profils
-                                               skills.json       registre des skills (provenance, coûts, chevauchements)
-                                               external-projects.json  décisions sur 55 projets externes
-                                               python/requirements.lock  verrou avec empreintes
-État machine : ~/.claude/video-kit/  state.json (transactions) · backups/ · cache/watch/ · benchmarks/
+                       installer · doctor · qc · bench · registry       (P0)
+                       planner   · memory · brand · project             (P1)
+                       core.run / trusted_which : programmes pris dans le PATH, jamais dans le dossier courant
+
+manifests/  components.json (dépendances, versions, empreintes, profils, skills retirées)
+            capabilities.json (21 capacités) · skills.json · skills-history.json · external-projects.json
+            claude-rules.md · python/requirements.lock
+~/.claude/video-kit/  state.json · memory.db · config.json (budget) · marques/ · backups/ · cache/watch/ · benchmarks/
 ```
 
-### Routage
-Le routage reste celui de Claude Code (descriptions des skills) et de HyperFrames (`/hyperframes` est le point
-d'entrée de toute création ; il route vers ses workflows). Le kit documente les frontières pour éviter la
-concurrence : HyperFrames = moteur par défaut ; Remotion seulement si React est demandé ; watch-video = analyse
-locale par défaut (TwelveLabs = payant, opt-in) ; a-publier = point de livraison unique (après `qc`).
+### Planificateur (`video-kit plan`)
+Table de décision, pas un LLM. Étapes : mots-clés (sans accents, en début de mot ; mots-clés « faibles » seulement
+faute de mieux) → exclusions (Remotion demandé écarte HyperFrames, sauf s'il est nommé) → capacités qui n'ont de
+sens que dans un contexte (media-use, blocs du registre : seulement avec HyperFrames) → **blocage** de tout ce qui est
+payant sans budget disponible et de tout ce qui envoie des médias sans `--autoriser-envoi`, avec l'alternative gratuite
+→ contrôle qualité ajouté à toute production → skills, outils, composants manquants (vérification rapide sur la
+machine, sans lancer de programme), matériel (modèle Whisper, accélération), étapes et vérifications.
+Couverture : 21 scénarios testés. Mesure : instructions de skills prescrites, médiane 4 240 caractères contre
+57 761 pour toutes les skills (docs/BENCHMARKS.md).
 
-### Contrôle qualité dans la chaîne
-`rendu → video-kit qc → a-publier` : `a_publier.py video` lance le contrôle (preset youtube) et **refuse** de ranger
-une vidéo non conforme, sauf `--ignorer-qc` explicite.
+### Mémoire (`video-kit memoire`, `video-kit budget`)
+SQLite local, sans dépendance. Tables : `memoires` (préférence, recette, style, correction, solution, rendu, projet,
+note ; **source obligatoire**, validée ou non, projet), `erreurs` (signature normalisée commande + message ;
+2 occurrences = boucle, code 3), `plans` (journal), `depenses`. Refus des octets nuls et du texte > 64 Kio : aucun média.
+`oublier` efface réellement (VACUUM) ; `reinitialiser` déplace la base dans les sauvegardes ; export/import JSON qui
+garde la provenance. Budget mensuel dans `config.json` (0 par défaut) ; les dépenses sont celles que l'on note : le kit
+ne connaît aucun tarif et n'en invente pas.
 
-## Cible « Video Agent OS » (P1 → P5)
+### Identité de marque (`video-kit marque`)
+`~/.claude/video-kit/marques/<slug>.json`, schéma validé (couleurs #RRGGBB, polices, logos, rythme, transitions,
+sous-titres, sonie, interdits, exemples validés, provenance). Consommateurs : `appliquer` écrit le `design.md` que
+HyperFrames lit à la racine d'un projet (format de ses presets) ; `qc --marque` applique sonie et limites de
+sous-titres. Remplacement et suppression avec sauvegarde.
 
-### Registre des capacités (P1)
-Fusion des trois manifestes en `manifests/capabilities.json` avec, pour chaque capacité :
-fonctionnalité · fournisseur · dépendances · version · disponibilité (calculée par `doctor`) · licence · coût ·
-matériel requis · permissions (réseau, fichiers, envoi de médias) · alternatives · niveau de confiance (mesuré).
-
-### Planificateur (P1) — `video-kit plan`
-Commande déterministe (pas un LLM) : entrée = intention résumée, fichiers, contraintes (budget, confidentialité,
-délai, format) ; sortie = plan JSON : skills à charger (et seulement celles-là), outils, fournisseurs autorisés,
-coût estimé, étapes de vérification. Règles :
-- fournisseur payant seulement si `budget > 0` configuré ; média privé jamais envoyé sans `autoriser_envoi` ;
-- matériel : transcription whisper.cpp (Metal) sur Apple Silicon, faster-whisper sur NVIDIA ;
-- limite d'itérations et détection de boucle (même commande échouée 2 fois → arrêt et analyse).
-Claude appelle `video-kit plan`, puis exécute ; le plan est journalisé (traçabilité, coûts).
-
-### Données de projet (P1-P2)
+### Projet (`video-kit projet`)
 ```
 projet/
-  project.json          source de vérité unique (versionnée, schéma)
-  raw/                  médias originaux — jamais modifiés (lecture seule)
-  bronze/               proxys, audio 16 kHz, transcriptions brutes, plans détectés
-  silver/               timeline (OpenTimelineIO), décisions éditoriales, sous-titres corrigés
-  gold/                 exports, rapports qc, livrables (→ A-PUBLIER)
+  project.json   source de vérité (médias, empreintes SHA-256, probe, historique)
+  raw/           originaux copiés en lecture seule (ou référencés) — jamais modifiés
+  bronze/        dérivés recalculables : proxys 540p, audio 16 kHz mono
+  silver/        décisions éditoriales (timeline, sous-titres corrigés)
+  gold/          livrables, rapports qc
 ```
-Les temps sont exprimés en secondes rationnelles + fps du projet ; OTIO sert de pivot vers Resolve/Premiere/FCP
-(compatibilité revendiquée seulement après import réel testé).
+`verifier` recalcule les empreintes : c'est la garantie (la lecture seule est ignorée par certains disques, ex. exFAT).
 
-### Mémoire (P1)
-SQLite local (`~/.claude/video-kit/memory.db`) : projets, préférences, recettes, styles, corrections, résultats
-de rendu, coûts, erreurs et solutions validées. Chaque ligne porte sa **provenance** (source, date, projet,
-validée par l'utilisateur ou non). Aucun média stocké : chemins et empreintes seulement. Commandes `memory list
-/ forget / export / reset`. Recherche sémantique seulement si un besoin mesuré l'exige.
+### HyperFrames : version réellement exécutée
+Les skills lancent le CLI par `skills/hyperframes/scripts/plugin-cli.mjs`, qui prend **la dernière version publiée**
+sauf si `HYPERFRAMES_STANDALONE_CLI_VERSION` est défini. Le kit l'épingle (bloc du profil shell, valeur tirée de
+`components.json`), désactive la télémétrie par variable **et** dans `~/.hyperframes/config.json` (sauvegardé,
+rétabli par rollback), et met de côté les 7 skills retirées par l'amont si elles sont intactes.
 
-### Brand DNA (P3)
-`brands/<nom>.json` (couleurs, polices, logos, rythme, transitions, style de sous-titres, habillage sonore,
-interdits, exemples validés) ; import/export/réinitialisation ; consommé par les skills HyperFrames
-(`frame.md`/`design.md`) et par `qc` (contrôle des couleurs et zones de sécurité).
-
-### Boucle d'apprentissage (P3)
-Proposition → rendu → prévisualisation → correction humaine → évaluation (`qc` + note) → mémorisation d'une règle ou
-d'une recette → réutilisation. Aucune modification de modèle : uniquement configurations, recettes et exemples,
-désactivables et supprimables.
-
-### Interfaces (P5)
-CLI d'abord. Un tableau de bord local (état, coûts, qc) seulement si l'usage le justifie ; pour le montage visuel,
-évaluer HyperFrames Studio et OpenCut avant toute reconstruction.
+## Cible (P2 → P5)
+- **Timeline OTIO** dans `silver/` et exports EDL/FCPXML, compatibilité revendiquée seulement après import réel.
+- **watch-video** enrichi (OCR, couleurs, mouvement, rythme musical) et Caption Studio (mot à mot, zones de sécurité).
+- **Boucle d'apprentissage** : correction humaine → `memoire ajouter --type correction` → recette validée réutilisée par
+  `plan` (proposer les recettes validées correspondant aux capacités choisies).
+- **qc** de la marque : couleurs dominantes et zones de sécurité comparées à la charte.
+- **Adaptateurs Codex / OpenCode** : seulement après installation testée dans ces outils (absents de la machine d'audit).
+- Tableau de bord local seulement si l'usage le justifie ; évaluer HyperFrames Studio et OpenCut avant de reconstruire.

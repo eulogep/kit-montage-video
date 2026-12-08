@@ -4,17 +4,18 @@ Ce fichier liste les composants de tiers **redistribués dans ce dépôt** et le
 installés (FFmpeg, Blender, Remotion…) sont listés dans `docs/LICENSE_AUDIT.md`. Vérifié le 2026-12-08.
 
 ## HyperFrames (HeyGen)
-- Dossiers : `skills/hyperframes`, `hyperframes-core`, `hyperframes-animation`, `hyperframes-keyframes`,
-  `hyperframes-audio`, `hyperframes-creative`, `hyperframes-cli`, `hyperframes-registry`, `hyperframes-studio`,
-  `general-video`, `media-use`.
-- Source : https://github.com/heygen-com/hyperframes (commit 0c2c424 du 2026-09-28 ; `media-use` au commit 2195db5,
-  correspondant au CLI 0.8.87).
+- Dossiers : `skills/hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`,
+  `style-sampling`.
+- Source : https://github.com/heygen-com/hyperframes, tag v0.10.25 (commit a3881de du 2026-12-08), CLI 0.10.25.
 - Licence : Apache License 2.0 — texte complet : `third_party/licenses/hyperframes-LICENSE.txt`.
   Le projet amont ne publie pas de fichier NOTICE. Fichiers non modifiés par ce kit.
-- Effets sonores (`media-use/audio/assets/sfx`, 19 MP3) : distribués par l'amont sous la même licence, sans
-  provenance par fichier. À vérifier avant un usage commercial.
+- `skills/a-publier/scripts/trusted_program.py` et `skills/watch-video/scripts/trusted_program.py` : copies de
+  `skills/media-use/audio/scripts/trusted_program.py` (Apache-2.0) ; seule modification : deux lignes d'en-tête
+  indiquant la provenance.
+- Effets sonores et polices éventuellement inclus dans `media-use` et `hyperframes/assets` : distribués par l'amont
+  sous la même licence, sans provenance par fichier pour les sons. À vérifier avant un usage commercial.
 
-## Polices (dans `skills/hyperframes-creative/frame-presets/code-editorial/fonts/`)
+## Polices (dans `skills/hyperframes/assets/frame-presets/code-editorial/fonts/`)
 - EB Garamond, Inter, JetBrains Mono : SIL Open Font License 1.1 — textes : `OFL-eb-garamond.txt`, `OFL-inter.txt`,
   `OFL-jetbrains-mono.txt` dans le même dossier.
 

@@ -11,10 +11,11 @@ reste donc sous droits réservés : personne ne peut légalement le réutiliser 
 
 | Composant | Licence | Obligations | Statut |
 |---|---|---|---|
-| Skills HyperFrames (11 dossiers) | Apache-2.0 | joindre la licence (fait : `third_party/licenses/hyperframes-LICENSE.txt`) ; signaler les modifications (aucune) ; pas de NOTICE upstream | conforme |
-| Polices dans hyperframes-creative (EB Garamond, Inter, JetBrains Mono) | SIL OFL 1.1 | garder le texte OFL (présent) ; ne pas vendre les polices seules | conforme |
+| Skills HyperFrames (6 dossiers, v0.10.25 depuis P1) | Apache-2.0 | joindre la licence (fait : `third_party/licenses/hyperframes-LICENSE.txt`) ; signaler les modifications (aucune) ; pas de NOTICE upstream | conforme |
+| Polices dans hyperframes/assets/frame-presets (EB Garamond, Inter, JetBrains Mono) | SIL OFL 1.1 | garder le texte OFL (présent) ; ne pas vendre les polices seules | conforme |
 | 19 MP3 d'effets sonores (media-use/audio/assets/sfx) | inclus dans le dépôt HyperFrames sous Apache-2.0 ; pas de licence par fichier | provenance des sons non documentée upstream | **à vérifier avant usage commercial** |
 | LUT de media-use | aucune LUT incluse : téléchargées à la demande depuis un CDN HeyGen (`luts/index.json`) | conditions du CDN non documentées | à vérifier |
+| `trusted_program.py` (copié dans a-publier et watch-video) | Apache-2.0 (HyperFrames) | mention de provenance en tête de fichier (fait) | conforme |
 | youtube-marketing | MIT (Aditya Sharma) | garder l'avis de copyright (fait : `LICENCE-amont.txt`) | conforme |
 | remotion-best-practices | **aucune licence** (`remotion-dev/skills`, paquet `private`) | droits réservés par défaut | **redistribution non autorisée explicitement — décision requise** |
 
@@ -36,7 +37,7 @@ reste donc sous droits réservés : personne ne peut légalement le réutiliser 
 | Blender | GPL-3.0-or-later | les fichiers produits appartiennent à l'utilisateur |
 | OBS | GPL-2.0-or-later | — |
 | **Remotion** (CLI, MCP) | **Remotion License** | gratuit pour particuliers et entreprises de **3 salariés ou moins** ; **licence entreprise obligatoire au-delà**, y compris pour un usage interne |
-| HyperFrames CLI | Apache-2.0 | rendu cloud HeyGen : conditions du service |
+| HyperFrames CLI 0.10.25 | Apache-2.0 | rendu cloud, `reverse`, modèles de style : services HeyGen payants (HyperFrames Pro, crédits), soumis à leurs conditions |
 | Kokoro-82M (modèle) | Apache-2.0 | — |
 | kokoro-onnx | MIT | — |
 | supertonic (paquet) | MIT ; **modèle OpenRAIL-M** | restrictions d'usage du modèle (pas d'usages interdits listés) ; dépôt archivé |

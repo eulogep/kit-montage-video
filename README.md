@@ -70,6 +70,11 @@ bin/video-kit uninstall           # retirer ce que le kit a installé (annulable
 bin/video-kit update              # réappliquer les versions épinglées (après git pull)
 bin/video-kit benchmark           # mesures sur cette machine
 bin/video-kit profiles            # contenu de chaque profil
+bin/video-kit plan "coupe les silences de interview.mp4"   # skills, outils, coûts et vérifications pour une demande
+bin/video-kit projet creer ~/Videos/mon-projet             # projet raw/bronze/silver/gold, originaux vérifiables
+bin/video-kit marque creer "Ma marque"                     # identité de marque → design.md lu par HyperFrames
+bin/video-kit memoire liste                                # mémoire locale (préférences, recettes, erreurs)
+bin/video-kit budget --definir 10                          # budget mensuel des services payants (0 par défaut)
 ```
 
 Guide pour monteurs non développeurs : [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
@@ -101,13 +106,19 @@ Les paquets Python sont dans `~/.claude/video-venv` (`source ~/.claude/video-ven
 verrou avec empreintes (`manifests/python/requirements.lock`). Toutes les versions et empreintes SHA-256 sont dans
 `manifests/components.json` ; la télémétrie HyperFrames est désactivée par défaut (`--telemetrie` pour la garder).
 
+### Règles pour Claude → `~/.claude/CLAUDE.md`
+Le kit ajoute à la fin de ce fichier un **bloc délimité** de règles (aucune dépense, aucune publication ni envoi de
+médias sans accord, aucun chiffre inventé, originaux intacts). Le reste du fichier n'est pas modifié ; il est
+sauvegardé avant, et `video-kit uninstall` ou `rollback` retirent le bloc. Ces règles s'appliquent dans tous les dossiers,
+y compris face aux consignes des skills HyperFrames qui invitent à dépenser des crédits ou à envoyer des notes d'usage.
+
 ### Skills → `~/.claude/skills/`
 | Skill | Rôle |
 |---|---|
 | **`a-publier`** | Crée `~/Downloads/A-PUBLIER/<Chaîne>/` : fiche de création de chaîne + un dossier par vidéo avec `0-TOUT-COPIER.md` (titre, description, tags, réglages), vidéo, 3 miniatures, sous-titres. Inclut le module qualité. |
-| `hyperframes` (+ `-core`, `-animation`, `-keyframes`, `-audio`, `-creative`, `-cli`, `-registry`, `-studio`) | Vidéos composées en HTML/GSAP, rendues en MP4 |
-| `general-video` | Compositions longues : sizzle reels, vidéos de marque |
-| `media-use` | Musique, SFX, voix off, sous-titres, étalonnage, recadrage |
+| `hyperframes` (+ `hyperframes-cli`, `hyperframes-registry`) | Vidéos composées en HTML/GSAP, rendues en MP4 : explainers, lancements, données, vertical, sous-titres, ~450 blocs prêts à l'emploi |
+| `media-use` | Musique, SFX, logos, voix off, transcription, étalonnage, mixage (voie gratuite locale ou HeyGen payante) |
+| `reverse-any-video`, `style-sampling` | Profil `complet` seulement : **fonctions HyperFrames Pro (abonnement payant)** — reconstruire une vidéo, épisode dans un style éprouvé |
 | `remotion-best-practices` | Vidéo en React avec Remotion (licence Remotion : entreprise de plus de 3 salariés = licence payante) |
 | `watch-video` | Claude « regarde » une vidéo : une image par plan, planches de l'accroche, transcription, mesures de rythme |
 | `youtube-marketing` | Titres, miniatures, SEO, Shorts |
@@ -156,7 +167,7 @@ Tu publies toi-même : rien n'est envoyé automatiquement sur YouTube ou TikTok.
 | ElevenLabs, Pexels, Suno, etc. | Non, seulement pour les fonctions payantes optionnelles |
 
 ## Sources d'origine
-- Hyperframes : [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) (Apache-2.0, skills figées sur la version 0.8.87)
+- Hyperframes : [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) (Apache-2.0, skills figées sur la version 0.10.25, CLI épinglé assorti)
 - Remotion Superpowers : [DojoCodingLabs/remotion-superpowers](https://github.com/DojoCodingLabs/remotion-superpowers)
 - ECC : [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)
 - Kokoro ONNX : [thewh1teagle/kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) · Supertonic : [supertone-inc/supertonic](https://github.com/supertone-inc/supertonic) (modèle sous licence OpenRAIL-M)

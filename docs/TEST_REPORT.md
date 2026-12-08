@@ -1,3 +1,61 @@
+# Rapport de tests
+
+Lancer tout : `tests/run_all.sh`. Machine : macOS 26.2, Apple Silicon, 16 Go, Node 26.8.1.
+
+## P1 — 2026-12-08
+
+| Suite | Fin de P0 | Fin de P1 |
+|---|---|---|
+| Tests Python du kit | 50 / 50 | **81 / 81** sous Python 3.15.2 et sous Python 3.9.6 (système macOS) |
+| Tests Node des skills embarquées | 163 : 151 réussis, 10 échecs connus (HyperFrames 0.8.87) | **498 : 456 réussis, 38 échecs connus** (HyperFrames 0.10.25), 4 ignorés ; tout échec supplémentaire fait échouer la suite |
+| shellcheck, `bash -n` | 0 avertissement | 0 avertissement |
+
+### Les 38 échecs Node amont (HyperFrames v0.10.25) : causes vérifiées
+Méthode : relancer chaque fichier (1) depuis une copie sans espace sur APFS, (2) depuis une copie **avec** espace
+sur APFS, (3) dans le dépôt amont complet au tag v0.10.25.
+
+| Fichier | Échecs | Cause | Preuve |
+|---|---|---|---|
+| media-use/audio/scripts/wait-bgm.test.mjs | 16 | espace dans le chemin (« WISSAL LRC ») | 0 sans espace, 16 avec espace, sur APFS |
+| media-use/scripts/memory-output.test.mjs | 10 | idem | 0 sans espace, 10 avec espace |
+| media-use/audio/scripts/gemini-pipeline.test.mjs | 4 | idem (`new URL().pathname`) | 0 sans espace, 4 avec espace |
+| hyperframes/scripts/literal-media-paths.test.mjs | 5 | lit `packages/parsers` du monorepo et la skill `figma` (non embarquée) | passe dans le dépôt amont |
+| hyperframes/scripts/lib/main-module.test.mjs | 1 | lit `packages/cli` du monorepo | passe dans le dépôt amont |
+| hyperframes/scripts/lib/windows-exe-search.test.mjs | 1 | ouvre `skills/figma` (non embarquée) | passe dans le dépôt amont |
+| media-use/audio/scripts/carve.test.mjs | 1 | « a linked folder on the way to the composition stops the carve » | **échoue aussi dans le dépôt amont** sur cette machine : défaut amont |
+
+Le 2e test de `windows-exe-search.test.mjs` exige que tout script Python d'une skill qui lance un programme passe
+par `trusted_program`. Il **échouait à cause du kit** (`a_publier.py`, `watch_video.py`) : défaut corrigé, test réussi.
+
+### Nouveaux tests (31, `tests/python/test_p1.py`)
+| Domaine | Tests | Ce qui est prouvé |
+|---|---|---|
+| Planificateur | 7 | 21 scénarios de routage (skills exactes, capacités requises et interdites) ; payant bloqué sans budget, envoi de médias bloqué sans accord, alternatives gratuites ; options payantes listées mais non retenues ; demande inconnue ; accents et casse ignorés ; moins d'instructions qu'en chargeant tout |
+| Registre des capacités | 2 | toute référence (skill, composant, alternative, contexte) existe ; chaque skill installée est atteignable |
+| Mémoire | 6 | provenance obligatoire ; oubli réel (texte absent du fichier après VACUUM) ; médias et texte > 64 Kio refusés ; boucle détectée à la 2e erreur malgré des chemins et nombres différents, remise à zéro après solution ; budget mensuel multi-devises ; export / réinitialisation (déplacement) / import ; code 3 de la CLI |
+| Marques | 4 | validation (4 erreurs détectées sur 4) ; pas d'écrasement sans `--remplacer`, sauvegardes ; `design.md` au format HyperFrames, `frame.md` existant mis de côté ; `qc --marque` change le verdict des sous-titres |
+| Projets | 3 | montage complet (import, proxys, export gold) : original de l'utilisateur identique (empreinte et date) ; modification et disparition détectées ; codes de sortie de la CLI |
+| Migration HyperFrames | 6 | skill retirée intacte mise de côté, modifiée conservée, rollback qui la remet ; copie de l'ancien `install.sh` (sans état) mise à jour ; historique des empreintes ; version du CLI épinglée pour le lanceur des skills ; instantané = CLI épinglé ; télémétrie persistante coupée puis rétablie par rollback (faux `npx`) |
+| Règles globales | 1 | bloc ajouté une fois, texte de l'utilisateur intact, retiré par `uninstall`, remis par `rollback` |
+| Programmes de confiance | 2 | un faux `ffprobe` dans le dossier courant n'est jamais lancé, même avec « . » dans le PATH ; scripts des skills protégés |
+
+### Tests par mutation (défauts réintroduits volontairement dans une copie)
+| Mutation | Détectée par |
+|---|---|
+| le planificateur ne bloque plus le payant | `test_paid_never_without_budget…` et un scénario de routage |
+| le retrait des skills ignore les modifications de l'utilisateur | `test_retired_skills_moved_if_intact_kept_if_modified…` |
+| `core.run` lance le programme par son nom (dossier courant possible) | `test_program_in_working_directory_is_never_used` (après renforcement du test : la 1re version ne la détectait pas) |
+| `trusted_which` accepte les entrées relatives du PATH | **non détectée** : mutation équivalente, le dossier courant reste exclu par une seconde règle |
+
+### Essais réels (hors suite automatique)
+| Essai | Résultat |
+|---|---|
+| Rendu HyperFrames **0.10.25** lancé comme par les skills (`plugin-cli.mjs`, version épinglée, télémétrie coupée) : `check` puis `render` draft 1080×1920 10 s | `check` ok ; rendu réussi ; `qc` : résolution, cadence, durée, codec, pixels conformes (alertes attendues : pas de piste audio, plan fixe voulu) ; image vérifiée visuellement |
+| `telemetry disable` du CLI 0.10.25 dans un HOME isolé | écrit `telemetryEnabled: false` dans `~/.hyperframes/config.json` |
+| Codex, OpenCode | absents de la machine : adaptateurs non réalisés |
+
+---
+
 # Rapport de tests — P0
 
 Date : 2026-12-08. Machine : macOS 26.2, Apple Silicon, 16 Go. Lancer tout : `tests/run_all.sh`.

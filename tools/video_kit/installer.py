@@ -17,12 +17,15 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .core import (KIT_ROOT, SKILLS_SRC, Paths, Platform, State, applies_to, copytree_clean, is_required,
-                   load_components, now_iso, resolve_profile, run, say, sha256_file, step, tree_hash)
+from .core import (KIT_ROOT, MANIFEST_DIR, SKILLS_SRC, Paths, Platform, State, applies_to, copytree_clean,
+                   is_required, load_components, load_json, now_iso, resolve_profile, run, say, sha256_file, step,
+                   tree_hash)
 from .download import IntegrityError, verified_download
 
 BLOCK_BEGIN = "# >>> kit-montage-video >>>"
 BLOCK_END = "# <<< kit-montage-video <<<"
+MD_BEGIN = "<!-- >>> kit-montage-video >>> -->"
+MD_END = "<!-- <<< kit-montage-video <<< -->"
 LEGACY_LINE = re.compile(r"^export PATH=.*# ffmpeg-full \(kit montage vidéo\)\s*$")
 LEGACY_BACKUP = re.compile(r"^(?P<name>.+)\.bak\.\d+$")
 
@@ -87,6 +90,7 @@ class Installer:
         self.state.data["kit_root"] = str(KIT_ROOT)  # permet à a-publier de lancer le contrôle qualité
         try:
             self._move_legacy_backups()
+            self._retire_skills()
             for cid in comps:
                 comp = self.manifest["components"][cid]
                 if not applies_to(comp, self.plat):
@@ -312,7 +316,36 @@ class Installer:
             self._result(cid, MANUAL, f"{comp['spec']} sera téléchargé au premier usage ({_tail(out)})")
             return
         self.state.data["components"][cid] = {"spec": comp["spec"]}
-        self._result(cid, OK, f"{comp['spec']} en cache ({out.strip().splitlines()[-1] if out.strip() else ''})")
+        detail = f"{comp['spec']} en cache ({out.strip().splitlines()[-1] if out.strip() else ''})"
+        if comp.get("telemetry_disable") and not self.opts.telemetry:
+            detail += " ; " + self._disable_cli_telemetry(comp)
+        self._result(cid, OK, detail)
+
+    def _disable_cli_telemetry(self, comp: Dict[str, Any]) -> str:
+        """Désactive la télémétrie de façon persistante (en plus de la variable d'environnement, absente quand
+        Claude Code est lancé hors d'un terminal). Le fichier de configuration est sauvegardé : rollback le rétablit."""
+        cfg = Path(self.paths.expand(comp["telemetry_disable"]["config"], self.plat))
+        try:
+            if cfg.exists() and load_json(cfg).get("telemetryEnabled") is False:
+                return "télémétrie déjà désactivée"
+        except (ValueError, OSError):
+            pass
+        assert self.tx is not None
+        backup = None
+        if cfg.exists():
+            backup = self.state.backup_dir(self.tx) / "hyperframes-config.json"
+            shutil.copy2(cfg, backup)
+        env = {"HOME": str(self.paths.home), "USERPROFILE": str(self.paths.home), "HYPERFRAMES_SKIP_SKILLS": "1"}
+        rc, out = run(["npx", "-y", comp["spec"]] + comp["telemetry_disable"]["args"], timeout=300, env=env)
+        try:
+            ok = rc == 0 and load_json(cfg).get("telemetryEnabled") is False
+        except (ValueError, OSError):
+            ok = False
+        if not ok:
+            return "télémétrie NON désactivée de façon persistante (" + (_tail(out) or f"code {rc}") + ")"
+        self.state.record(self.tx, type="rcfile" if backup else "file", path=str(cfg),
+                          backup=str(backup) if backup else None)
+        return f"télémétrie désactivée ({cfg})"
 
     # ------------------------------------------------------------------ MCP
     def _do_mcp(self, cid: str, comp: Dict[str, Any]) -> None:
@@ -346,12 +379,12 @@ class Installer:
             dst = self.paths.skills / name
             src_hash = tree_hash(src)
             dst_hash = tree_hash(dst)
-            known = self.state.data["skills"].get(name, {}).get("hash")
+            known = self._known_hashes(name)
             if dst_hash == src_hash:
                 same.append(name)
                 self.state.data["skills"][name] = {"hash": src_hash, "at": now_iso()}
                 continue
-            if dst.exists() and dst_hash != known and not self.opts.force:
+            if dst.exists() and dst_hash not in known and not self.opts.force:
                 # Modifiée par l'utilisateur ou mise à jour par un autre outil (ex. `npx hyperframes skills update`) :
                 # on ne rétrograde pas en silence.
                 kept.append(name)
@@ -382,6 +415,48 @@ class Installer:
         if kept:
             say("warn", "pour comparer : video-kit doctor")
 
+    def _known_hashes(self, name: str) -> set:
+        """Empreintes qu'une copie installée par le kit peut avoir : celle notée dans state.json et celles de
+        toutes les versions publiées du kit (manifests/skills-history.json, cas de l'ancien install.sh sans état).
+        Une copie dont l'empreinte n'est pas dans cet ensemble a été modifiée hors du kit : on ne la touche pas."""
+        known = set()
+        h = self.state.data["skills"].get(name, {}).get("hash")
+        if h:
+            known.add(h)
+        hist_file = MANIFEST_DIR / "skills-history.json"
+        if hist_file.exists():
+            known.update(e["hash"] for e in load_json(hist_file)["skills"].get(name, []))
+        return known
+
+    def _retire_skills(self) -> None:
+        """Skills que le kit ne publie plus (ex. HyperFrames a fusionné hyperframes-core… dans hyperframes) :
+        une copie intacte est déplacée dans les sauvegardes de la transaction (annulable) ; une copie modifiée
+        par l'utilisateur est conservée, avec un avertissement."""
+        retired = self.manifest.get("retired_skills", {})
+        if not retired or not self.paths.skills.is_dir():
+            return
+        assert self.tx is not None
+        moved, kept = [], []
+        for name, info in retired.items():
+            dst = self.paths.skills / name
+            if not dst.is_dir():
+                continue
+            if tree_hash(dst) not in self._known_hashes(name) and not self.opts.force:
+                kept.append(name)
+                continue
+            target = self.state.backup_dir(self.tx) / "skills-retirees" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(dst), str(target))
+            self.state.record(self.tx, type="moved", path=str(dst), backup=str(target))
+            self.state.data["skills"].pop(name, None)
+            moved.append(f"{name} (→ {info['replaced_by']})")
+        if moved:
+            step("Skills retirées par l'amont")
+            say("ok", "mises de côté (annulable : video-kit rollback) : " + ", ".join(moved))
+        if kept:
+            say("warn", "skills retirées mais CONSERVÉES car modifiées hors du kit : " + ", ".join(kept) +
+                " (elles peuvent faire doublon ; --force pour les mettre de côté)")
+
     def _move_legacy_backups(self) -> None:
         """L'ancien install.sh laissait des copies <skill>.bak.<horodatage> DANS ~/.claude/skills :
         Claude Code les charge comme des skills en double. On les déplace hors du dossier (sans rien supprimer)."""
@@ -410,6 +485,8 @@ class Installer:
         if self.plat.os == "darwin" and ffull.get("path_prepend"):
             p = self.paths.expand(ffull["path_prepend"], self.plat)
             lines.append(f'[ -d "{p}" ] && export PATH="{p}:$PATH"  # ffmpeg-full : sous-titres incrustés, drawtext')
+        for k, v in comp.get("pin_exports", {}).items():
+            lines.append(f"export {k}={self._pin_value(v)}  # version épinglée par le kit (manifests/components.json)")
         if not self.opts.telemetry:
             for k, v in comp.get("exports", {}).items():
                 lines.append(f"export {k}={v}  # télémétrie HyperFrames/media-use désactivée (video-kit install --telemetrie pour la garder)")
@@ -431,6 +508,41 @@ class Installer:
         os.replace(tmp, rc_file)
         self.state.record(self.tx, type="rcfile", path=str(rc_file), backup=str(backup) if backup else None)
         self._result(cid, OK, f"{rc_file} (ouvrir un nouveau terminal pour l'appliquer)")
+
+    # ------------------------------------------------------------------ règles globales pour Claude
+    def _do_claude_md(self, cid: str, comp: Dict[str, Any]) -> None:
+        """Bloc délimité dans ~/.claude/CLAUDE.md : les règles du kit s'appliquent hors de son dossier.
+        Le reste du fichier n'est jamais modifié ; il est sauvegardé avant toute écriture."""
+        target = Path(self.paths.expand(comp["path"], self.plat))
+        rules = (KIT_ROOT / comp["source"]).read_text(encoding="utf-8").strip()
+        rules = rules.replace("{video_kit}", str(KIT_ROOT / "bin" / "video-kit"))
+        block = "\n".join([MD_BEGIN, rules, MD_END])
+        original = target.read_text(encoding="utf-8") if target.exists() else ""
+        stripped = _remove_block(original, MD_BEGIN, MD_END)
+        new = (stripped.rstrip("\n") + "\n\n" if stripped.strip() else "") + block + "\n"
+        if new == original:
+            self._result(cid, PRESENT, str(target))
+            return
+        assert self.tx is not None
+        backup = None
+        if target.exists():
+            backup = self.state.backup_dir(self.tx) / "CLAUDE.md"
+            shutil.copy2(target, backup)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(target.name + ".video-kit.tmp")
+        tmp.write_text(new, encoding="utf-8")
+        os.replace(tmp, target)
+        self.state.record(self.tx, type="rcfile" if backup else "file", path=str(target),
+                          backup=str(backup) if backup else None)
+        self._result(cid, OK, f"règles du kit ajoutées à {target} (bloc délimité)")
+
+    def _pin_value(self, template: str) -> str:
+        """« {npm-hyperframes.version} » → version exacte tirée du `spec` du composant (une seule source de vérité)."""
+        m = re.fullmatch(r"\{([\w-]+)\.version\}", template)
+        if not m:
+            return template
+        spec = self.manifest["components"][m.group(1)]["spec"]
+        return spec.rpartition("@")[2]
 
     # ------------------------------------------------------------------ après installation
     def _post_install(self, comps: List[str]) -> None:
@@ -565,6 +677,18 @@ def uninstall(paths: Optional[Paths] = None, remove_models: bool = False, remove
             rc_file.write_text(_remove_block(rc_file.read_text(encoding="utf-8")), encoding="utf-8")
             state.record(tx, type="rcfile", path=str(rc_file), backup=str(bak))
             say("ok", f"bloc retiré de {rc_file}")
+    claude_md = paths.claude / "CLAUDE.md"
+    if claude_md.exists() and MD_BEGIN in claude_md.read_text(encoding="utf-8"):
+        if dry_run:
+            say("info", f"retirerait le bloc kit de {claude_md}")
+        else:
+            assert tx is not None
+            bak = state.backup_dir(tx) / "CLAUDE.md"
+            shutil.copy2(claude_md, bak)
+            claude_md.write_text(_remove_block(claude_md.read_text(encoding="utf-8"), MD_BEGIN, MD_END),
+                                 encoding="utf-8")
+            state.record(tx, type="rcfile", path=str(claude_md), backup=str(bak))
+            say("ok", f"règles du kit retirées de {claude_md}")
     step("MCP et environnement Python")
     added_mcp = {a["name"] for t in state.data["transactions"] if not t.get("reverted")
                  for a in t["actions"] if a["type"] == "mcp"}
@@ -641,13 +765,13 @@ def _shell_rc(home: Path) -> Path:
     return home / ".zshrc"
 
 
-def _remove_block(text: str) -> str:
+def _remove_block(text: str, begin: str = BLOCK_BEGIN, end: str = BLOCK_END) -> str:
     out, inside = [], False
     for line in text.split("\n"):
-        if line.strip() == BLOCK_BEGIN:
+        if line.strip() == begin:
             inside = True
             continue
-        if line.strip() == BLOCK_END:
+        if line.strip() == end:
             inside = False
             continue
         if not inside:

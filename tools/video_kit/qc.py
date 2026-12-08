@@ -297,7 +297,8 @@ def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Pat
             if tp <= 0.0:
                 rep.add("marge de crête", tp <= -1.0, WARNING, f"{tp:.1f} dBTP (recommandé ≤ −1 dBTP)")
     if srt:
-        check_subtitles(rep, Path(srt), duration)
+        check_subtitles(rep, Path(srt), duration, int(brief.get("subtitle_max_chars", 42)),
+                        float(brief.get("subtitle_max_cps", 20.0)))
     return rep
 
 

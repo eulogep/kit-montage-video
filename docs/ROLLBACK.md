@@ -17,6 +17,9 @@ Répéter `rollback` remonte les transactions une par une.
 | modèle téléchargé / remplacé | mis de côté ; l'ancien fichier éventuel est remis |
 | venv Python créé / remplacé | idem |
 | bloc ajouté dans `~/.zshrc` | fichier restauré depuis sa copie |
+| bloc de règles ajouté dans `~/.claude/CLAUDE.md` | fichier restauré depuis sa copie (ou retiré s'il a été créé par le kit) |
+| télémétrie HyperFrames désactivée (`~/.hyperframes/config.json`) | configuration précédente restaurée |
+| skill retirée par l'amont mise de côté (ex. `hyperframes-core`) | remise à sa place |
 | MCP déclaré par le kit | `claude mcp remove --scope user <nom>` |
 | paquet système (Homebrew, winget, apt) | **laissé en place** (peut servir ailleurs) ; `video-kit uninstall --paquets` retire ceux que le kit a installés |
 
@@ -29,3 +32,10 @@ restent dans `~/.claude/video-kit/backups/<transaction>/` et peuvent être recop
 
 ## Revenir à l'ancien kit (avant P0)
 Le dépôt contient le tag `restore/pre-p0` : `git checkout restore/pre-p0`.
+
+## Mémoire, marques, projets
+- `video-kit memoire reinitialiser` déplace `memory.db` et `config.json` dans `backups/memoire-<date>/` ; les recopier
+  pour revenir en arrière. `memoire oublier <id>` est, lui, définitif (demande explicite, confirmation).
+- `video-kit marque supprimer` et `marque importer --remplacer` gardent l'ancienne version dans `backups/marques-<date>/`.
+- `video-kit marque appliquer --force` renomme le `design.md`/`frame.md` existant en `*.avant-video-kit-<date>`.
+- Un projet ne modifie jamais ses originaux : `video-kit projet verifier` le prouve ; `bronze/` est recalculable.

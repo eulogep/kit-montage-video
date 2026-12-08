@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "kit_version": "2.0.0-p0",
+  "kit_version": "2.1.0-p1",
   "verified_on": "2026-12-08",
   "notes": "Source de vérité des dépendances. Homebrew/apt/winget ne permettent pas d'épingler une version exacte : 'tested' est la version vérifiée, 'min' la version minimale acceptée par `video-kit doctor`. Les téléchargements directs (modèles) sont vérifiés par taille et SHA-256. Les paquets npm et Python sont épinglés exactement.",
   "profiles": {
     "minimal": {
       "description": "Montage ffmpeg, transcription Whisper (modèle base), dossier A-PUBLIER, analyse de vidéo.",
-      "components": ["ffmpeg", "yt-dlp", "whisper-cpp", "node", "claude-code", "model-whisper-base", "skills-core", "shell-profile"]
+      "components": ["ffmpeg", "yt-dlp", "whisper-cpp", "node", "claude-code", "model-whisper-base", "skills-core", "shell-profile", "claude-rules"]
     },
     "standard": {
       "description": "Équivalent de l'ancien `./install.sh --no-extras` : outils système, Whisper, skills, HyperFrames, MCP Remotion, sans Python lourd ni applications.",
@@ -41,8 +41,17 @@
     "complet": {
       "description": "Tout, comme l'ancien `./install.sh` sans option (Blender et OBS compris).",
       "includes": ["standard", "montage", "motion", "audio", "analyse", "ia"],
-      "components": ["blender", "obs"]
+      "components": ["skills-hyperframes-pro", "blender", "obs"]
     }
+  },
+  "retired_skills": {
+    "hyperframes-core": {"replaced_by": "hyperframes (references/format.md, spec.md)", "since": "HyperFrames 0.10 (commit 6882293, 2026-10-21)"},
+    "hyperframes-animation": {"replaced_by": "hyperframes (references/motion.md, runtimes.md)", "since": "HyperFrames 0.10"},
+    "hyperframes-keyframes": {"replaced_by": "hyperframes (references/motion.md : punch-ins, caméra)", "since": "HyperFrames 0.10"},
+    "hyperframes-creative": {"replaced_by": "hyperframes (references/look.md, story.md, assets/frame-presets)", "since": "HyperFrames 0.10"},
+    "hyperframes-studio": {"replaced_by": "hyperframes (references/storyboard.md, review.md) et l'application HyperFrames", "since": "HyperFrames 0.10"},
+    "hyperframes-audio": {"replaced_by": "media-use (references/mixing.md, audio.md)", "since": "HyperFrames 0.10"},
+    "general-video": {"replaced_by": "hyperframes (references/film.md, overlays.md)", "since": "HyperFrames 0.10 (skills de workflow retirées)"}
   },
   "components": {
     "ffmpeg": {
@@ -201,8 +210,9 @@
     },
     "npm-hyperframes": {
       "kind": "npm", "required": false,
-      "spec": "hyperframes@0.8.87",
-      "notes": "Version alignée sur l'instantané des skills HyperFrames embarquées (upstream 0c2c424, 2026-09-28/29). Les skills sont versionnées avec le CLI : ne pas monter l'un sans l'autre.",
+      "spec": "hyperframes@0.10.25",
+      "notes": "Version alignée sur l'instantané des skills HyperFrames embarquées (tag upstream v0.10.25, commit a3881de, 2026-12-08). Les skills sont versionnées avec le CLI : ne pas monter l'un sans l'autre.",
+      "telemetry_disable": {"args": ["telemetry", "disable"], "config": "{home}/.hyperframes/config.json"},
       "license": "Apache-2.0", "cost": "gratuit (rendu local) ; rendu cloud HeyGen optionnel et payant", "network": "registre npm ; télémétrie désactivée par défaut par le kit"
     },
     "npm-remotion": {
@@ -217,13 +227,27 @@
       "command": ["npx", "-y", "@remotion/mcp@4.0.539"],
       "license": "Remotion License", "cost": "gratuit", "network": "documentation Remotion"
     },
+    "claude-rules": {
+      "kind": "claude-md", "required": false,
+      "path": "{claude}/CLAUDE.md",
+      "source": "manifests/claude-rules.md",
+      "license": "—", "cost": "gratuit", "network": "aucun",
+      "notes": "Ajoute un bloc délimité de règles du kit (coûts, publication, données, télémétrie) au CLAUDE.md global : les règles s'appliquent ainsi hors du dossier du kit. Fichier sauvegardé, bloc retiré par rollback/uninstall."
+    },
     "skills-core": {
       "kind": "skills", "required": true,
       "skills": ["a-publier", "watch-video"]
     },
     "skills-motion": {
       "kind": "skills", "required": false,
-      "skills": ["hyperframes", "hyperframes-core", "hyperframes-animation", "hyperframes-keyframes", "hyperframes-creative", "hyperframes-cli", "hyperframes-registry", "hyperframes-studio", "hyperframes-audio", "general-video", "remotion-best-practices"]
+      "skills": ["hyperframes", "hyperframes-cli", "hyperframes-registry", "remotion-best-practices"]
+    },
+    "skills-hyperframes-pro": {
+      "kind": "skills", "required": false,
+      "skills": ["reverse-any-video", "style-sampling"],
+      "license": "Apache-2.0 (skills) ; fonctions HyperFrames Pro (abonnement payant)", "cost": "abonnement HyperFrames Pro + crédits HeyGen",
+      "network": "API HeyGen, rendu cloud",
+      "notes": "Font partie du jeu de base de HyperFrames 0.10, mais ne fonctionnent qu'avec un abonnement payant : installées seulement par le profil complet. Le kit interdit de lancer `reverse start`, `templates pull`, `cloud render` ou `generate` sans accord explicite."
     },
     "skills-media": {
       "kind": "skills", "required": false,
@@ -236,7 +260,8 @@
     "shell-profile": {
       "kind": "shell-profile", "required": false,
       "exports": {"HYPERFRAMES_NO_TELEMETRY": "1"},
-      "notes": "Bloc délimité dans ~/.zshrc (ou ~/.bashrc) : ffmpeg-full prioritaire et télémétrie HyperFrames/media-use désactivée (sauf --telemetrie). Retiré par `video-kit uninstall`."
+      "pin_exports": {"HYPERFRAMES_STANDALONE_CLI_VERSION": "{npm-hyperframes.version}"},
+      "notes": "Bloc délimité dans ~/.zshrc (ou ~/.bashrc) : ffmpeg-full prioritaire, version du CLI HyperFrames lancée par les skills épinglée (sans elle, le lanceur des skills prend la dernière version publiée), télémétrie HyperFrames/media-use désactivée (sauf --telemetrie). Retiré par `video-kit uninstall`."
     }
   }
 }

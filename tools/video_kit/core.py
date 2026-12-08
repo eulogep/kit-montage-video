@@ -165,11 +165,50 @@ def gpu_summary(plat: Platform) -> str:
 
 
 # --------------------------------------------------------------------- commandes
+def _inside(parent: str, child: str) -> bool:
+    try:
+        rel = os.path.relpath(child, parent)
+    except ValueError:  # lecteurs Windows différents
+        return False
+    return rel == os.curdir or not (rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel))
+
+
+def trusted_which(name: str, path_value: Optional[str] = None) -> Optional[str]:
+    """Comme shutil.which, mais jamais depuis le dossier courant : Windows y cherche un programme avant le PATH,
+    et une entrée vide ou relative du PATH y renvoie partout. Même règle que trusted_program.py de HyperFrames."""
+    norm = lambda p: os.path.normcase(os.path.realpath(os.path.abspath(p)))  # noqa: E731
+    cwd = norm(os.getcwd())
+    from_home_or_above = _inside(cwd, norm(os.path.expanduser("~")))
+    exts = [""]
+    if sys.platform == "win32":
+        listed = os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";")
+        exts = list(dict.fromkeys([".exe"] + [e.strip().lower() for e in listed if e.strip()]))
+    for raw in (os.environ.get("PATH", "") if path_value is None else path_value).split(os.pathsep):
+        entry = raw.strip('"') if sys.platform == "win32" else raw
+        if not entry or not os.path.isabs(entry):
+            continue
+        target = norm(entry)
+        if target == cwd or (not from_home_or_above and _inside(cwd, target)):
+            continue
+        for ext in exts:
+            cand = os.path.join(entry, name + ext)
+            if os.path.isfile(cand) and os.access(cand, os.X_OK):
+                return cand
+    return None
+
+
 def run(cmd: Sequence[str], timeout: int = 600, env: Optional[Dict[str, str]] = None,
         cwd: Optional[Path] = None) -> Tuple[int, str]:
-    """Exécute une commande sans shell. Retourne (code, sortie combinée). Jamais d'exception."""
+    """Exécute une commande sans shell. Retourne (code, sortie combinée). Jamais d'exception.
+    Un programme donné par son nom est cherché dans le PATH seulement (jamais dans le dossier courant)."""
+    cmd = list(cmd)
+    if cmd and not os.path.isabs(cmd[0]) and os.sep not in cmd[0] and "/" not in cmd[0]:
+        exe = trusted_which(cmd[0])
+        if not exe:
+            return 127, f"commande introuvable : {cmd[0]}"
+        cmd[0] = exe
     try:
-        proc = subprocess.run(list(cmd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, errors="replace", timeout=timeout,
                               env={**os.environ, **(env or {})}, cwd=cwd)
         return proc.returncode, proc.stdout

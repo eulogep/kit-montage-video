@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
+  "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
+  "pipeline_order": ["projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "transcription", "voix-off", "montage-ffmpeg", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube"],
+  "capabilities": {
+    "projet": {
+      "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
+      "keywords": ["nouveau projet", "projet video", "rush", "rushes", "importe", "organise mes"],
+      "skills": [], "tools": ["video-kit projet"], "components": [],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["dossier du projet"],
+      "confidence": "testé (tests automatiques)",
+      "steps": ["video-kit projet creer <dossier> --nom <nom>", "video-kit projet importer <dossier> <fichiers…>", "video-kit projet verifier <dossier>"]
+    },
+    "marque": {
+      "title": "Identité de marque (Brand DNA) appliquée aux vidéos",
+      "keywords": ["charte", "identite visuelle", "brand", "ma marque", "couleurs de", "logo de ma", "polices de"],
+      "skills": [], "tools": ["video-kit marque"], "components": [],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["~/.claude/video-kit/marques", "design.md du projet"],
+      "confidence": "testé (tests automatiques)",
+      "steps": ["video-kit marque afficher <nom> (ou creer)", "video-kit marque appliquer <nom> --projet <dossier> (écrit design.md, lu par HyperFrames)"]
+    },
+    "telechargement": {
+      "title": "Télécharger une vidéo (yt-dlp)",
+      "keywords": ["telecharge", "youtube.com", "youtu.be", "tiktok.com", "instagram.com", "http"],
+      "skills": [], "tools": ["yt-dlp"], "components": ["yt-dlp"],
+      "cost": "gratuit", "network": "plateforme vidéo", "uploads_media": false, "writes": ["dossier de travail"],
+      "confidence": "testé en P0",
+      "warnings": ["Respecter les conditions de la plateforme et le droit d'auteur : vidéo de l'utilisateur ou dont il a le droit d'usage."]
+    },
+    "analyse-video": {
+      "title": "Regarder et analyser une vidéo (plans, accroche, rythme, transcription)",
+      "keywords": ["regarde", "analyse", "juge", "critique", "decortique", "avis sur", "qu'en penses", "rythme", "accroche", "hook", "retention"],
+      "skills": ["watch-video"], "tools": ["ffmpeg", "ffprobe", "whisper-cli"], "components": ["ffmpeg", "whisper-cpp", "model-whisper-base", "skills-core"],
+      "cost": "gratuit", "network": "plateforme vidéo si URL", "uploads_media": false, "writes": ["dossier temporaire unique"],
+      "confidence": "mesuré : couverture des plans 96,6 %, rappel des coupes 0,857 (vidéo synthétique)",
+      "steps": ["python3 ~/.claude/skills/watch-video/scripts/watch_video.py <source>"],
+      "warnings": ["Aucune rétention ne peut être déduite sans les statistiques de la plateforme : observations ≠ interprétations."]
+    },
+    "reverse-video": {
+      "title": "Reconstruire une vidéo existante en projet éditable (HyperFrames Pro)",
+      "keywords": ["refais cette", "reproduis", "recree", "recreer", "copie cette", "reverse", "remake", "a l'identique"],
+      "skills": ["reverse-any-video", "hyperframes"], "tools": ["npx hyperframes reverse"], "components": ["skills-hyperframes-pro", "npm-hyperframes"],
+      "cost": "payant", "providers": ["HyperFrames Pro (abonnement)", "HeyGen (crédits : rendu cloud, re-tournage)"],
+      "network": "API HeyGen", "uploads_media": true, "writes": ["dossier du projet"],
+      "confidence": "non mesuré par le kit",
+      "free_alternative": "analyse-video",
+      "free_alternative_note": "Gratuit : analyser la vidéo (watch-video) puis construire un film original avec /hyperframes en reprenant sa grammaire (references/look.md « From a reference »).",
+      "warnings": ["Seulement une vidéo que l'utilisateur a le droit d'utiliser."]
+    },
+    "style-episode": {
+      "title": "Épisode dans un style éprouvé (modèles HyperFrames Pro)",
+      "keywords": ["dans le style de", "un episode", "facon kurzgesagt", "style vox", "style explainer"],
+      "skills": ["style-sampling", "hyperframes"], "tools": ["npx hyperframes templates"], "components": ["skills-hyperframes-pro", "npm-hyperframes"],
+      "cost": "payant", "providers": ["HyperFrames Pro (abonnement)", "HeyGen (crédits)"],
+      "network": "API HeyGen", "uploads_media": false, "writes": ["dossier du projet"],
+      "confidence": "non mesuré par le kit",
+      "free_alternative": "motion-hyperframes",
+      "free_alternative_note": "Gratuit : /hyperframes avec references/look.md (style d'après une référence)."
+    },
+    "nettoyage-audio": {
+      "title": "Son : loudness (−14 LUFS), bruit, égalisation",
+      "keywords": ["loudness", "lufs", "volume", "normalise", "bruit de fond", "souffle", "son trop", "audio propre", "debruit"],
+      "skills": [], "tools": ["ffmpeg (loudnorm, afftdn, arnndn)"], "components": ["ffmpeg"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["nouveau fichier (original intact)"],
+      "confidence": "loudness mesurée par video-kit qc",
+      "steps": ["ffmpeg -i entree.wav -af loudnorm=I=-14:TP=-1.5:LRA=11 sortie.wav"]
+    },
+    "suppression-silences": {
+      "title": "Couper les silences (auto-editor)",
+      "keywords": ["silence", "blancs", "pauses", "jump cut", "jumpcut", "temps morts"],
+      "skills": [], "tools": ["auto-editor"], "components": ["python-venv"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["nouveau fichier (original intact)"],
+      "confidence": "installé et importé en P0 ; gain non mesuré",
+      "steps": ["~/.claude/video-venv/bin/auto-editor entree.mp4 --margin 0.2s -o sortie.mp4"]
+    },
+    "transcription": {
+      "title": "Transcription et sous-titres SRT (whisper.cpp, local)",
+      "keywords": ["transcri", "sous-titre", "sous titre", "srt", "caption", "texte de la video"],
+      "skills": [], "tools": ["whisper-cli"], "components": ["whisper-cpp", "model-whisper-base"],
+      "optional_components": ["model-whisper-turbo"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichiers .srt/.txt"],
+      "confidence": "mesuré : modèle base 15,8× temps réel (Apple Silicon), WER 0 sur voix de synthèse",
+      "steps": ["ffmpeg -i video.mp4 -ar 16000 -ac 1 audio.wav", "whisper-cli -m <modèle> -f audio.wav -l fr -osrt -of sous-titres"],
+      "verification": ["video-kit qc <export> --srt sous-titres.srt"]
+    },
+    "voix-off": {
+      "title": "Voix off locale gratuite (Kokoro EN, Supertonic FR/EN)",
+      "keywords": ["voix off", "voix-off", "tts", "narration", "synthese vocale", "lis ce script", "doublage"],
+      "skills": [], "tools": ["kokoro-onnx", "supertonic"], "components": ["python-venv", "model-kokoro", "model-kokoro-voices"],
+      "cost": "gratuit", "network": "aucun (Supertonic télécharge son modèle au premier usage)", "uploads_media": false, "writes": ["fichier audio"],
+      "confidence": "installé et importé en P0 ; qualité non évaluée",
+      "paid_options": ["ElevenLabs (clé API, payant)", "HeyGen TTS (crédits)"],
+      "warnings": ["Supertonic : dépôt archivé, modèle sous OpenRAIL-M. Voix d'une personne réelle : consentement obligatoire."]
+    },
+    "montage-ffmpeg": {
+      "title": "Montage et export avec ffmpeg (couper, assembler, recadrer, incruster)",
+      "keywords": ["coupe", "decoupe", "assemble", "concat", "colle", "recadre", "9:16", "vertical", "convertis", "exporte", "compresse", "accelere", "ralenti", "incruste"],
+      "weak_keywords": ["monte", "montage", "edite", "video"],
+      "skills": [], "tools": ["ffmpeg", "ffprobe"], "components": ["ffmpeg"], "optional_components": ["ffmpeg-full"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["nouveau fichier (original intact)"],
+      "confidence": "mesuré : encodage 1080p30 4,4× temps réel (Apple Silicon)",
+      "notes": "Incruster des sous-titres ou du texte (filtres subtitles/drawtext) demande ffmpeg-full."
+    },
+    "motion-hyperframes": {
+      "title": "Motion design et vidéo composée (HyperFrames, HTML → MP4)",
+      "keywords": ["anime", "animation", "motion", "titre anime", "explainer", "intro", "outro", "lower third", "infographie", "graphique", "kinetic", "hyperframes", "habillage", "generique", "video de presentation", "video promo", "carte animee", "sous-titres animes", "sous-titres style"],
+      "skills": ["hyperframes", "hyperframes-cli"], "tools": ["node", "npx hyperframes (lanceur des skills)"], "components": ["node", "skills-motion", "npm-hyperframes"],
+      "cost": "gratuit (rendu local)", "network": "npm", "uploads_media": false, "writes": ["dossier du projet"],
+      "confidence": "mesuré : rendu 10 s 1080×1920 en 7–8 s à chaud (3 essais, un à 78 s non expliqué), qc conforme",
+      "paid_options": ["rendu cloud HeyGen (crédits)"],
+      "excluded_by": {"capability": "motion-remotion", "unless": ["hyperframes"]}
+    },
+    "effets-registry": {
+      "title": "Blocs et effets prêts à l'emploi (transitions, glitch, grain, graphiques…)",
+      "keywords": ["transition", "glitch", "grain", "crt", "effet visuel", "effets visuels", "effet de", "bloc", "lower third", "graphique anime", "compteur"],
+      "skills": ["hyperframes-registry"], "tools": ["npx hyperframes add|catalog"], "components": ["skills-motion"],
+      "cost": "gratuit", "network": "registre HyperFrames", "uploads_media": false, "writes": ["dossier du projet"],
+      "confidence": "non mesuré",
+      "requires_context": ["motion-hyperframes"]
+    },
+    "medias-hyperframes": {
+      "title": "Médias pour une composition HyperFrames (musique, SFX, logos, images, voix, mixage)",
+      "keywords": ["musique", "sfx", "bruitage", "effets sonores", "logo", "icone", "image de fond", "voix off", "mixage", "ducking", "etalonnage", "lut"],
+      "skills": ["media-use"], "tools": ["npx hyperframes media-use"], "components": ["skills-media"],
+      "cost": "gratuit par la voie locale ; HeyGen payant (crédits)", "network": "Openverse, HeyGen si connecté", "uploads_media": false,
+      "writes": ["dossier du projet", "~/.media"],
+      "confidence": "non mesuré",
+      "requires_context": ["motion-hyperframes"],
+      "paid_options": ["HeyGen generate (crédits)"]
+    },
+    "motion-remotion": {
+      "title": "Vidéo en React (Remotion)",
+      "keywords": ["remotion", "react"],
+      "skills": ["remotion-best-practices"], "tools": ["npx remotion"], "components": ["node", "skills-motion", "npm-remotion"],
+      "optional_components": ["mcp-remotion-documentation"],
+      "cost": "gratuit pour particuliers et entreprises ≤ 3 salariés ; licence entreprise au-delà", "network": "npm", "uploads_media": false, "writes": ["dossier du projet"],
+      "confidence": "mesuré : rendu 5 s en 29,1 s (P0)",
+      "warnings": ["Remotion License : licence payante obligatoire pour une entreprise de plus de 3 salariés."]
+    },
+    "generation-ia": {
+      "title": "Génération de vidéo, d'avatar ou d'images par IA (services en ligne)",
+      "keywords": ["genere une video", "video ia", "text to video", "avatar", "veo", "sora", "runway", "kling", "heygen", "image ia", "genere une image", "lipsync"],
+      "skills": ["media-use"], "tools": ["npx hyperframes media-use generate"], "components": ["skills-media"],
+      "cost": "payant", "providers": ["HeyGen (crédits)", "autres fournisseurs selon clé API"],
+      "network": "API du fournisseur", "uploads_media": true, "writes": ["dossier du projet"],
+      "confidence": "non mesuré",
+      "warnings": ["Mention « contenu modifié ou synthétique » sur YouTube. Visage ou voix d'une personne réelle : consentement obligatoire."]
+    },
+    "blender-3d": {
+      "title": "3D (Blender, rendu sans interface)",
+      "keywords": ["3d", "blender", "modelisation", "toon"],
+      "skills": [], "tools": ["blender -b"], "components": ["blender"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichiers .blend et rendus"],
+      "confidence": "non mesuré",
+      "excluded_by": {"capability": "motion-hyperframes", "unless": ["blender"]}
+    },
+    "enregistrement-ecran": {
+      "title": "Enregistrement d'écran (OBS)",
+      "keywords": ["enregistre l'ecran", "enregistrement d'ecran", "capture d'ecran video", "obs", "screencast"],
+      "skills": [], "tools": ["OBS"], "components": ["obs"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["vidéos enregistrées"],
+      "confidence": "non mesuré"
+    },
+    "controle-qualite": {
+      "title": "Contrôle qualité d'un export (format, noir, figé, son, sous-titres)",
+      "keywords": ["verifie", "controle", "conforme", "qc", "pret a publier", "est-ce que c'est bon", "probleme dans mon export"],
+      "skills": [], "tools": ["video-kit qc"], "components": ["ffmpeg"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["aucun"],
+      "confidence": "testé : 11 défauts types détectés, 30 s analysées en 1,6 s",
+      "steps": ["video-kit qc <export> --brief youtube|shorts|tiktok|brief.json [--srt st.srt]"]
+    },
+    "livraison": {
+      "title": "Préparer la publication (dossier A-PUBLIER : fiche, vidéo, miniatures, sous-titres)",
+      "keywords": ["publie", "publication", "a-publier", "a publier", "cree ma chaine", "nouvelle chaine", "fiche video", "description youtube", "livre", "livraison"],
+      "skills": ["a-publier"], "tools": ["a_publier.py"], "components": ["skills-core"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["~/Downloads/A-PUBLIER"],
+      "confidence": "testé (tests automatiques)",
+      "warnings": ["L'utilisateur publie lui-même : aucun envoi automatique."]
+    },
+    "marketing-youtube": {
+      "title": "Marketing YouTube (SEO, titres, miniatures, Shorts, calendrier)",
+      "keywords": ["seo", "titre youtube", "tags", "miniature", "mots-cles", "strategie youtube", "calendrier", "algorithme", "audience", "croissance de ma chaine", "shorts strategie"],
+      "skills": ["youtube-marketing"], "tools": [], "components": ["skills-marketing"],
+      "cost": "gratuit sans connecteur ; DataForSEO payant", "providers": ["DataForSEO (payant, optionnel)", "YouTube Data/Analytics API"],
+      "network": "API YouTube/DataForSEO si connectées", "uploads_media": false, "writes": ["texte"],
+      "confidence": "non mesuré",
+      "warnings": ["Aucun volume de recherche ni statistique sans donnée réelle fournie (connecteur ou export de YouTube Studio).", "Profil de chaîne codé en dur upstream (WordPress/POSIMYTH) : l'ignorer.", "Commandes qui écrivent sur YouTube (/youtube-batch-seo, /youtube-pin-comment) : accord explicite obligatoire."]
+    }
+  },
+  "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison"]
+}

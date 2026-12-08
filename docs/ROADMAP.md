@@ -4,41 +4,42 @@ Chaque étape a un **critère d'acceptation mesurable**. Rien n'est « fait » s
 
 ## P0 — Consolider l'existant ✅ (2026-12-08)
 Audit, installateur fiable et réversible, versions épinglées, empreintes, contrôle qualité, watch-video corrigé,
-tests (50 Python + 163 Node), documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
+tests, documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
 
-Reste ouvert en P0 (décisions du propriétaire) : licence du dépôt ; redistribution de remotion-best-practices ;
-Higgsfield ; exécution de la CI (push) ; essais réels Windows, Linux, Mac Intel.
-
-## P1 — Unifier le système
-| Tâche | Critère d'acceptation |
-|---|---|
-| Migrer HyperFrames vers le jeu de skills upstream actuel (dont `reverse-any-video`, `style-sampling`), CLI épinglé assorti | `npx hyperframes skills check` sans erreur ; rendu de référence identique (`qc` conforme) ; tests Node upstream ≥ niveau actuel |
-| `manifests/capabilities.json` + `video-kit plan` | 20 scénarios de routage testés (intention → skills chargées) ; jamais de fournisseur payant sans budget ; nombre de skills chargées mesuré avant/après |
-| Mémoire SQLite avec provenance | tests : ajout, oubli, export, réinitialisation ; aucun média dans la base |
-| Format de projet raw/bronze/silver/gold | les originaux restent intacts (empreinte vérifiée) après un montage complet |
-| Adaptateurs Codex / OpenCode | installation testée dans chaque outil ; sinon non revendiqué |
-| Exécuter la CI (macOS + Ubuntu) | badge vert ; un test Windows (runner windows-latest) pour `install.ps1 -DryRun` |
+## P1 — Unifier le système ✅ en grande partie (2026-12-08)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| Migrer HyperFrames vers le jeu de skills actuel, CLI assorti | rendu de référence conforme ; tests Node ≥ niveau précédent | ✅ v0.10.25 ; rendu 1080×1920 conforme (`qc`), image vérifiée ; 456/498 tests Node, les 38 échecs expliqués (espace dans le chemin, monorepo absent, 1 défaut amont reproduit dans l'amont) |
+| Version du CLI réellement exécutée par les skills | épinglée et testée | ✅ `HYPERFRAMES_STANDALONE_CLI_VERSION` (le lanceur amont prend sinon la dernière version) |
+| Registre des capacités + `video-kit plan` | 20 scénarios ; jamais de payant sans budget ; mesure des skills chargées | ✅ 21 scénarios ; blocage payant/envoi testé et vérifié par mutation ; médiane 4 240 caractères d'instructions contre 57 761 |
+| Mémoire SQLite avec provenance | ajout, oubli, export, réinitialisation ; aucun média | ✅ + détection de boucle d'erreurs, journal des plans, budget et dépenses |
+| Brand DNA | import/export, validation, consommée | ✅ `design.md` lu par HyperFrames ; `qc --marque` |
+| Format de projet raw/bronze/silver/gold | originaux intacts après un montage complet | ✅ test bout en bout (import, proxys, export gold, empreintes) |
+| Règles globales pour Claude | appliquées hors du dossier du kit, réversibles | ✅ bloc délimité dans `~/.claude/CLAUDE.md` |
+| Adaptateurs Codex / OpenCode | installation testée dans chaque outil | ⏸ outils absents de la machine : non fait, non revendiqué |
+| Exécuter la CI (macOS + Ubuntu + Windows) | badge vert | ⏸ nécessite un push (décision du propriétaire) |
+| Essais réels Windows, Linux, Mac Intel | installation complète réussie | ⏸ aucune machine disponible |
 
 ## P2 — Améliorer le montage
 | Tâche | Critère |
 |---|---|
-| watch-video : OCR (tesseract), couleurs (signalstats), mouvement, rythme musical | précision mesurée sur un corpus autorisé ; tokens par minute de vidéo mesurés |
-| Smart Editing : suppression des silences (auto-editor), montage par le texte, EDL/OTIO non destructif | durée gagnée mesurée ; original intact ; timeline réimportable |
-| Caption Studio : whisperX (mot à mot), SRT/VTT/ASS, zones de sécurité | décalage moyen des mots mesuré ; `qc` des zones de sécurité |
-| Audio : arnndn (FFmpeg) vs DeepFilterNet, loudnorm 2 passes, ducking | mesures avant/après (LUFS, crête, bruit) |
-| Enhance : Real-ESRGAN / RIFE (binaires ncnn) | temps et qualité (VMAF) mesurés sur Apple Silicon |
-| Remplaçant de supertonic (archivé) pour la voix FR | licence vérifiée ; qualité comparée à l'écoute |
+| Timeline OTIO dans `silver/`, export EDL/FCPXML | réimport réel dans Resolve et Kdenlive |
+| watch-video : OCR (tesseract), couleurs (signalstats), mouvement, rythme musical | précision mesurée sur un corpus autorisé ; tokens par minute mesurés |
+| Smart Editing : silences (auto-editor), montage par le texte (`media-use transcript-cut`), non destructif | durée gagnée mesurée ; original intact (`projet verifier`) |
+| Caption Studio : mot à mot, SRT/VTT/ASS, zones de sécurité | décalage moyen mesuré ; `qc` des zones de sécurité |
+| Audio : arnndn vs DeepFilterNet, loudnorm 2 passes, ducking | mesures avant/après (LUFS, crête, bruit) |
+| Enhance : Real-ESRGAN / RIFE (ncnn) | temps et VMAF mesurés |
+| Remplaçant de supertonic (archivé) pour la voix FR | licence vérifiée ; écoute comparative |
+| `plan` propose les recettes validées de la mémoire | test : recette validée → étape proposée |
 
 ## P3 — Intelligence créative
-Video Reverse Engineering (à partir de `reverse-any-video` upstream), AI Film Director (brief → script →
-storyboard → plan → rendu → qc), Brand DNA, boucle de feedback, généralisation de youtube-marketing
-(profils créateur/entreprise/podcast… ; plus de chaîne codée en dur ; aucune statistique sans connecteur autorisé ;
-suppression des commandes qui écrivent sur YouTube ou confirmation obligatoire), génération IA (ComfyUI local ou
-distant, coûts estimés et cache).
+AI Film Director (brief → script → storyboard → rendu → qc), boucle de feedback, généralisation de
+youtube-marketing (aucune statistique sans connecteur autorisé ; commandes d'écriture sous confirmation), qc des
+couleurs de marque, génération IA (ComfyUI local ou distant, coûts notés dans `budget`).
 
 ## P4 — Industrialiser
-Benchmarks répétés (moyenne, écart-type), coût par vidéo, exports OTIO/FCPXML/EDL testés dans Resolve et Kdenlive,
-SBOM, packaging (Homebrew tap ou pipx), supervision des coûts.
+Benchmarks répétés (médiane, écart-type — les rendus montrent déjà une forte variabilité), coût par vidéo, SBOM,
+packaging (Homebrew tap ou pipx), supervision des coûts.
 
 ## P5 — Expérience utilisateur
 Tableau de bord local seulement si les utilisateurs en ont besoin ; évaluer HyperFrames Studio et OpenCut avant

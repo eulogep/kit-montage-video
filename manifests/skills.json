@@ -5,11 +5,14 @@
   "upstreams": {
     "hyperframes": {
       "repo": "https://github.com/heygen-com/hyperframes",
-      "commit": "0c2c4248e6a79654fe54e5a65c1f000fcde4dd34",
-      "date": "2026-09-28",
-      "cli_version": "0.8.87",
+      "tag": "v0.10.25",
+      "commit": "a3881de5e54f7ff55e69537b5611f746e0841b77",
+      "date": "2026-12-08",
+      "cli_version": "0.10.25",
       "license": "Apache-2.0",
-      "update": "Mécanisme natif : `npx hyperframes skills check|update` (skills versionnées avec le CLI). Le kit fige l'instantané et épingle le CLI 0.8.87 en cohérence. L'upstream a depuis restructuré ses skills (workflows retirés le 2026-10-21, cœur actuel : hyperframes, hyperframes-cli, hyperframes-registry, media-use, reverse-any-video, style-sampling) : migration à planifier en bloc (voir docs/ROADMAP.md)."
+      "update": "Mécanisme natif : `npx hyperframes skills check|update` (skills versionnées avec le CLI ; la mise à jour est une action de l'utilisateur). Le kit fige le jeu de base du tag v0.10.25 et épingle le CLI assorti (npx + HYPERFRAMES_STANDALONE_CLI_VERSION, lu par le lanceur scripts/plugin-cli.mjs). Mettre à jour = nouvel instantané testé (rendu de référence + tests Node), jamais `skills update` seul : le kit conserverait alors les skills modifiées hors de lui.",
+      "previous": {"commit": "0c2c4248e6a79654fe54e5a65c1f000fcde4dd34", "cli_version": "0.8.87", "date": "2026-09-28"},
+      "on_demand": "figma, slideshow, remotion-to-hyperframes : non embarquées ; `npx hyperframes skills update <nom>` à la demande de l'utilisateur."
     },
     "remotion-skills": {
       "repo": "https://github.com/remotion-dev/skills",
@@ -26,111 +29,134 @@
   },
   "skills": {
     "a-publier": {
-      "origin": "local", "license": "à définir par le propriétaire du dépôt",
+      "origin": "local",
+      "license": "à définir par le propriétaire du dépôt",
       "role": "Dossier de publication ~/Downloads/A-PUBLIER (fiches chaîne/vidéo, fichiers rangés).",
       "triggers": ["crée ma chaîne", "prépare la publication", "dossier à publier"],
       "tools": ["python3", "ffprobe"],
       "writes": ["~/Downloads/A-PUBLIER (ou $A_PUBLIER_DIR)"],
-      "network": "aucun", "cost": "gratuit", "providers": [],
-      "overlaps": ["youtube-marketing (/youtube-metadata produit aussi titres/tags) : a-publier est le point de retrait, youtube-marketing peut alimenter son contenu"]
+      "network": "aucun",
+      "cost": "gratuit",
+      "providers": [],
+      "overlaps": ["youtube-marketing (/youtube-metadata produit aussi titres/tags) : a-publier est le point de retrait, youtube-marketing peut alimenter son contenu"],
+      "known_gaps": []
     },
     "watch-video": {
-      "origin": "local", "license": "à définir par le propriétaire du dépôt",
+      "origin": "local",
+      "license": "à définir par le propriétaire du dépôt",
       "role": "Faire « voir » une vidéo à Claude : planches d'images + transcription alignée.",
       "triggers": ["/watch-video", "regarde cette vidéo", "juge mon montage"],
       "tools": ["ffmpeg", "ffprobe", "yt-dlp", "whisper-cli", "python3"],
       "writes": ["dossier temporaire unique (mktemp)"],
-      "network": "plateforme vidéo si URL", "cost": "gratuit", "providers": [],
-      "overlaps": ["ECC video-editing / remotion-superpowers analyze-footage (TwelveLabs, payant) : watch-video reste l'option locale par défaut"]
+      "network": "plateforme vidéo si URL",
+      "cost": "gratuit",
+      "providers": [],
+      "overlaps": ["ECC video-editing / remotion-superpowers analyze-footage (TwelveLabs, payant) : watch-video reste l'option locale par défaut"],
+      "known_gaps": []
     },
     "hyperframes": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Point d'entrée obligatoire de HyperFrames : état du projet, entretien d'intention, routage vers un workflow.",
-      "triggers": ["faire/animer/rendre une vidéo", "motion graphic", "HyperFrames"],
-      "tools": ["node", "npx hyperframes"],
+      "origin": "upstream",
+      "upstream": "hyperframes",
+      "license": "Apache-2.0",
+      "role": "Point d'entrée de toute vidéo HyperFrames : contrat de rendu, boucle de travail (check, snapshot, preview avant rendu), références par type de vidéo (lancement, explainer, musique, données, vertical, 3D, personnage), mouvement, look, sous-titres, son. Absorbe les anciennes hyperframes-core/-animation/-keyframes/-creative/-studio et general-video.",
+      "triggers": ["faire/animer/rendre une vidéo", "motion graphic", "explainer", "sous-titres", "HyperFrames"],
+      "tools": ["node", "npx hyperframes (via scripts/plugin-cli.mjs)", "ffmpeg"],
       "writes": ["dossier du projet"],
-      "network": "npm ; télémétrie (désactivée par le kit)", "cost": "gratuit en local ; rendu cloud HeyGen optionnel payant",
-      "providers": ["HeyGen (optionnel)"],
-      "overlaps": ["remotion-best-practices (autre moteur) : HyperFrames est le moteur par défaut sauf demande explicite de React/Remotion", "ECC remotion-video-creation, manim-video"],
+      "network": "npm ; note d'usage `events` (bloquée : télémétrie désactivée par le kit)",
+      "cost": "gratuit en local ; rendu cloud et médias HeyGen payants (crédits)",
+      "providers": ["HeyGen (optionnel, crédits)"],
+      "overlaps": ["remotion-best-practices (autre moteur) : HyperFrames est le moteur par défaut sauf demande explicite de React/Remotion"],
       "known_gaps": ["Route vers des workflows chargés à la demande (faceless-explainer, pr-to-video, product-launch-video, motion-graphics…) via `npx hyperframes skills update <nom>` : nécessite le réseau."]
     },
-    "hyperframes-core": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Contrat de composition HTML (data-*, pistes, déterminisme).",
-      "triggers": ["chargé par /hyperframes"], "tools": ["node"], "writes": ["dossier du projet"],
-      "network": "aucun", "cost": "gratuit", "providers": [], "overlaps": []
-    },
-    "hyperframes-animation": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Règles de mouvement, blueprints de scènes, transitions, adaptateurs (GSAP, Lottie, Three.js…).",
-      "triggers": ["animation", "transition", "blueprint"], "tools": ["node"], "writes": ["dossier du projet"],
-      "network": "aucun", "cost": "gratuit", "providers": [],
-      "overlaps": ["ECC motion-foundations/patterns/advanced (mêmes thèmes, génériques)"]
-    },
-    "hyperframes-keyframes": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Images clés, zooms, mouvements de caméra seek-safe.",
-      "triggers": ["punch-in", "Ken Burns", "keyframes"], "tools": ["node"], "writes": ["dossier du projet"],
-      "network": "aucun", "cost": "gratuit", "providers": [], "overlaps": []
-    },
-    "hyperframes-creative": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0 (polices incluses : SIL OFL 1.1)",
-      "role": "Direction créative : palettes, typographie, narration, presets de cadre.",
-      "triggers": ["palette", "typographie", "style"], "tools": ["node", "python3"], "writes": ["dossier du projet"],
-      "network": "aucun", "cost": "gratuit", "providers": [], "overlaps": []
-    },
     "hyperframes-cli": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Boucle CLI : init, lint, check, preview, render, doctor, transcribe, tts…",
-      "triggers": ["render", "preview", "erreur de rendu"], "tools": ["npx hyperframes"], "writes": ["dossier du projet"],
-      "network": "npm ; rendu cloud/lambda optionnel", "cost": "gratuit en local ; cloud HeyGen/AWS/GCP payant",
-      "providers": ["HeyGen cloud", "AWS Lambda", "Google Cloud Run"], "overlaps": []
+      "origin": "upstream",
+      "upstream": "hyperframes",
+      "license": "Apache-2.0",
+      "role": "CLI : init, check, snapshot, preview, render, cloud render, historique de projet, lecture du JSON et reprise sur erreur.",
+      "triggers": ["render", "preview", "erreur de rendu"],
+      "tools": ["npx hyperframes"],
+      "writes": ["dossier du projet"],
+      "network": "npm ; rendu cloud optionnel ; `feedback` (bloqué : télémétrie désactivée)",
+      "cost": "gratuit en local ; cloud render payant (crédits HeyGen)",
+      "providers": ["HeyGen cloud"],
+      "overlaps": [],
+      "known_gaps": []
     },
     "hyperframes-registry": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Blocs et composants prêts à l'emploi (effets nommés : glitch, grain, CRT…). À consulter avant de recréer un effet.",
-      "triggers": ["effet nommé", "bloc", "composant"], "tools": ["npx hyperframes"], "writes": ["dossier du projet"],
-      "network": "registre HyperFrames", "cost": "gratuit", "providers": [], "overlaps": []
-    },
-    "hyperframes-studio": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Collaboration dans HyperFrames Studio : plan, storyboard, zones de sécurité.",
-      "triggers": ["Studio", "storyboard"], "tools": ["npx hyperframes"], "writes": ["dossier du projet"],
-      "network": "local", "cost": "gratuit", "providers": [], "overlaps": []
-    },
-    "hyperframes-audio": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Mixage dans une composition : fondus, ducking, effets, automation.",
-      "triggers": ["ducking", "fondu", "mixage"], "tools": ["node"], "writes": ["dossier du projet"],
-      "network": "aucun", "cost": "gratuit", "providers": [], "overlaps": ["media-use (sourcing audio) : frontière nette documentée par l'upstream"]
-    },
-    "general-video": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Compositions HyperFrames libres et longues : sizzle reels, vidéos de marque, montages.",
-      "triggers": ["vidéo de marque", "montage long", "flow: companion"], "tools": ["node"], "writes": ["dossier du projet"],
-      "network": "aucun", "cost": "gratuit", "providers": [], "overlaps": []
+      "origin": "upstream",
+      "upstream": "hyperframes",
+      "license": "Apache-2.0",
+      "role": "~450 blocs et composants prêts à l'emploi (transitions, titres, sous-titres, graphiques, cartes, 3D). À consulter avant de recréer un effet nommé.",
+      "triggers": ["effet nommé", "bloc", "composant"],
+      "tools": ["npx hyperframes"],
+      "writes": ["dossier du projet"],
+      "network": "registre HyperFrames",
+      "cost": "gratuit",
+      "providers": [],
+      "overlaps": [],
+      "known_gaps": []
     },
     "media-use": {
-      "origin": "upstream", "upstream": "hyperframes", "license": "Apache-2.0",
-      "role": "Médias : musique, SFX, images, logos, voix (TTS), étalonnage/LUT, transcription ; registre (ledger) des médias.",
+      "origin": "upstream",
+      "upstream": "hyperframes",
+      "license": "Apache-2.0",
+      "role": "Médias pour une vidéo HyperFrames : musique, SFX, images, icônes, logos, voix off, avatar, vidéo générée, transcription, détourage, étalonnage ; mixage (ancienne hyperframes-audio). Chemin gratuit local ou HeyGen.",
       "triggers": ["musique", "SFX", "voix off", "LUT", "transcription"],
-      "tools": ["node", "ffmpeg", "python3", "whisper.cpp / parakeet"],
-      "writes": ["dossier du projet", "~/.hyperframes (cache médias)"],
-      "network": "CDN HeyGen (LUT, BGM), API Gemini/ElevenLabs/HeyGen si clés, télémétrie PostHog (désactivée par le kit)",
-      "cost": "gratuit en local ; fournisseurs payants seulement si une clé est configurée",
-      "providers": ["Google Gemini (GEMINI_API_KEY)", "ElevenLabs (ELEVENLABS_API_KEY)", "HeyGen (HEYGEN_API_KEY)", "Google Cloud (GOOGLE_APPLICATION_CREDENTIALS)"],
-      "overlaps": ["remotion-superpowers add-music/add-voiceover/find-footage (Pexels, Replicate…)"]
+      "tools": ["node", "npx hyperframes media-use", "ffmpeg", "whisper.cpp", "kokoro-onnx (voix gratuite)"],
+      "writes": ["dossier du projet", "~/.media (cache global)"],
+      "network": "HeyGen (si connecté), Openverse, CDN HeyGen (LUT), télémétrie PostHog (désactivée par le kit)",
+      "cost": "gratuit en local ; `generate` consomme des crédits HeyGen ; consigne amont « ne pas annoncer les prix » remplacée par la règle du kit (annoncer et demander)",
+      "providers": ["HeyGen (crédits)", "Google Gemini (GEMINI_API_KEY)", "ElevenLabs (ELEVENLABS_API_KEY)"],
+      "overlaps": ["remotion-superpowers add-music/add-voiceover/find-footage (Pexels, Replicate…)"],
+      "known_gaps": []
+    },
+    "reverse-any-video": {
+      "origin": "upstream",
+      "upstream": "hyperframes",
+      "license": "Apache-2.0 (skill) ; fonction HyperFrames Pro",
+      "role": "Reconstruire une vidéo en projet HyperFrames éditable, comparé image par image à l'original (coupes, calques, timing).",
+      "triggers": ["refaire / reproduire / copier une vidéo", "reverse"],
+      "tools": ["npx hyperframes reverse|measure|diff", "ffmpeg"],
+      "writes": ["dossier du projet"],
+      "network": "API HeyGen (vérification Pro), rendu cloud, re-tournage HeyGen des personnes",
+      "cost": "abonnement HyperFrames Pro + crédits HeyGen",
+      "providers": ["HeyGen (Pro, crédits)"],
+      "overlaps": ["watch-video (analyse locale gratuite, sans reconstruction)"],
+      "known_gaps": []
+    },
+    "style-sampling": {
+      "origin": "upstream",
+      "upstream": "hyperframes",
+      "license": "Apache-2.0 (skill) ; modèles de style HyperFrames Pro",
+      "role": "Nouvel épisode dans un style éprouvé (5 modèles : Collage, Finance, Science animée, Marque 3D, True crime 3D) sur le sujet de l'utilisateur.",
+      "triggers": ["un épisode de", "dans le style de"],
+      "tools": ["npx hyperframes templates|media-use"],
+      "writes": ["dossier du projet"],
+      "network": "API HeyGen",
+      "cost": "abonnement HyperFrames Pro + crédits HeyGen",
+      "providers": ["HeyGen (Pro, crédits)"],
+      "overlaps": ["hyperframes references/look.md (style d'après une référence, gratuit)"],
+      "known_gaps": []
     },
     "remotion-best-practices": {
-      "origin": "upstream", "upstream": "remotion-skills", "license": "NON DÉCLARÉE upstream — redistribution à valider",
+      "origin": "upstream",
+      "upstream": "remotion-skills",
+      "license": "NON DÉCLARÉE upstream — redistribution à valider",
       "role": "Bonnes pratiques Remotion (vidéo en React).",
-      "triggers": ["Remotion", "React video"], "tools": ["node", "npx remotion"], "writes": ["dossier du projet"],
-      "network": "npm", "cost": "Remotion License : licence entreprise au-delà de 3 salariés", "providers": [],
-      "overlaps": ["remotion-superpowers remotion-production", "ECC remotion-video-creation", "MCP remotion-documentation"]
+      "triggers": ["Remotion", "React video"],
+      "tools": ["node", "npx remotion"],
+      "writes": ["dossier du projet"],
+      "network": "npm",
+      "cost": "Remotion License : licence entreprise au-delà de 3 salariés",
+      "providers": [],
+      "overlaps": ["remotion-superpowers remotion-production", "ECC remotion-video-creation", "MCP remotion-documentation"],
+      "known_gaps": []
     },
     "youtube-marketing": {
       "frontmatter_name": "youtube",
-      "origin": "upstream", "upstream": "youtube-marketing-skills", "license": "MIT",
+      "origin": "upstream",
+      "upstream": "youtube-marketing-skills",
+      "license": "MIT",
       "role": "SEO, scripts, hooks, miniatures, Shorts, calendrier ; 21 sous-commandes /youtube-*.",
       "triggers": ["/youtube-*", "marketing YouTube"],
       "tools": ["MCP youtube-analytics (non fourni)", "DataForSEO (non fourni)"],
@@ -139,33 +165,50 @@
       "cost": "DataForSEO payant ; API YouTube gratuite avec quotas",
       "providers": ["DataForSEO", "YouTube Data/Analytics API", "WordPress"],
       "overlaps": ["a-publier (fiches de publication)"],
-      "known_gaps": [
-        "Profil codé en dur pour la chaîne POSIMYTH (WordPress/Elementor, code promo, horaires IST).",
-        "Exige des données live (MCP youtube-analytics, DataForSEO) qui ne sont pas installés par le kit : sans elles, la règle « ne jamais générer de titres sans volume de mots-clés réel » bloque ou pousse à inventer.",
-        "/youtube-batch-seo et /youtube-pin-comment écrivent sur YouTube, ce qui contredit la règle du kit « l'utilisateur publie lui-même »."
-      ]
+      "known_gaps": ["Profil codé en dur pour la chaîne POSIMYTH (WordPress/Elementor, code promo, horaires IST).", "Exige des données live (MCP youtube-analytics, DataForSEO) qui ne sont pas installés par le kit : sans elles, la règle « ne jamais générer de titres sans volume de mots-clés réel » bloque ou pousse à inventer.", "/youtube-batch-seo et /youtube-pin-comment écrivent sur YouTube, ce qui contredit la règle du kit « l'utilisateur publie lui-même »."]
     }
   },
   "plugins": {
     "remotion-superpowers": {
       "repo": "https://github.com/DojoCodingLabs/remotion-superpowers",
-      "license": "MIT", "install": "manuel (/plugin marketplace add …)",
+      "license": "MIT",
+      "install": "manuel (/plugin marketplace add …)",
       "skills": 14,
       "mcp": ["TwelveLabs (twelvelabs-mcp@1.0.0, TWELVELABS_API_KEY, payant)", "Pexels (@hanoak/pexels-mcp-server@1.0.2, PEXELS_API_KEY, gratuit avec clé)", "Replicate (replicate-mcp@0.9.0, REPLICATE_API_TOKEN, payant)"],
       "recommendation": "Optionnel. Utile pour stock Pexels ; les générations Replicate/TwelveLabs sont payantes : n'activer qu'avec budget explicite."
     },
     "ecc": {
       "repo": "https://github.com/affaan-m/ECC (ancien nom everything-claude-code)",
-      "license": "MIT", "version_seen": "2.2.3", "install": "manuel (/plugin marketplace add affaan-m/everything-claude-code)",
-      "skills": 328, "agents": 72, "hooks": "activés par défaut (profil standard)",
+      "license": "MIT",
+      "version_seen": "2.2.3",
+      "install": "manuel (/plugin marketplace add affaan-m/everything-claude-code)",
+      "skills": 328,
+      "agents": 72,
+      "hooks": "activés par défaut (profil standard)",
       "video_skills": ["video-editing", "remotion-video-creation", "manim-video", "motion-foundations", "motion-patterns", "motion-advanced", "fal-ai-media", "videodb", "short-video-distribution", "tasteforge-video", "blender-motion-state-inspection"],
       "recommendation": "Ne plus le recommander par défaut : 328 skills et des hooks d'ingénierie logicielle pour ~11 skills vidéo, dont plusieurs recouvrent HyperFrames/Remotion. Coût en contexte et risque de routage concurrent. À réserver aux besoins Manim."
     }
   },
   "removed": {
-    "higgsfield-generate": {"commit": "c23e750", "reason": "Retirée par le propriétaire du dépôt (« Retire Higgsfield »). Source : https://github.com/higgsfield-ai/skills (MIT), service payant avec compte."},
-    "higgsfield-marketplace-cards": {"commit": "c23e750", "reason": "idem"},
-    "higgsfield-product-photoshoot": {"commit": "c23e750", "reason": "idem"},
-    "higgsfield-soul-id": {"commit": "c23e750", "reason": "idem"}
+    "higgsfield-generate": {
+      "commit": "c23e750",
+      "reason": "Retirée par le propriétaire du dépôt (« Retire Higgsfield »). Source : https://github.com/higgsfield-ai/skills (MIT), service payant avec compte."
+    },
+    "higgsfield-marketplace-cards": {
+      "commit": "c23e750",
+      "reason": "idem"
+    },
+    "higgsfield-product-photoshoot": {
+      "commit": "c23e750",
+      "reason": "idem"
+    },
+    "higgsfield-soul-id": {
+      "commit": "c23e750",
+      "reason": "idem"
+    }
+  },
+  "retired_upstream": {
+    "note": "Retirées par HyperFrames 0.10 (commit 6882293, 2026-10-21) ; contenu repris dans hyperframes/references et media-use/references (voir manifests/components.json → retired_skills). Le kit les met de côté à l'installation si elles sont intactes.",
+    "skills": ["hyperframes-core", "hyperframes-animation", "hyperframes-keyframes", "hyperframes-creative", "hyperframes-studio", "hyperframes-audio", "general-video"]
   }
 }

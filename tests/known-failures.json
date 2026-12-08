@@ -1,8 +1,10 @@
 {
-  "notes": "Échecs connus des tests UPSTREAM embarqués (HyperFrames 0c2c424). Tolérés jusqu'à ce nombre ; tout échec supplémentaire est une régression. Les fichiers upstream ne sont pas modifiés (voir docs/TEST_REPORT.md).",
-  "skills/media-use/audio/scripts/gemini-pipeline.test.mjs": {"max_fail": 4, "cause": "Le test construit un chemin avec new URL(...).pathname : un espace dans le chemin du kit devient %20 (bogue du test upstream, encore présent sur main au 2026-12-08). Passe quand le chemin n'a pas d'espace."},
-  "skills/media-use/audio/scripts/wait-bgm.test.mjs": {"max_fail": 1, "cause": "Même cause (new URL(...).pathname)."},
-  "skills/hyperframes-animation/scripts/package-loader.test.mjs": {"max_fail": 1, "cause": "Le test suppose le monorepo HyperFrames (version du paquet résolue depuis le dépôt) ; hors monorepo le chargeur retombe volontairement sur @latest."},
-  "skills/hyperframes-creative/scripts/package-loader.test.mjs": {"max_fail": 1, "cause": "Idem."},
-  "skills/media-use/scripts/compatibility.test.mjs": {"max_fail": 3, "cause": "Vérifie des workflows (faceless-explainer, pr-to-video, product-launch-video) que HyperFrames installe à la demande ; ils ne sont pas embarqués dans le kit."}
+  "notes": "Échecs connus des tests UPSTREAM embarqués (HyperFrames v0.10.25, commit a3881de). Tolérés jusqu'à ce nombre ; tout échec supplémentaire est une régression. Les fichiers upstream ne sont pas modifiés. Causes vérifiées le 2026-12-08 en relançant les tests (1) depuis une copie sans espace sur APFS, (2) depuis une copie avec espace sur APFS, (3) dans le dépôt upstream complet (voir docs/TEST_REPORT.md).",
+  "skills/media-use/audio/scripts/gemini-pipeline.test.mjs": {"max_fail": 4, "cause": "Espace dans le chemin du kit (« WISSAL LRC ») : le test construit un chemin avec new URL(...).pathname (%20). Passe sans espace, échoue avec espace même sur APFS."},
+  "skills/media-use/audio/scripts/wait-bgm.test.mjs": {"max_fail": 16, "cause": "Même cause (espace dans le chemin) : 0 échec sans espace, 16 avec espace sur APFS."},
+  "skills/media-use/scripts/memory-output.test.mjs": {"max_fail": 10, "cause": "Même cause (espace dans le chemin) : 0 échec sans espace, 10 avec espace sur APFS."},
+  "skills/hyperframes/scripts/lib/main-module.test.mjs": {"max_fail": 1, "cause": "Parcourt packages/cli/src/media-use du monorepo HyperFrames, absent du kit. Passe dans le dépôt upstream."},
+  "skills/hyperframes/scripts/literal-media-paths.test.mjs": {"max_fail": 5, "cause": "Lit packages/parsers du monorepo et les scripts de la skill figma (installée à la demande, non embarquée). Passe dans le dépôt upstream."},
+  "skills/hyperframes/scripts/lib/windows-exe-search.test.mjs": {"max_fail": 1, "cause": "« every skill ships the same guard » ouvre skills/figma (non embarquée). L'autre test de ce fichier, qui exige trusted_program dans tout script Python lançant un programme, doit passer : il a révélé le défaut corrigé dans a-publier et watch-video."},
+  "skills/media-use/audio/scripts/carve.test.mjs": {"max_fail": 1, "cause": "« a linked folder on the way to the composition stops the carve » échoue aussi dans le dépôt upstream complet sur macOS 26.2 / Node 26.8.1 : défaut upstream, non lié au kit."}
 }

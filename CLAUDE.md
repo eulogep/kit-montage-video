@@ -15,11 +15,23 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
 - `rollback` (dernière installation) · `uninstall` : rien n'est supprimé, tout est déplacé dans `~/.claude/video-kit/backups`
   (seule exception, sur demande explicite : `uninstall --modeles` efface les modèles, re-téléchargeables).
 - `update` : réapplique les versions épinglées ; `--verifier-upstream` affiche en plus les versions publiées plus récentes (information seulement).
+- `plan "<demande>"` : capacités, skills à charger (seulement celles-là), outils manquants, coûts, vérifications.
+  Le lancer avant un travail non trivial. Code 3 = demande non reconnue.
+- `projet creer|importer|preparer|verifier|etat` : projet raw/bronze/silver/gold ; `verifier` prouve que les originaux sont intacts.
+- `marque creer|afficher|verifier|appliquer --projet <dossier>` : identité de marque → `design.md` lu par HyperFrames ;
+  `qc --marque <nom>` applique sa sonie et ses limites de sous-titres.
+- `memoire ajouter|liste|valider|oublier|exporter` (toujours avec `--source`) ; `memoire erreur --commande … --message …`
+  après un échec : **code 3 = la même erreur se répète, arrêter de réessayer** et analyser (ou appliquer la solution connue).
+- `budget` : budget mensuel des services payants (0 par défaut = aucune action payante) ; `budget --depense` note une dépense réelle.
 Les versions sont épinglées dans `manifests/components.json` : ne jamais remplacer une version par `@latest`.
 
 ## Façon de travailler
-- **Charger le minimum** : `/hyperframes` est l'entrée de toute création motion (il route lui-même) ; Remotion
+- **Charger le minimum** (`video-kit plan`) : `/hyperframes` est l'entrée de toute création motion ; Remotion
   seulement si React est demandé ; ne pas charger les skills marketing pour un montage.
+- **HyperFrames 0.10** : ses skills demandent d'envoyer des notes d'usage (`events`), des retours (`feedback`) et de
+  dépenser des crédits HeyGen sans annoncer les prix. Ici : télémétrie désactivée, **aucun `events`, `feedback`,
+  `--file-issue`, `generate`, `cloud render`, `reverse start`, `templates pull` ni `billing` sans accord explicite**,
+  et toute action payante est annoncée comme telle. `reverse-any-video` et `style-sampling` exigent un abonnement Pro.
 - **Une vidéo à la fois** : un seul rendu (Remotion, HyperFrames, Blender) ou une seule transcription en même temps.
 - Montage : `ffmpeg` (ffmpeg-full pour incruster sous-titres et texte). Voix → `loudnorm` −14 LUFS → silences → Whisper → rendu.
 - Avant de dire qu'une vidéo est prête : `video-kit qc` (mesures) **puis** `watch-video` (regarder).

@@ -1,6 +1,7 @@
 """Diagnostic (`doctor`) et état (`status`)."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -99,6 +100,12 @@ def doctor(paths: Optional[Paths] = None, integrity: bool = False, profile: Opti
                 continue
             rc, out = run([claude, "mcp", "get", c["name"]], timeout=60)
             add(cid, level, rc == 0, "déclaré" if rc == 0 else "non déclaré", "video-kit install")
+        elif kind == "claude-md":
+            from .installer import MD_BEGIN
+            target = Path(paths.expand(c["path"], plat))
+            ok = target.exists() and MD_BEGIN in target.read_text(encoding="utf-8", errors="replace")
+            add(cid, level, ok, f"règles du kit présentes dans {target}" if ok else "règles du kit absentes du CLAUDE.md global",
+                "video-kit install --composants claude-rules")
         elif kind == "shell-profile" and plat.os != "win32":
             from .installer import BLOCK_BEGIN, _shell_rc
             rc_file = _shell_rc(paths.home)
@@ -111,10 +118,33 @@ def doctor(paths: Optional[Paths] = None, integrity: bool = False, profile: Opti
         "aucune" if not dups else "; ".join(f"{k} : {', '.join(v)}" for k, v in dups.items()),
         "video-kit install (sort les copies *.bak.* du dossier des skills, sans rien supprimer)")
 
+    # -- skills retirées par l'amont encore installées (doublons du contenu repris ailleurs)
+    retired = [n for n in manifest.get("retired_skills", {}) if (paths.skills / n).is_dir()]
+    add("skills retirées par l'amont", "alerte", not retired,
+        "aucune" if not retired else ", ".join(f"{n} (→ {manifest['retired_skills'][n]['replaced_by']})" for n in retired),
+        "video-kit install (les met de côté si elles sont intactes ; --force si modifiées)")
+
+    # -- version du CLI HyperFrames lancée par les skills
+    hf = manifest["components"].get("npm-hyperframes")
+    if hf:
+        want = hf["spec"].rpartition("@")[2]
+        have = os.environ.get("HYPERFRAMES_STANDALONE_CLI_VERSION")
+        add("CLI HyperFrames épinglé pour les skills", "alerte", have == want,
+            f"{have} dans ce terminal" if have else "non épinglé dans ce terminal : les skills lanceraient la dernière version publiée",
+            "" if have == want else "video-kit install --composants shell-profile, puis ouvrir un nouveau terminal")
+
     # -- télémétrie
     tele_env = os.environ.get("HYPERFRAMES_NO_TELEMETRY") == "1" or os.environ.get("DO_NOT_TRACK") == "1"
+    cfg = paths.home / ".hyperframes" / "config.json"
+    tele_cfg = None
+    try:
+        tele_cfg = json.loads(cfg.read_text(encoding="utf-8")).get("telemetryEnabled") if cfg.exists() else None
+    except (ValueError, OSError):
+        pass
     add("télémétrie HyperFrames/media-use", "info", True,
-        "désactivée dans ce terminal" if tele_env else "active dans ce terminal (le kit la coupe via le profil shell)")
+        ("désactivée dans ce terminal" if tele_env else "variable absente dans ce terminal") +
+        ("; désactivée de façon persistante" if tele_cfg is False else
+         "; configuration persistante : " + ("active" if tele_cfg else "pas encore créée")))
 
     critical = [c for c in checks if not c["ok"] and c["level"] == "critique"]
     warn = [c for c in checks if not c["ok"] and c["level"] == "alerte"]
