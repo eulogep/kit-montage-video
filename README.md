@@ -20,8 +20,10 @@ Clone https://github.com/imraninho366/kit-montage-video dans ~/kit-montage-video
 git clone https://github.com/imraninho366/kit-montage-video.git ~/kit-montage-video && cd ~/kit-montage-video && ./install.sh
 ```
 
-> `./install.sh --no-extras` = installation rapide (sans Blender, OBS, paquets Python ni voix locales).
-> L'installation demande ton mot de passe Mac une fois (pour Homebrew) et prend 15 à 40 min selon la connexion.
+> Profils : `./install.sh --profil minimal|standard|montage|motion|audio|analyse|ia|complet` (défaut : `complet`).
+> `./install.sh --no-extras` reste accepté (= `--profil standard`). `./install.sh --dry-run` affiche le plan sans rien modifier.
+> L'installation peut demander ton mot de passe Mac (pour Homebrew). Elle peut être relancée sans risque : seul ce qui manque est fait.
+> Mac Intel : ffmpeg et yt-dlp n'ont pas de binaire Homebrew précompilé, la compilation peut être longue (non testé).
 
 ## Installation sur Windows 10 / 11
 
@@ -38,22 +40,42 @@ git clone https://github.com/imraninho366/kit-montage-video.git "$env:USERPROFIL
 ```
 
 > Pas de Git ? Bouton vert **Code → Download ZIP** sur GitHub, décompresse, puis clic droit sur `install.ps1` → **Exécuter avec PowerShell**.
+> ⚠️ Le chemin Windows a été réécrit mais **n'a pas encore été testé sur une vraie machine Windows**. `-DryRun` affiche le plan sans rien modifier ; `-Profil standard` (ou `-SansExtras`) pour une installation légère.
 > Sur Windows, les outils sont installés avec `winget` (ffmpeg, yt-dlp, Python, Node, Git, Blender, OBS) ; les voix locales Kokoro/Supertonic ne sont installées que sur Mac.
 
 ## Après l'installation (Mac et Windows)
 
 À la fin, le dossier **A-PUBLIER** s'ouvre tout seul dans le Finder (Mac) ou l'Explorateur (Windows).
 
-Ensuite, **dans Claude Code**, tape une par une :
+Vérifie l'installation : `bin/video-kit doctor` (ou demande à Claude « lance le diagnostic du kit »).
+
+Plugin optionnel, **dans Claude Code** :
 
 ```
 /plugin marketplace add DojoCodingLabs/remotion-superpowers
 /plugin install remotion-superpowers@remotion-superpowers
-/plugin marketplace add affaan-m/everything-claude-code
-/plugin install ecc@ecc
 ```
 
-Puis quitte et relance Claude Code.
+Puis quitte et relance Claude Code. Le plugin **ecc** (everything-claude-code) n'est plus recommandé par défaut :
+il ajoute 328 skills, 72 agents et des hooks qui chevauchent ce kit (voir `docs/SKILLS_REGISTRY.md`).
+
+## Commandes du kit
+
+```bash
+bin/video-kit doctor              # diagnostic (+ --integrite pour vérifier les SHA-256 des modèles)
+bin/video-kit status              # ce qui est installé, par quelle transaction
+bin/video-kit qc export.mp4 --brief shorts --srt st.srt   # contrôle qualité d'un export
+bin/video-kit rollback            # annuler la dernière installation (rien n'est effacé)
+bin/video-kit uninstall           # retirer ce que le kit a installé (annulable)
+bin/video-kit update              # réappliquer les versions épinglées (après git pull)
+bin/video-kit benchmark           # mesures sur cette machine
+bin/video-kit profiles            # contenu de chaque profil
+```
+
+Guide pour monteurs non développeurs : [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+Documentation : [installation](docs/INSTALLATION.md) · [annuler](docs/ROLLBACK.md) · [workflows](docs/WORKFLOWS.md) ·
+[architecture](docs/ARCHITECTURE.md) · [sécurité](docs/SECURITY.md) · [licences](docs/LICENSE_AUDIT.md) ·
+[tests](docs/TEST_REPORT.md) · [mesures](docs/BENCHMARKS.md) · [audit](docs/PROJECT_AUDIT.md) · [feuille de route](docs/ROADMAP.md).
 
 ## Ce qui est installé
 
@@ -75,7 +97,9 @@ Puis quitte et relance Claude Code.
 - Kokoro : `kokoro/kokoro-v1.0.onnx` + `voices-v1.0.bin` (voix anglaises gratuites, en local)
 - Supertonic (voix FR/EN) : téléchargé au premier usage
 
-Les paquets Python sont dans `~/.claude/video-venv` (`source ~/.claude/video-venv/bin/activate`).
+Les paquets Python sont dans `~/.claude/video-venv` (`source ~/.claude/video-venv/bin/activate`), installés depuis un
+verrou avec empreintes (`manifests/python/requirements.lock`). Toutes les versions et empreintes SHA-256 sont dans
+`manifests/components.json` ; la télémétrie HyperFrames est désactivée par défaut (`--telemetrie` pour la garder).
 
 ### Skills → `~/.claude/skills/`
 | Skill | Rôle |
@@ -84,13 +108,12 @@ Les paquets Python sont dans `~/.claude/video-venv` (`source ~/.claude/video-ven
 | `hyperframes` (+ `-core`, `-animation`, `-keyframes`, `-audio`, `-creative`, `-cli`, `-registry`, `-studio`) | Vidéos composées en HTML/GSAP, rendues en MP4 |
 | `general-video` | Compositions longues : sizzle reels, vidéos de marque |
 | `media-use` | Musique, SFX, voix off, sous-titres, étalonnage, recadrage |
-| `remotion-best-practices` | Vidéo en React avec Remotion |
-| `watch-video` | Claude « regarde » une vidéo, image par image et avec transcription |
+| `remotion-best-practices` | Vidéo en React avec Remotion (licence Remotion : entreprise de plus de 3 salariés = licence payante) |
+| `watch-video` | Claude « regarde » une vidéo : une image par plan, planches de l'accroche, transcription, mesures de rythme |
 | `youtube-marketing` | Titres, miniatures, SEO, Shorts |
 
-### Plugins Claude Code (étape manuelle ci-dessus)
-- **remotion-superpowers** : musique, voix, stock Pexels, sous-titres TikTok, transitions (certaines fonctions demandent des clés API, à régler avec `/setup`)
-- **ecc** : `video-editing`, `remotion-video-creation`, `manim-video`, `motion-*`…
+### Plugin Claude Code (optionnel, étape manuelle ci-dessus)
+- **remotion-superpowers** : musique, voix, stock Pexels, sous-titres TikTok, transitions (certaines fonctions demandent des clés API **payantes**, à régler avec `/setup`)
 
 ### Serveur MCP
 - `remotion-documentation` : doc Remotion à jour, sans compte.
@@ -133,7 +156,9 @@ Tu publies toi-même : rien n'est envoyé automatiquement sur YouTube ou TikTok.
 | ElevenLabs, Pexels, Suno, etc. | Non, seulement pour les fonctions payantes optionnelles |
 
 ## Sources d'origine
-- Hyperframes : [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes)
+- Hyperframes : [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) (Apache-2.0, skills figées sur la version 0.8.87)
 - Remotion Superpowers : [DojoCodingLabs/remotion-superpowers](https://github.com/DojoCodingLabs/remotion-superpowers)
 - ECC : [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)
 - Kokoro ONNX : [thewh1teagle/kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) · Supertonic : [supertone-inc/supertonic](https://github.com/supertone-inc/supertonic) (modèle sous licence OpenRAIL-M)
+
+Licences et mentions des composants tiers : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Ce dépôt n'a pas encore de licence propre (décision du propriétaire).

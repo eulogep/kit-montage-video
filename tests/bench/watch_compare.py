@@ -57,7 +57,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--secondes", type=int, default=60)
     ap.add_argument("--seuil", type=float, default=0.2)
-    ap.add_argument("--largeur", type=int, default=480)
+    ap.add_argument("--largeur", type=int, default=360)
     a = ap.parse_args()
     work = Path(tempfile.mkdtemp(prefix="watch-bench-"))
     try:

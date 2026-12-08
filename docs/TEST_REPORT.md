@@ -1,0 +1,75 @@
+# Rapport de tests — P0
+
+Date : 2026-12-08. Machine : macOS 26.2, Apple Silicon, 16 Go. Lancer tout : `tests/run_all.sh`.
+
+## Résultat global
+
+| Suite | Avant P0 | Après P0 |
+|---|---|---|
+| Tests Python du kit (`tests/python`) | 0 | **50 / 50 réussis** sous Python 3.15.2 et sous Python 3.9.6 (Python système de macOS) |
+| Tests Node upstream (`skills/**/*.test.mjs`) | 163 tests : 151 réussis, 10 échecs, 2 ignorés | identique (fichiers upstream non modifiés) ; les 10 échecs sont expliqués et tolérés nommément par `tests/known-failures.json` : tout échec supplémentaire fait échouer la suite |
+| `bash -n` + shellcheck 0.11 (`-S style`) sur `install.sh`, `bin/video-kit`, `tests/run_all.sh` | install.sh seul : 0 avertissement | 0 avertissement |
+| CI GitHub Actions (`.github/workflows/ci.yml`) | absente | rédigée, YAML validé ; **non exécutée** (aucun droit de push sur le dépôt) |
+
+## Les 10 échecs upstream : causes vérifiées
+
+| Fichier | Échecs | Cause | Preuve |
+|---|---|---|---|
+| media-use/audio/scripts/gemini-pipeline.test.mjs | 4 | le test fabrique un chemin avec `new URL(...).pathname` : l'espace de « WISSAL LRC » devient `%20` | relancés depuis un chemin sans espace : 4/4 et 7/7 réussis |
+| media-use/audio/scripts/wait-bgm.test.mjs | 1 | idem | idem |
+| hyperframes-animation/scripts/package-loader.test.mjs | 1 | suppose le monorepo HyperFrames pour résoudre la version | message : `'@hyperframes/producer@latest'` au lieu d'une version |
+| hyperframes-creative/scripts/package-loader.test.mjs | 1 | idem | idem |
+| media-use/scripts/compatibility.test.mjs | 3 | vérifie des workflows installés à la demande par HyperFrames, non embarqués | `ENOENT … skills/faceless-explainer` |
+
+Correctif proposé à l'upstream (non envoyé : action publique à valider) : remplacer
+`new URL("./x.mjs", import.meta.url).pathname` par `fileURLToPath(new URL("./x.mjs", import.meta.url))`.
+
+## Couverture des nouveaux tests (50)
+
+| Domaine | Tests | Ce qui est prouvé |
+|---|---|---|
+| Profils et manifestes | 7 | tous les profils se résolvent ; inclusions en losange acceptées, cycles refusés ; `complet` ⊇ ancien install.sh ; aucune version `@latest` ; tout téléchargement a un SHA-256 et une URL HTTPS ; le verrou Python a des empreintes |
+| Plateformes | 1 | un composant obligatoire seulement sur macOS/Linux (whisper-cpp) n'est pas exigé sous Windows : pas de code 2 systématique |
+| Téléchargement vérifié | 6 | serveur HTTP local : succès ; empreinte fausse → exception et **aucun fichier partiel** ; taille fausse ; HTTP non local refusé ; fichier corrompu existant mis de côté puis remplacé ; échec d'un composant obligatoire → code 2 |
+| Skills | 5 | copie exacte (empreinte d'arborescence) ; 2e passage = 0 action ; skill modifiée hors du kit conservée ; `--force` sauvegarde hors de `~/.claude/skills` ; anciennes `*.bak.*` sorties du dossier ; index A-PUBLIER dans le HOME du test |
+| Profil shell | 2 | bloc délimité ajouté une seule fois ; ancienne ligne migrée ; télémétrie gardée avec `--telemetrie` |
+| Rollback / désinstallation | 4 | retour exact à l'état initial ; **aucune suppression** (les modifications postérieures sont mises de côté) ; skill utilisateur restaurée après un `--force` ; désinstallation qui conserve les skills modifiées et qui est elle-même annulable ; `--dry-run` sans effet |
+| CLI | 5 | `--dry-run` ne crée aucun fichier ; registre cohérent ; docs générées à jour ; `uninstall` refusé sans confirmation hors terminal ; `doctor --json` cohérent avec son code de sortie |
+| Contrôle qualité | 11 | export conforme accepté (−14 LUFS mesuré) ; écran noir, saturation (+11,6 dBTP), fichier tronqué, désynchronisation de durée audio/vidéo, mauvaise résolution/cadence, durée hors brief, sous-titres hors durée ou trop longs → détectés ; **titre clair sur fond noir non signalé** (régression d'un faux positif) ; code de sortie et JSON de la CLI |
+| watch-video | 3 | coupes détectées = vérité terrain (2,0 s et 5,0 s) ; source jamais modifiée ; cache réutilisé et sans image ni vidéo ; dossier temporaire unique à chaque appel ; plafond d'images respecté |
+| a-publier | 3 | fiche existante jamais écrasée ; **la source n'est plus supprimée** quand elle est déjà en place ; vidéo non conforme refusée, conforme acceptée |
+| Scripts | 3 | syntaxe de install.sh ; `install.sh --no-extras --dry-run` → profil standard, aucun fichier créé ; plus de `/tmp/watch-video` |
+
+### Les tests détectent-ils vraiment les défauts ? (test par mutation)
+Deux anciens défauts ont été réintroduits dans une copie du kit :
+- ancienne `lier()` de a-publier → `test_video_same_file_is_not_deleted` **échoue** ;
+- rollback qui supprime au lieu de mettre de côté → `test_rollback_restores_previous_state_without_deleting` **échoue**.
+
+## Tests d'intégration réels (hors suite automatique)
+
+| Test | Résultat |
+|---|---|
+| Installation réelle en HOME isolé (skills-core, skills-motion, shell-profile, modèle Whisper base 148 Mo depuis Hugging Face) | réussie en 19,3 s ; SHA-256 vérifiée ; 2e passage 0,53 s sans aucune modification |
+| Skill modifiée puis réinstallation, puis `--force`, puis 2 rollbacks | skill conservée ; puis remplacée avec sauvegarde ; état initial restauré (`.zshrc`, ancienne `.bak` remise) |
+| Verrou Python (70 paquets, empreintes) dans un venv uv, Python 3.13 géré par uv | installé en 108 s ; imports scenedetect, cv2, numpy, soundfile, PIL, kokoro_onnx, supertonic, elevenlabs, google.genai, parakeet_mlx OK ; auto-editor 31.12.0 |
+| Rendu **HyperFrames** 0.8.87 (projet `init`, titre animé GSAP, 1080×1920, 10 s, qualité draft) | rendu en 26,3 s ; contrôle qualité : résolution, cadence, durée, codec conformes ; image vérifiée visuellement |
+| Rendu **Remotion** 4.0.549 (composition React 1080×1920, 5 s) | `npm install` 14,4 s ; rendu 29,1 s ; contrôle qualité conforme au brief ; image vérifiée visuellement |
+| watch-video sur vidéo synthétique (coupes à 3, 7, 12 s, voix de synthèse) | coupes exactes ; transcription exacte ; 2e passage 0,53 s (cache) |
+
+### Défauts trouvés par ces tests réels (et corrigés)
+1. **Fuite hors du bac à sable** : l'index A-PUBLIER était écrit dans le vrai `~/Downloads` pendant un test.
+   Dossier créé par le test supprimé (vérifié : créé à 20:15:36, contenant uniquement l'index vide) ; corrigé
+   (`A_PUBLIER_DIR` dérivé du HOME du kit) ; test de non-régression ajouté.
+2. **Rollback destructif** : une skill modifiée après l'installation était supprimée par `rmtree`. Corrigé : rien
+   n'est supprimé, tout est déplacé dans `backups/annule-<transaction>/`.
+3. **Faux positif du contrôle qualité** sur le rendu HyperFrames (titre blanc sur fond noir classé « 100 % noir »
+   avec le seuil par défaut de `blackdetect`). Seuil `pic_th=0.999` retenu après mesure : écran réellement noir
+   toujours détecté (7,97 s / 8 s), rendu correct non bloqué.
+4. Inclusion de profils en losange prise pour un cycle (corrigé, test ajouté).
+
+## Non testé (à faire)
+- `install.ps1` et tout le chemin Windows (pas de machine Windows ni de PowerShell disponible).
+- Mac Intel et Linux réels (la CI couvre ubuntu-latest et macos-latest une fois poussée).
+- Installation complète réelle sur le système (Homebrew, casks Blender/OBS, MCP via `claude`) : non lancée sur la
+  machine d'audit pour ne pas la modifier ; les chemins correspondants sont couverts par simulation et tests unitaires.
+- Synchronisation labiale fine, sous-titres incrustés dans l'image (pas d'OCR dans `qc`).

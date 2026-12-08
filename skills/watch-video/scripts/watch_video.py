@@ -117,7 +117,7 @@ def instants_corps(plans, debut, duree, max_images, ecart_max):
     return instants
 
 
-def extraire_images(src, dossier, instants, largeur=480):
+def extraire_images(src, dossier, instants, largeur=360):
     dossier.mkdir(parents=True, exist_ok=True)
     images = []
     for t in instants:
@@ -155,8 +155,8 @@ def main():
     p.add_argument('--max-images', type=int, default=40)
     p.add_argument('--ecart-max', type=float, default=8.0, help='une image au moins toutes les N s dans un plan long')
     p.add_argument('--seuil-scene', type=float, default=0.2)
-    p.add_argument('--largeur', type=int, default=480,
-                   help='largeur des images du corps (360 ≈ 2× moins de tokens, 480 lit mieux le texte incrusté)')
+    p.add_argument('--largeur', type=int, default=360,
+                   help='largeur des images du corps (360 = coût de l’ancienne skill ; 480 pour lire un texte incrusté, ~1,8× plus de tokens)')
     p.add_argument('--no-transcript', action='store_true')
     p.add_argument('--modele', default=str(HOME / '.claude' / 'models' / 'ggml-base.bin'))
     p.add_argument('--langue', default='auto')

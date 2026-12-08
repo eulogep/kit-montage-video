@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .core import (SKILLS_SRC, Paths, Platform, State, applies_to, load_components, resolve_profile, run,
+from .core import (SKILLS_SRC, Paths, Platform, State, applies_to, is_required, load_components, resolve_profile, run,
                    sha256_file, tree_hash)
 from .registry import installed_duplicates
 
@@ -43,7 +43,7 @@ def doctor(paths: Optional[Paths] = None, integrity: bool = False, profile: Opti
         c = manifest["components"][cid]
         if not applies_to(c, plat):
             continue
-        level = "critique" if c.get("required") else "alerte"
+        level = "critique" if is_required(c, plat) else "alerte"
         kind = c["kind"]
         if kind in ("package", "cask", "claude-cli"):
             chk = c.get("check", {})

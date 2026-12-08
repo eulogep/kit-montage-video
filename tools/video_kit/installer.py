@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .core import (KIT_ROOT, SKILLS_SRC, Paths, Platform, State, applies_to, copytree_clean,
+from .core import (KIT_ROOT, SKILLS_SRC, Paths, Platform, State, applies_to, copytree_clean, is_required,
                    load_components, now_iso, resolve_profile, run, say, sha256_file, step, tree_hash)
 from .download import IntegrityError, verified_download
 
@@ -79,7 +79,7 @@ class Installer:
             for cid in comps:
                 c = self.manifest["components"][cid]
                 note = "" if applies_to(c, self.plat) else " (ignoré sur cette plateforme)"
-                say("info", f"{cid} [{c['kind']}]{' obligatoire' if c.get('required') else ''}{note}")
+                say("info", f"{cid} [{c['kind']}]{' obligatoire' if is_required(c, self.plat) else ''}{note}")
             say("info", "simulation : rien n'a été modifié")
             return 0
 
@@ -106,7 +106,7 @@ class Installer:
 
     def _summary(self, comps: List[str]) -> int:
         required_failed = [c for c in comps if self.results.get(c, {}).get("status") == FAILED
-                           and self.manifest["components"][c].get("required")]
+                           and is_required(self.manifest["components"][c], self.plat)]
         optional_failed = [c for c in comps if self.results.get(c, {}).get("status") == FAILED
                            and c not in required_failed]
         manual = [c for c in comps if self.results.get(c, {}).get("status") in (MANUAL, PENDING)]
@@ -140,7 +140,7 @@ class Installer:
         pm = self.plat.pm
         name = pkgs.get(pm)
         if pm == "none" or not name:
-            self._result(cid, MANUAL if not comp.get("required") else FAILED,
+            self._result(cid, FAILED if is_required(comp, self.plat) else MANUAL,
                          f"aucun paquet pour le gestionnaire « {pm} » : voir docs/INSTALLATION.md")
             return
         if pm in ("apt", "dnf"):

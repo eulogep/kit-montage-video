@@ -216,6 +216,14 @@ def resolve_profile(manifest: Dict[str, Any], profile: str, _stack: Tuple[str, .
     return out
 
 
+def is_required(component: Dict[str, Any], plat: Platform) -> bool:
+    """Obligatoire, éventuellement seulement sur certaines plateformes (ex. whisper-cpp n'a pas de paquet winget)."""
+    if not component.get("required"):
+        return False
+    only = component.get("required_platforms")
+    return not only or plat.os in only
+
+
 def applies_to(component: Dict[str, Any], plat: Platform) -> bool:
     plats = component.get("platforms")
     return not plats or plat.os in plats

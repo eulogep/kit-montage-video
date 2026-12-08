@@ -1,0 +1,60 @@
+# Audit des licences
+
+Vérifié le 2026-12-08 (API GitHub, fichiers LICENSE, métadonnées PyPI/Homebrew). Ceci n'est pas un avis juridique.
+
+## 1. Le dépôt lui-même
+**Aucune licence.** Le code local (`a-publier`, `watch-video`, `tools/video_kit`, `install.*`, `bin/`, `tests/`)
+reste donc sous droits réservés : personne ne peut légalement le réutiliser ou le modifier.
+**Décision du propriétaire requise** (MIT ou Apache-2.0 seraient compatibles avec les composants embarqués).
+
+## 2. Composants redistribués dans le dépôt
+
+| Composant | Licence | Obligations | Statut |
+|---|---|---|---|
+| Skills HyperFrames (11 dossiers) | Apache-2.0 | joindre la licence (fait : `third_party/licenses/hyperframes-LICENSE.txt`) ; signaler les modifications (aucune) ; pas de NOTICE upstream | conforme |
+| Polices dans hyperframes-creative (EB Garamond, Inter, JetBrains Mono) | SIL OFL 1.1 | garder le texte OFL (présent) ; ne pas vendre les polices seules | conforme |
+| 19 MP3 d'effets sonores (media-use/audio/assets/sfx) | inclus dans le dépôt HyperFrames sous Apache-2.0 ; pas de licence par fichier | provenance des sons non documentée upstream | **à vérifier avant usage commercial** |
+| LUT de media-use | aucune LUT incluse : téléchargées à la demande depuis un CDN HeyGen (`luts/index.json`) | conditions du CDN non documentées | à vérifier |
+| youtube-marketing | MIT (Aditya Sharma) | garder l'avis de copyright (fait : `LICENCE-amont.txt`) | conforme |
+| remotion-best-practices | **aucune licence** (`remotion-dev/skills`, paquet `private`) | droits réservés par défaut | **redistribution non autorisée explicitement — décision requise** |
+
+## 3. Composants installés (non redistribués)
+
+| Composant | Licence | Point d'attention |
+|---|---|---|
+| FFmpeg (Homebrew) | GPL-3.0-or-later (build avec x264/x265) | utilisé en ligne de commande : pas d'obligation pour le kit ; redistribuer un binaire impliquerait la GPL |
+| ffmpeg-full | GPL-3.0-or-later | idem |
+| whisper.cpp, modèles Whisper | MIT | — |
+| openai-whisper | MIT | — |
+| yt-dlp, auto-editor | Unlicense | le téléchargement doit respecter les conditions des plateformes et le droit d'auteur |
+| Node.js, gh | MIT | — |
+| Python | PSF-2.0 | — |
+| uv | Apache-2.0 OU MIT | — |
+| espeak-ng | GPL-3.0-or-later | appelé en CLI |
+| rubberband | GPL-2.0-or-later | appelé en CLI ; licence commerciale séparée si intégré dans un produit fermé |
+| tesseract | Apache-2.0 | — |
+| Blender | GPL-3.0-or-later | les fichiers produits appartiennent à l'utilisateur |
+| OBS | GPL-2.0-or-later | — |
+| **Remotion** (CLI, MCP) | **Remotion License** | gratuit pour particuliers et entreprises de **3 salariés ou moins** ; **licence entreprise obligatoire au-delà**, y compris pour un usage interne |
+| HyperFrames CLI | Apache-2.0 | rendu cloud HeyGen : conditions du service |
+| Kokoro-82M (modèle) | Apache-2.0 | — |
+| kokoro-onnx | MIT | — |
+| supertonic (paquet) | MIT ; **modèle OpenRAIL-M** | restrictions d'usage du modèle (pas d'usages interdits listés) ; dépôt archivé |
+| PySceneDetect | BSD-3 ; opencv : Apache-2.0 | — |
+| numpy, soundfile, pillow, requests, python-dotenv | BSD/MIT/MIT-CMU/Apache | — |
+| elevenlabs, google-genai (SDK) | MIT, Apache-2.0 | l'usage des API est soumis aux conditions et tarifs des fournisseurs |
+| parakeet-mlx, mlx | Apache-2.0 / MIT | — |
+
+## 4. Projets étudiés (non intégrés) — points bloquants
+- **HunyuanVideo** : la licence Tencent « ne s'applique pas dans l'Union européenne, au Royaume-Uni et en Corée
+  du Sud » → rejeté pour un utilisateur en France.
+- **video2x** : AGPL-3.0 → seulement en processus séparé, jamais lié au code du kit.
+- **ComfyUI** : GPL-3.0 → piloté par son API.
+- **LTX-Video** : code Apache-2.0, **poids** sous licences séparées (OpenRAIL-M pour 0.9.5 ; LTX-2.x Community License).
+- **pyannote** : code MIT, modèles à accès conditionné sur Hugging Face.
+- **lossless-cut** (GPL-2.0), **HandBrake** (GPL-2.0), **Natron** (GPL-2.0), **Audacity** (GPL) : applications.
+
+## 5. Contenus produits
+Les licences des outils ne couvrent pas les **contenus** : musique (Content ID), images et vidéos de tiers,
+voix clonées (consentement), marques. Règles du kit : musique libre de droits vérifiée ou générée ; jamais de
+ressource protégée copiée lors d'une rétro-ingénierie ; mention « contenu modifié ou synthétique » sur YouTube.

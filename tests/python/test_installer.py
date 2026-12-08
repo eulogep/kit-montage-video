@@ -65,6 +65,26 @@ class TestProfiles(unittest.TestCase):
         self.assertEqual(lock.count("--hash=sha256:") >= len(pkgs), True)
 
 
+class TestPlatformRequirements(SandboxCase):
+    def _run_as(self, os_name):
+        from video_kit.core import Platform
+        manifest = core.load_components()
+        manifest["components"]["outil-test"] = {"kind": "package", "required": True,
+                                                "required_platforms": ["darwin", "linux"],
+                                                "packages": {"brew": "x"}, "check": {"cmd": ["vk-outil-inexistant"]}}
+        mpath = self.tmp / "c.json"
+        mpath.write_text(json.dumps(manifest))
+        plat = Platform()
+        plat.os, plat.pm = os_name, "winget" if os_name == "win32" else "none"
+        opts = installer.Options(only=["outil-test"], open_folder=False, manifest=mpath)
+        inst = installer.Installer(opts, paths=Paths(self.home), plat=plat)
+        return inst.run(), inst.results["outil-test"]["status"]
+
+    def test_required_only_where_a_package_exists(self):
+        self.assertEqual(self._run_as("win32"), (0, installer.MANUAL))
+        self.assertEqual(self._run_as("darwin"), (2, installer.FAILED))
+
+
 class TestDownload(SandboxCase):
     def setUp(self):
         super().setUp()
@@ -245,6 +265,12 @@ class TestCli(SandboxCase):
     def test_registry_consistent(self):
         r = self._cli("registry")
         self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_generated_docs_are_up_to_date(self):
+        from video_kit.registry import render_external, render_markdown
+        self.assertEqual((KIT / "docs/SKILLS_REGISTRY.md").read_text(encoding="utf-8"), render_markdown(),
+                         "relancer : bin/video-kit registry --write-docs")
+        self.assertEqual((KIT / "docs/REPOSITORY_AUDIT.md").read_text(encoding="utf-8"), render_external())
 
     def test_uninstall_refuses_without_confirmation_when_not_a_tty(self):
         r = subprocess.run([sys.executable, "-m", "video_kit", "uninstall"], capture_output=True, text=True,

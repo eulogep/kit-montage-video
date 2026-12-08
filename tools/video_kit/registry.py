@@ -134,6 +134,32 @@ def render_markdown() -> str:
     return "\n".join(lines)
 
 
+def render_external() -> str:
+    from .core import MANIFEST_DIR, load_json
+    d = load_json(MANIFEST_DIR / "external-projects.json")
+    cats = {"existant": "Composants existants", "montage": "Montage intelligent", "audio": "Audio et transcription",
+            "amélioration": "Amélioration vidéo", "génération": "Génération IA", "motion": "Motion design",
+            "inventaire": "Inventaires", "pro": "Logiciels professionnels"}
+    lines = ["# Audit des dépôts externes", "",
+             "> Généré par `video-kit registry --write-docs` depuis `manifests/external-projects.json`.",
+             f"> {d['methode']}", "",
+             "Décisions possibles : Intégrer · Service indépendant · CLI/API · Application indépendante · "
+             "Inspiration · Alternative · Rejeter.", ""]
+    for key, title in cats.items():
+        rows = [p for p in d["projets"] if p["categorie"] == key]
+        if not rows:
+            continue
+        lines += [f"## {title}", "", "| Projet | Licence (GitHub) | Étoiles | Dernier push | Décision | Mode | Justification |",
+                  "|---|---|---|---|---|---|---|"]
+        for p in rows:
+            arch = " (archivé)" if p.get("archive") else ""
+            lines.append(f"| [{p['repo']}]({p['url']}){arch} | {p.get('licence_github', '?')} | {p.get('etoiles', '?')} | "
+                         f"{p.get('dernier_push', '?')} | **{p['decision']}** | {p['mode']} | {p['justification']} |")
+        lines.append("")
+    lines += ["NOASSERTION = licence non reconnue automatiquement par GitHub (licence spécifique) : voir docs/LICENSE_AUDIT.md.", ""]
+    return "\n".join(lines)
+
+
 def installed_duplicates(skills_dir: Path) -> Dict[str, List[str]]:
     """Noms de skills déclarés plusieurs fois dans un dossier de skills installé (ex. anciennes copies .bak)."""
     seen: Dict[str, List[str]] = {}

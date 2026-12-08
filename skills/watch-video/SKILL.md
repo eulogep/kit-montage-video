@@ -21,6 +21,7 @@ avec les timestamps alignés. Exécute chaque étape ; ne saute jamais l'échant
 ```bash
 python3 ~/.claude/skills/watch-video/scripts/watch_video.py "<URL-ou-CHEMIN>"
 # options : --hook 15 (s analysées densément) --max-images 40 --langue fr --no-transcript --out <dossier>
+#           --largeur 480 si du texte incrusté doit être lu (défaut 360 : moins de tokens)
 ```
 Le script :
 - crée un **dossier de travail unique** (affiché à la fin) et ne modifie jamais la vidéo source ;

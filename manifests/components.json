@@ -72,7 +72,7 @@
       "notes": "Ne télécharger que des vidéos dont l'usage est autorisé."
     },
     "whisper-cpp": {
-      "kind": "package", "required": true,
+      "kind": "package", "required": true, "required_platforms": ["darwin", "linux"],
       "packages": {"brew": "whisper-cpp"},
       "check": {"cmd": ["whisper-cli", "--help"]},
       "tested": "1.9.6",
@@ -155,7 +155,7 @@
       "kind": "claude-cli", "required": false,
       "check": {"cmd": ["claude", "--version"]},
       "license": "Propriétaire (Anthropic)", "cost": "abonnement Claude ou clé API", "network": "API Anthropic",
-      "notes": "Le kit n'installe plus Claude Code automatiquement : il indique la méthode officielle si `claude` est absent."
+      "notes": "Si `claude` est absent et que npm est présent, le kit lance `npm install -g @anthropic-ai/claude-code` (journalisé, annulable) ; sinon il indique la méthode officielle."
     },
     "model-whisper-base": {
       "kind": "download", "required": true,

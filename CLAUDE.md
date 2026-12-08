@@ -3,23 +3,48 @@
 Réponds en français, de façon directe et concrète.
 
 ## Si le kit n'est pas encore installé
-`~/.claude/skills/a-publier` absent → lancer `./install.sh` depuis ce dossier (il demande le mot de passe Mac pour Homebrew :
-prévenir l'utilisateur). Ensuite, lui rappeler de taper les 4 commandes `/plugin …` du README dans Claude Code, puis de relancer Claude Code.
+`~/.claude/skills/a-publier` absent → lancer `./install.sh` depuis ce dossier (profil `complet` par défaut ;
+`--profil minimal|standard|montage|motion|audio|analyse|ia` pour moins). Il peut demander le mot de passe Mac pour
+Homebrew : prévenir l'utilisateur. Le bilan final dit exactement ce qui est installé, absent ou en échec :
+le relayer tel quel, sans annoncer de succès si un composant obligatoire a échoué.
+
+## Commandes du kit (`bin/video-kit`, depuis ce dossier)
+- `doctor` : diagnostic (composants, modèles, skills modifiées, doublons, télémétrie). `doctor --integrite` vérifie aussi les SHA-256.
+- `status` · `profiles` · `benchmark`.
+- `qc <vidéo> --brief youtube|shorts|tiktok|<brief.json> [--srt st.srt]` : contrôle qualité indépendant.
+- `rollback` (dernière installation) · `uninstall` : rien n'est supprimé, tout est déplacé dans `~/.claude/video-kit/backups`
+  (seule exception, sur demande explicite : `uninstall --modeles` efface les modèles, re-téléchargeables).
+- `update` : réapplique les versions épinglées ; `--verifier-upstream` affiche en plus les versions publiées plus récentes (information seulement).
+Les versions sont épinglées dans `manifests/components.json` : ne jamais remplacer une version par `@latest`.
 
 ## Façon de travailler
-- **Une vidéo à la fois** : un seul rendu (Remotion, Hyperframes, Blender) ou une seule transcription Whisper en même temps (8 Go de RAM suffisent ainsi).
-- Le montage passe par `ffmpeg` (ffmpeg-full pour incruster sous-titres et texte). Voix → `loudnorm` −14 LUFS → silences → Whisper → rendu.
-- Toujours **regarder le rendu** (skill `watch-video`) avant de dire qu'une vidéo est prête.
-- **Ne jamais inventer** un chiffre, un fait ou un témoignage : vérifier en ligne, noter la date et la source.
+- **Charger le minimum** : `/hyperframes` est l'entrée de toute création motion (il route lui-même) ; Remotion
+  seulement si React est demandé ; ne pas charger les skills marketing pour un montage.
+- **Une vidéo à la fois** : un seul rendu (Remotion, HyperFrames, Blender) ou une seule transcription en même temps.
+- Montage : `ffmpeg` (ffmpeg-full pour incruster sous-titres et texte). Voix → `loudnorm` −14 LUFS → silences → Whisper → rendu.
+- Avant de dire qu'une vidéo est prête : `video-kit qc` (mesures) **puis** `watch-video` (regarder).
+  Analyse : `python3 ~/.claude/skills/watch-video/scripts/watch_video.py <URL-ou-fichier>` (dossier temporaire unique, cache des transcriptions).
+- **Ne jamais inventer** un chiffre, un fait, un témoignage, un volume de recherche ou une rétention :
+  vérifier en ligne (date + source) ou dire que la donnée manque.
+- **Coûts** : aucun service payant (ElevenLabs, Gemini, TwelveLabs, HeyGen, génération vidéo…) sans accord explicite.
+  Aucun média privé envoyé à un service en ligne sans accord.
 - Musique : seulement libre de droits et vérifiée pour Content ID, ou générée.
-- L'utilisateur **publie lui-même** : aucun envoi automatique vers YouTube/TikTok.
+- L'utilisateur **publie lui-même** : aucun envoi automatique vers YouTube/TikTok ; ne pas lancer les commandes
+  `/youtube-*` qui écrivent sur la chaîne sans accord.
+- Médias de l'utilisateur : ne jamais modifier ni supprimer un original ; travailler sur des copies.
 
 ## Chaînes et publication
 Toute nouvelle chaîne et toute vidéo finie passent par la skill **`a-publier`** :
 `~/Downloads/A-PUBLIER/<Chaîne>/00-CHAINE/0-CREER-LA-CHAINE.md`, puis `NN-slug/0-TOUT-COPIER.md` + `1-VIDEO.mp4` + miniatures + `.srt`.
+`a_publier.py video` lance le contrôle qualité et refuse une vidéo non conforme (`--ignorer-qc` seulement à la demande de l'utilisateur).
 Les règles de qualité sont dans `skills/a-publier/references/qualite.md`.
 
 ## Outils locaux
 - Modèles : `~/.claude/models/` (Whisper, Kokoro). Python : `~/.claude/video-venv/bin/python`.
-- Voix gratuites : Kokoro (anglais, `kokoro-onnx`), Supertonic (FR/EN, `supertonic`).
+- Voix gratuites : Kokoro (anglais, `kokoro-onnx`), Supertonic (FR/EN, `supertonic` — dépôt archivé, modèle OpenRAIL-M).
 - 3D : Blender (`/Applications/Blender.app/Contents/MacOS/Blender -b …` pour rendre sans interface).
+- Remotion : licence entreprise obligatoire au-delà de 3 salariés (voir `docs/LICENSE_AUDIT.md`).
+
+## Développer le kit
+Tests : `tests/run_all.sh` (Python 3.9+ ; aucun accès réseau sauf HTTP local). Après modification d'un manifeste :
+`bin/video-kit registry --write-docs`. Docs : `docs/` (audit, architecture, sécurité, licences, feuille de route).

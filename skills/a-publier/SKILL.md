@@ -55,6 +55,11 @@ Le dossier est alors `C:\Users\<nom>\Downloads\A-PUBLIER`.
 
 Toujours passer `--ouvrir` quand on crée une chaîne ou qu'une vidéo est prête, pour que l'utilisateur voie le dossier.
 
+**Contrôle qualité automatique** : `video` lance `video-kit qc --brief youtube` (avec le `.srt` s'il est fourni) quand
+le kit est installé. Une vidéo **non conforme** (écran noir, son saturé, fichier tronqué, audio désynchronisé,
+sous-titres hors durée…) n'est pas rangée : corriger puis relancer. `--ignorer-qc` force le rangement ; ne l'utiliser
+que si l'utilisateur l'a demandé, et le lui signaler. Les alertes (non bloquantes) sont à lire et à mentionner.
+
 Les fichiers lourds sont des **liens physiques** quand c'est possible (aucun espace disque en plus ;
 supprimer A-PUBLIER n'efface pas les originaux). Dossier racine modifiable : variable `A_PUBLIER_DIR`.
 

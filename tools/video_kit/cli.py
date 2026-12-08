@@ -117,7 +117,10 @@ def _cmd_registry(a: argparse.Namespace) -> int:
         out = KIT_ROOT / "docs" / "SKILLS_REGISTRY.md"
         out.parent.mkdir(exist_ok=True)
         out.write_text(render_markdown(), encoding="utf-8")
-        print(f"écrit : {out}")
+        from .registry import render_external
+        out2 = KIT_ROOT / "docs" / "REPOSITORY_AUDIT.md"
+        out2.write_text(render_external(), encoding="utf-8")
+        print(f"écrit : {out} et {out2}")
     if not problems:
         print("✓ registre cohérent avec skills/ et les composants d'installation")
     return 1 if problems else 0
