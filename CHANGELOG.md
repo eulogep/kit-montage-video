@@ -1,5 +1,34 @@
 # Journal des modifications
 
+## 2.2.0-p2 — 2026-12-08 (branche `video-agent-os/p2`, point de restauration : tag `restore/pre-p2`)
+
+### Ajouté
+- **Timeline non destructive** (`tools/video_kit/timeline.py`) : plans en images exactes (cadences fractionnaires
+  exactes, 30000/1001 compris), exports **OpenTimelineIO** (JSON, sans dépendance), **EDL CMX 3600** et
+  **FCPXML 1.8**, relecture OTIO, rendu ffmpeg à l'image près (tailles et cadences mélangées, plans sans son).
+- `video-kit montage silences|texte|rendre|exporter` : coupe des silences (seuil calculé sur l'enregistrement),
+  montage par le texte (transcription locale mot à mot, texte retouché aligné, mots ajoutés signalés et jamais
+  fabriqués), retrait des hésitations, rendu dans `gold/` avec `--qc`. Décisions dans `silver/`, originaux intacts.
+- Recalage des mots Whisper sur l'énergie du signal et replacement des hésitations mal situées par Whisper
+  (`editing.refine_words`, `relocate_fillers`), mesurés contre une vérité terrain.
+- `video-kit sous-titres` (Caption Studio) : répliques ≤ 42 caractères × 2 lignes, ≤ 20 car./s, coupe aux fins de
+  phrase et aux pauses ; SRT, WebVTT, ASS (style de marque, marges prudentes pour Shorts/TikTok, karaoké `\k`) ;
+  sous-titres d'un montage (`--timeline`) ; contrôle intégré.
+- `video-kit audio mesurer|normaliser|debruiter|ducking` : sonie EBU R128, loudnorm 2 passes, afftdn avec **retard
+  du filtre mesuré et compensé**, profil de bruit appris, musique baissée sous la voix.
+- watch-video : mesures par plan (luminance, saturation, teinte, mouvement), énergie audio par minute, coupes
+  probables manquées par le score de scène, OCR optionnel (`--ocr`, tesseract, non testé).
+- `video-kit plan` propose les **recettes validées** de la mémoire qui concernent les capacités retenues.
+- Capacités `montage-texte` et `timeline-logiciels` ; `suppression-silences`, `nettoyage-audio`, `transcription`
+  pointent vers les nouvelles commandes (23 capacités).
+- Bancs d'essai reproductibles : `tools/dev/speech_truth.py` (parole de synthèse à vérité connue),
+  `tools/dev/bench_p2.py`, `tools/dev/bench_audio.py` ; résultats dans `docs/benchmarks/`.
+- 27 tests (108 au total), 15 mutations, toutes détectées.
+
+### Corrigé
+- `tests/run_all.sh` désactive le bytecode Python : sur exFAT, un `.pyc` de même taille pouvait masquer une
+  modification faite dans la même seconde (constaté pendant les tests par mutation).
+
 ## 2.1.0-p1 — 2026-12-08 (branche `video-agent-os/p1`, point de restauration : tag `restore/pre-p1`)
 
 ### Ajouté

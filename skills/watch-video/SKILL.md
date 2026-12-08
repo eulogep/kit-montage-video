@@ -33,7 +33,11 @@ Le script :
 - met en **cache** plans et transcription par empreinte de fichier (`~/.claude/video-kit/cache/watch/`,
   aucune image ni vidéo conservée) : réanalyser la même vidéo est instantané ;
 - écrit `manifest.json` : durée, résolution, nombre de plans, coupes/minute, durée moyenne de plan,
-  coupes dans le hook, liste des images avec leur temps exact.
+  coupes dans le hook, liste des images avec leur temps exact ;
+- mesure chaque plan (`mesures_par_plan` : luminance, saturation, teinte, mouvement 0-255), l'énergie audio par
+  minute (`energie_audio_par_minute` : pics = secondes nettement plus fortes) et signale les
+  `coupes_probables_non_comptees` (saut de couleur que le score de scène a manqué : vérifier sur l'image).
+  `--sans-mesures` pour s'en passer ; `--ocr` lit le texte à l'écran si tesseract est installé (non testé).
 
 Lire `manifest.json` en premier, puis les planches du hook dans l'ordre (case i d'une planche → `t = debut + i/15`),
 puis les images du corps (le temps est dans le nom : `t_00012.30.jpg` = 12,3 s).
@@ -54,7 +58,9 @@ contre les images : les modèles locaux écorchent les noms propres.
 ## Étape 2 — Lire images + transcription ensemble, puis produire
 1. **Transcription** (corrigée d'après ce qui est à l'écran).
 2. **Découpage plan par plan** — temps, ce qui est à l'écran, texte incrusté, type de coupe/transition.
-3. **Mesures** (reprises de `manifest.json`) : rythme (coupes/min, plan moyen), densité du hook.
+3. **Mesures** (reprises de `manifest.json`) : rythme (coupes/min, plan moyen), densité du hook, plans sombres
+   ou statiques, pics sonores. Ce sont des grandeurs physiques : « plan sombre » est une mesure, « plan ennuyeux »
+   une interprétation.
 4. **Pourquoi ça marche (ou pas)** — 2-3 mécanismes concrets, marqués comme interprétations : structure du hook,
    cadence, payoff visuel, CTA. Pour le contenu de l'utilisateur : juger honnêtement (lisibilité des sous-titres,
    rythme, son) et dire ce qui cloche.

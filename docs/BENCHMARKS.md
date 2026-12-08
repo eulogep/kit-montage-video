@@ -76,6 +76,98 @@ d'une session Claude (nécessite les journaux d'usage), qualité perceptuelle de
 ffmpeg : à intégrer), modèles Whisper plus gros, faster-whisper, DeepFilterNet, Real-ESRGAN.
 
 
+## P2 — Montage, sous-titres, audio (2026-12-08)
+Données brutes : `docs/benchmarks/p2-montage-sous-titres.json`, `docs/benchmarks/p2-audio.json`.
+Reproduire : `python3 tools/dev/bench_p2.py --work <dossier> --modele <ggml-base.bin> --modele <turbo>` et
+`python3 tools/dev/bench_audio.py --work <dossier> --parole <dossier>/fr-thomas.wav`.
+
+**Corpus** : 16 phrases (3 voix macOS : Thomas et Amélie en français, Samantha en anglais ; 119 mots, dont
+5 hésitations écrites « euh/hum/um/uh »), chaque mot synthétisé seul, rogné à son énergie et placé à un instant
+connu (80 ms entre les mots, 1,2 s entre les phrases), sans bruit puis avec un bruit rose (≈ −37 dBFS dans les pauses).
+**Limite** : ce n'est pas de la parole naturelle ; les mots séparés par de courts silences favorisent le recalage sur
+l'énergie. Les chiffres sont une borne optimiste ; aucune vidéo réelle d'utilisateur n'a été utilisée.
+
+### Coupe des silences (seuil calculé automatiquement)
+| Corpus | Seuil auto | Plages trouvées | Écart des bords (médiane / max) |
+|---|---|---|---|
+| fr-thomas/propre | -60.0 dBFS | 6/6 | 0 / 0 ms |
+| fr-thomas/bruit | -36.7 dBFS | 6/6 | 5 / 8 ms |
+| fr-amelie/propre | -60.0 dBFS | 5/5 | 0 / 1 ms |
+| fr-amelie/bruit | -36.4 dBFS | 5/5 | 6 / 15 ms |
+| en-samantha/propre | -60.0 dBFS | 5/5 | 0 / 0 ms |
+| en-samantha/bruit | -37.3 dBFS | 5/5 | 5 / 8 ms |
+
+Vidéo d'essai de 29,6 s (parole bruitée sur mire) : 5,9 s retirées (20 %), rendu de 23,68 s = durée de la timeline.
+
+### Mots, sous-titres et montage par le texte (whisper.cpp, Apple Silicon)
+| Corpus | Modèle | Durée | Débuts ≤ 100 ms brut → recalé | Début médian brut → recalé | Répliques : début médian brut → recalé | Hésitations transcrites / retirées / vraies | Vrais mots intacts brut → recalé |
+|---|---|---|---|---|---|---|---|
+| fr-thomas/propre | base | 1.41 s | 28 % → 58 % | 220 → 0 ms | 860 → 225 ms | 2 / 1 / 2 | 42 → 42 / 42 |
+| fr-thomas/propre | turbo q5 | 3.59 s | 14 % → 33 % | 460 → 380 ms | 10 → 10 ms | 2 / 1 / 2 | 41 → 42 / 42 |
+| fr-thomas/bruit | base | 1.27 s | 21 % → 55 % | 230 → 35 ms | 565 → 0 ms | 2 / 2 / 2 | 42 → 42 / 42 |
+| fr-thomas/bruit | turbo q5 | 3.49 s | 24 % → 38 % | 325 → 230 ms | 595 → 5 ms | 0 / 0 / 2 | 42 → 42 / 42 |
+| fr-amelie/propre | base | 1.02 s | 16 % → 37 % | 330 → 310 ms | 630 → 0 ms | 0 / 0 / 1 | 39 → 39 / 39 |
+| fr-amelie/propre | turbo q5 | 3.3 s | 8 % → 26 % | 610 → 480 ms | 30 → 0 ms | 0 / 0 / 1 | 37 → 39 / 39 |
+| fr-amelie/bruit | base | 1.02 s | 21 % → 45 % | 310 → 260 ms | 630 → 500 ms | 0 / 0 / 1 | 39 → 39 / 39 |
+| fr-amelie/bruit | turbo q5 | 3.75 s | 8 % → 18 % | 545 → 430 ms | 130 → 10 ms | 0 / 0 / 1 | 35 → 39 / 39 |
+| en-samantha/propre | base | 1.12 s | 18 % → 64 % | 290 → 0 ms | 175 → 0 ms | 2 / 0 / 2 | 33 → 33 / 33 |
+| en-samantha/propre | turbo q5 | 3.15 s | 11 % → 26 % | 740 → 490 ms | 30 → 0 ms | 2 / 1 / 2 | 32 → 33 / 33 |
+| en-samantha/bruit | base | 0.67 s | 41 % → 68 % | 175 → 10 ms | 35 → 10 ms | 2 / 1 / 2 | 33 → 33 / 33 |
+| en-samantha/bruit | turbo q5 | 3.09 s | 20 % → 71 % | 190 → 10 ms | 510 → 10 ms | 2 / 1 / 2 | 33 → 33 / 33 |
+
+Lecture :
+- Les horodatages mot à mot de whisper.cpp sont imprécis (médiane 175 à 740 ms) ; le recalage sur l'énergie les
+  améliore dans les 12 conditions sans jamais faire pire en médiane, mais le 90e centile reste de 410 à 960 ms :
+  quand Whisper se trompe d'un mot entier, le recalage local ne le rattrape pas.
+- Sous-titres : sur les 12 conditions, début des répliques à 7,5 ms en médiane des médianes (342 ms sans recalage) ;
+  18 répliques sur 66 commencent encore plus de 100 ms trop tôt, aucune plus de 100 ms trop tard.
+- Le modèle turbo transcrit mieux le texte (« et » au lieu de « est ») mais **horodate moins bien** que base sur ce
+  corpus et prend 3 fois plus de temps : ne pas généraliser à la parole naturelle sans mesure.
+- Hésitations : Whisper en omet (14 transcrites sur 20) ; le kit retire 7 des 14 transcrites (aucune sans
+  recalage, car Whisper les place souvent dans le silence qui précède) ; aucun vrai mot n'est entamé (456/456 avec
+  recalage, 448/456 sans).
+- Garde-fou « mot de moins de 40 ms » : ajouté après mesure (répliques en avance > 100 ms : 26/75 → 18/66 ; aucune
+  condition pire qu'avec Whisper brut ; fin des mots un peu moins précise : médiane 132 → 252 ms).
+
+### Audio (signaux synthétiques, 48 kHz)
+| Signal | Avant | 1 passe | 2 passes | Crête 2 passes |
+|---|---|---|---|---|
+| voix | -17.0 LUFS | -14.6 | -14.2 | -1.0 dBTP |
+| voix forte (+14 dB, limitée) | -9.9 LUFS | -14.0 | -14.0 | -3.4 dBTP |
+| voix faible (−18 dB) | -35.0 LUFS | -14.6 | -14.2 | -1.0 dBTP |
+| passage calme puis fort | -10.0 LUFS | -14.3 | -13.9 | -3.3 dBTP |
+| accord synthétique | -14.9 LUFS | -14.0 | -14.0 | -7.2 dBTP |
+| bruit rose | -34.6 LUFS | -14.0 | -14.0 | -0.9 dBTP |
+
+Cible −14 LUFS : écart maximal 0,2 LU en 2 passes, 0,6 LU en 1 passe ; crête vraie toujours ≤ −0,9 dBTP.
+
+| Bruit ajouté | RSB avant | afftdn auto 12 dB | auto 24 dB | profil appris 12 dB | profil 24 dB |
+|---|---|---|---|---|---|
+| faible (pauses −54,2 dBFS) | 37,0 dB | 38,0 dB (pauses −57,2) | 38,0 dB (−57,5) | 38,8 dB (−60,9) | 38,9 dB (−62,1) |
+| fort (pauses −44,6 dBFS) | 27,5 dB | 28,5 dB (−46,1) | 28,5 dB (−46,2) | 28,3 dB (−46,3) | 28,3 dB (−46,4) |
+
+RSB mesuré contre la voix propre connue (gain optimal). Le débruitage ffmpeg est **modeste** (+1 à +1,9 dB) ; la
+parole n'est pas atténuée (±0,03 dB). **afftdn retarde le son de 25 ms** (mesuré à 16, 22,05, 44,1, 48 et 96 kHz) :
+sans compensation, le son serait décalé de l'image ; le kit mesure ce retard sur une impulsion et le compense
+(décalage résiduel 0 échantillon). arnndn et DeepFilterNet : non évalués (modèles à télécharger et épingler).
+
+Ducking (voix + accord à −6 dB) : musique **13,5 dB plus basse** pendant la parole, revenue à son niveau dans les
+pauses (écart 13,4 dB) ; mélange −17 LUFS, crête −2,7 dBTP (à normaliser ensuite).
+
+### watch-video : mesures par plan
+Vidéo de 3 plans (gris fixe, rouge fixe, mire animée) + salves sonores à 1,0 et 4,5 s : coupe 4,0 s détectée par le
+score de scène ; coupe 2,0 s **manquée** par le score de scène (deux aplats de luminance proche) et signalée dans
+`coupes_probables_non_comptees` (saut 163) ; aucun faux signalement sur une rampe de luminance continue ; mouvement
+4,7 (mire) contre 0,7 (plans fixes) ; pics audio aux secondes 1 et 4.
+
+### OpenTimelineIO : relecture des exports
+| Export | Lecteur | Résultat |
+|---|---|---|
+| `.otio` (30 et 29,97 i/s) | opentimelineio 0.18.1 | plans, points d'entrée et durées identiques |
+| `.edl` | otio-cmx3600-adapter | identiques ; timecodes identiques à ceux que l'adaptateur écrit lui-même (30 i/s) |
+| `.fcpxml` 30 i/s | otio-fcpx-xml-adapter | identiques |
+| `.fcpxml` 29,97 i/s | otio-fcpx-xml-adapter | décalage d'une image à la relecture : l'adaptateur arrondit la cadence à 29 (et écrit lui-même `frameDuration=""`) ; nos temps sont exacts (`1001/30000s`) et identiques, au rationnel près, à ceux qu'il écrit |
+
 ## P1 — HyperFrames 0.10.25 et planificateur (2026-12-08)
 
 ### Rendu HyperFrames : 0.10.25 contre 0.8.87 (même composition, 1080×1920, 10 s, qualité draft)

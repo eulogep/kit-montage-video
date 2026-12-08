@@ -1,0 +1,147 @@
+{
+ "date": "2026-12-08",
+ "parole": "fr-thomas.wav",
+ "loudnorm": [
+  {
+   "signal": "voix48",
+   "avant_lufs": -17.0,
+   "p1_lufs": -14.6,
+   "p1_tp": -1.0,
+   "p1_type": "dynamic",
+   "p1_lra": 3.2,
+   "p2_lufs": -14.2,
+   "p2_tp": -1.0,
+   "p2_type": "dynamic",
+   "p2_lra": 3.3,
+   "avant_lra": 2.7
+  },
+  {
+   "signal": "voix_forte",
+   "avant_lufs": -9.9,
+   "p1_lufs": -14.0,
+   "p1_tp": -3.3,
+   "p1_type": "dynamic",
+   "p1_lra": 2.8,
+   "p2_lufs": -14.0,
+   "p2_tp": -3.4,
+   "p2_type": "linear",
+   "p2_lra": 2.8,
+   "avant_lra": 2.8
+  },
+  {
+   "signal": "voix_faible",
+   "avant_lufs": -35.0,
+   "p1_lufs": -14.6,
+   "p1_tp": -1.0,
+   "p1_type": "dynamic",
+   "p1_lra": 3.2,
+   "p2_lufs": -14.2,
+   "p2_tp": -1.0,
+   "p2_type": "dynamic",
+   "p2_lra": 3.3,
+   "avant_lra": 2.7
+  },
+  {
+   "signal": "dynamique",
+   "avant_lufs": -10.0,
+   "p1_lufs": -14.3,
+   "p1_tp": -1.0,
+   "p1_type": "dynamic",
+   "p1_lra": 3.0,
+   "p2_lufs": -13.9,
+   "p2_tp": -3.3,
+   "p2_type": "linear",
+   "p2_lra": 3.1,
+   "avant_lra": 3.1
+  },
+  {
+   "signal": "musique",
+   "avant_lufs": -14.9,
+   "p1_lufs": -14.0,
+   "p1_tp": -7.2,
+   "p1_type": "dynamic",
+   "p1_lra": 0.0,
+   "p2_lufs": -14.0,
+   "p2_tp": -7.2,
+   "p2_type": "dynamic",
+   "p2_lra": 0.0,
+   "avant_lra": 0.0
+  },
+  {
+   "signal": "bruit_rose",
+   "avant_lufs": -34.6,
+   "p1_lufs": -14.0,
+   "p1_tp": -0.9,
+   "p1_type": "dynamic",
+   "p1_lra": 0.1,
+   "p2_lufs": -14.0,
+   "p2_tp": -0.9,
+   "p2_type": "dynamic",
+   "p2_lra": 0.1,
+   "avant_lra": 0.1
+  }
+ ],
+ "debruitage": [
+  {
+   "bruit_amplitude": 0.01,
+   "snr_avant_db": 37.02,
+   "bruit_pauses_avant_db": -54.172145,
+   "parole_avant_db": -16.104661,
+   "auto_nr12": {
+    "snr_db": 38.01,
+    "bruit_pauses_db": -57.239029,
+    "parole_db": -16.105327
+   },
+   "auto_nr24": {
+    "snr_db": 38.04,
+    "bruit_pauses_db": -57.49565,
+    "parole_db": -16.105338
+   },
+   "profil_nr12": {
+    "snr_db": 38.83,
+    "bruit_pauses_db": -60.869639,
+    "parole_db": -16.105128
+   },
+   "profil_nr24": {
+    "snr_db": 38.94,
+    "bruit_pauses_db": -62.084691,
+    "parole_db": -16.105139
+   }
+  },
+  {
+   "bruit_amplitude": 0.03,
+   "snr_avant_db": 27.49,
+   "bruit_pauses_avant_db": -44.629623,
+   "parole_avant_db": -16.099399,
+   "auto_nr12": {
+    "snr_db": 28.45,
+    "bruit_pauses_db": -46.082157,
+    "parole_db": -16.101031
+   },
+   "auto_nr24": {
+    "snr_db": 28.51,
+    "bruit_pauses_db": -46.199402,
+    "parole_db": -16.101091
+   },
+   "profil_nr12": {
+    "snr_db": 28.29,
+    "bruit_pauses_db": -46.343517,
+    "parole_db": -16.10035
+   },
+   "profil_nr24": {
+    "snr_db": 28.31,
+    "bruit_pauses_db": -46.401796,
+    "parole_db": -16.100364
+   }
+  }
+ ],
+ "ducking": {
+  "musique_pendant_parole_db": -36.429286,
+  "musique_pendant_pauses_db": -22.996131,
+  "musique_ref_db": -22.953839,
+  "mix_lufs": -17.0,
+  "mix_crete": -2.7,
+  "attenuation_db": 13.48,
+  "remontee_pauses_db": 13.43
+ }
+}

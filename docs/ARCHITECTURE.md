@@ -24,10 +24,11 @@ Claude Code ──lit──> ~/.claude/CLAUDE.md : bloc de règles du kit (argen
                     bin/video-kit ──> tools/video_kit/
                        installer · doctor · qc · bench · registry       (P0)
                        planner   · memory · brand · project             (P1)
+                       timeline  · editing · captions · audio · workflows (P2)
                        core.run / trusted_which : programmes pris dans le PATH, jamais dans le dossier courant
 
 manifests/  components.json (dépendances, versions, empreintes, profils, skills retirées)
-            capabilities.json (21 capacités) · skills.json · skills-history.json · external-projects.json
+            capabilities.json (23 capacités) · skills.json · skills-history.json · external-projects.json
             claude-rules.md · python/requirements.lock
 ~/.claude/video-kit/  state.json · memory.db · config.json (budget) · marques/ · backups/ · cache/watch/ · benchmarks/
 ```
@@ -67,6 +68,18 @@ projet/
 ```
 `verifier` recalcule les empreintes : c'est la garantie (la lecture seule est ignorée par certains disques, ex. exFAT).
 
+### Montage non destructif (P2)
+```
+média (raw/ ou fichier) ──> editing : silences (ffmpeg silencedetect, seuil = milieu bruit/voix)
+                            └─> mots (whisper.cpp -ml 1 -sow) ──> recalage sur l'énergie ──> hésitations / texte retouché
+                     ──> Timeline (plans : média, entrée, sortie en images ; cadence exacte)
+                            ├─> silver/<nom>.timeline.json · .otio · .edl · .fcpxml
+                            ├─> captions : répliques → .srt · .vtt · .ass (style de marque) ; mots reportés sur le montage
+                            └─> rendu ffmpeg (trim exact, mise au format, concat) ──> gold/<nom>.mp4 ──> qc
+audio : mesurer · normaliser (2 passes) · debruiter (retard compensé) · ducking → toujours un nouveau fichier
+```
+Aucune écriture sur un original (`workflows.safe_dest`), aucun écrasement sans `--ecraser`, aucun envoi réseau.
+
 ### HyperFrames : version réellement exécutée
 Les skills lancent le CLI par `skills/hyperframes/scripts/plugin-cli.mjs`, qui prend **la dernière version publiée**
 sauf si `HYPERFRAMES_STANDALONE_CLI_VERSION` est défini. Le kit l'épingle (bloc du profil shell, valeur tirée de
@@ -74,10 +87,10 @@ sauf si `HYPERFRAMES_STANDALONE_CLI_VERSION` est défini. Le kit l'épingle (blo
 rétabli par rollback), et met de côté les 7 skills retirées par l'amont si elles sont intactes.
 
 ## Cible (P2 → P5)
-- **Timeline OTIO** dans `silver/` et exports EDL/FCPXML, compatibilité revendiquée seulement après import réel.
-- **watch-video** enrichi (OCR, couleurs, mouvement, rythme musical) et Caption Studio (mot à mot, zones de sécurité).
-- **Boucle d'apprentissage** : correction humaine → `memoire ajouter --type correction` → recette validée réutilisée par
-  `plan` (proposer les recettes validées correspondant aux capacités choisies).
+- **Compatibilité NLE** : import réel des exports dans Resolve, Kdenlive, Final Cut, Premiere avant toute revendication.
+- **watch-video** : rythme musical ; OCR testé ; corpus réel autorisé pour mesurer la précision.
+- **Boucle d'apprentissage** : correction humaine → `memoire ajouter --type correction` → recette validée, déjà
+  proposée par `plan` (P2) ; reste à l'appliquer automatiquement après accord.
 - **qc** de la marque : couleurs dominantes et zones de sécurité comparées à la charte.
 - **Adaptateurs Codex / OpenCode** : seulement après installation testée dans ces outils (absents de la machine d'audit).
 - Tableau de bord local seulement si l'usage le justifie ; évaluer HyperFrames Studio et OpenCut avant de reconstruire.

@@ -66,7 +66,8 @@ def component_available(cid: str, comp: Dict[str, Any], paths: Paths, plat: Plat
 def make_plan(intention: str, files: Optional[List[str]] = None, allow_upload: bool = False,
               paths: Optional[Paths] = None, plat: Optional[Platform] = None,
               budget: Optional[Dict[str, Any]] = None, caps: Optional[Dict[str, Any]] = None,
-              components: Optional[Dict[str, Any]] = None, check_machine: bool = True) -> Dict[str, Any]:
+              components: Optional[Dict[str, Any]] = None, check_machine: bool = True,
+              recipes: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     paths = paths or Paths()
     plat = plat or Platform()
     caps = caps or load_capabilities()
@@ -198,10 +199,30 @@ def make_plan(intention: str, files: Optional[List[str]] = None, allow_upload: b
         "verification": verification,
         "avertissements": warnings,
         "notes": notes,
+        "recettes_validees": match_recipes(recipes or [], chosen, table),
         "instructions_skills": {"caracteres": skill_chars, "tokens_estimes": skill_chars // 4,
                                 "toutes_skills_caracteres": all_chars},
         "compris": bool(chosen),
     }
+
+
+def match_recipes(recipes: List[Dict[str, Any]], chosen: List[str], table: Dict[str, Any],
+                  limit: int = 5) -> List[Dict[str, Any]]:
+    """Recettes de la mémoire validées par l'utilisateur qui concernent les capacités retenues : leur sujet ou leur
+    contenu cite l'identifiant d'une capacité ou l'un de ses mots-clés. Une recette non validée n'est jamais
+    proposée. Le contenu est une donnée de l'utilisateur, pas une instruction du kit."""
+    out = []
+    for r in recipes:
+        if r.get("type") != "recette" or not r.get("valide"):
+            continue
+        text = normalize(f"{r.get('sujet', '')} {r.get('contenu', '')}")
+        hits = [c for c in chosen
+                if c in text or any(_matches(text, normalize(k)) for k in table[c].get("keywords", []))]
+        if hits:
+            contenu = r.get("contenu", "")
+            out.append({"id": r.get("id"), "sujet": r.get("sujet"), "capacites": hits,
+                        "contenu": contenu if len(contenu) <= 400 else contenu[:400] + "…"})
+    return out[:limit]
 
 
 def _size(p: Path) -> int:
@@ -241,6 +262,10 @@ def render_plan(plan: Dict[str, Any]) -> str:
     if plan["verification"]:
         out.append("Vérification :")
         out += [f"  {v}" for v in plan["verification"]]
+    if plan.get("recettes_validees"):
+        out.append("Recettes validées (mémoire de l'utilisateur, à proposer, pas à appliquer d'office) :")
+        for r in plan["recettes_validees"]:
+            out.append(f"  #{r['id']} {r['sujet']} [{', '.join(r['capacites'])}] : {r['contenu']}")
     for w in plan["avertissements"]:
         out.append("⚠ " + w)
     for n in plan["notes"]:

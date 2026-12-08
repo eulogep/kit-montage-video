@@ -2,6 +2,38 @@
 
 Lancer tout : `tests/run_all.sh`. Machine : macOS 26.2, Apple Silicon, 16 Go, Node 26.8.1.
 
+## P2 — 2026-12-08
+
+| Suite | Fin de P1 | Fin de P2 |
+|---|---|---|
+| Tests Python du kit | 81 / 81 | **108 / 108** sous Python 3.15.2 ; 107 + 1 ignoré sous Python 3.9.6 (relecture OpenTimelineIO : seulement si `OTIO_PYTHON` désigne un Python qui l'a) |
+| Tests Node des skills embarquées | 498 : 456 réussis, 38 échecs connus | inchangé (aucune skill amont modifiée) |
+| shellcheck | 0 avertissement | 0 avertissement |
+| Mutations (P2) | — | **15 / 15 détectées** (rendu décalé d'une image, timecode EDL, temps FCPXML arrondis, retard du débruitage non compensé, offset loudnorm, marge des silences, garde des mots trop courts, replacement des hésitations, limite de caractères, report des mots, échappement ASS, recettes non validées, écriture sur un original, coupes probables, pics audio) |
+
+### Comment les 27 tests P2 établissent la vérité
+- **Rendu à l'image près** : vidéos dont la luminance de l'image n vaut 16 + 2n ; la vidéo rendue est relue image
+  par image (signalstats) et comparée à la liste attendue (30 i/s ; 29,97 i/s avec tailles mélangées et un plan muet,
+  dont le silence est retrouvé à ±30 ms).
+- **Exports** : timecodes EDL exacts ; temps FCPXML vérifiés comme multiples exacts d'une image ; aller-retour OTIO ;
+  relecture par OpenTimelineIO 0.18.1 + adaptateurs `otio-cmx3600-adapter` et `otio-fcpx-xml-adapter` (environnement
+  temporaire, jamais installés chez l'utilisateur).
+- **Silences** : salves à instants connus, bords retrouvés à ±20 ms ; projet complet en ligne de commande (import,
+  coupe, rendu, refus d'écraser, refus d'écrire sur un original, `projet verifier`).
+- **Sous-titres** : limites de longueur, de lignes et de vitesse ; formats relus par ffmpeg ; somme des `\k` égale à
+  la durée de chaque réplique ; style de marque ; report des mots sur un montage (mot à cheval sur une coupe).
+- **Audio** : sonie après normalisation ; impulsion débruitée restée au même échantillon (±2) ; musique ≥ 6 dB plus
+  basse sous la voix que dans les pauses.
+- **watch-video** : vidéo de 3 plans de vérité connue (coupe gris → rouge non vue par le score de scène et signalée,
+  mouvement de la mire > 3 × celui des plans fixes, pics audio aux secondes 1 et 4).
+
+### Constats sur la machine (non corrigés par le kit)
+- Le Python 3.15.2 de Homebrew a un module XML cassé (`pyexpat` lié à une libexpat système sans
+  `XML_SetAllocTrackerActivationThreshold`). Le kit n'analyse pas de XML ; le test FCPXML lit le fichier par
+  expressions régulières pour ne pas en dépendre. À signaler à Homebrew si cela gêne d'autres outils.
+- Sur ce volume exFAT, Python peut réutiliser un bytecode périmé (même taille, même seconde) : `run_all.sh`
+  désactive désormais le bytecode.
+
 ## P1 — 2026-12-08
 
 | Suite | Fin de P0 | Fin de P1 |

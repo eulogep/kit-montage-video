@@ -21,7 +21,11 @@ manque, avec la commande pour corriger.
 |---|---|
 | Faire analyser une vidéo | « Regarde cette vidéo et dis-moi ce qui cloche dans le montage : <lien ou fichier> » |
 | Couper les silences | « Coupe les silences de `interview.mp4` » |
-| Des sous-titres | « Ajoute des sous-titres style TikTok à `video.mp4` » |
+| Retirer les « euh » | « Enlève les hésitations de mon interview » (les « euh » que la transcription n'a pas entendus restent) |
+| Monter par le texte | « Transcris l'interview, je supprime les phrases dans le texte et tu montes » |
+| Ouvrir le montage ailleurs | « Exporte la timeline en EDL / FCPXML / OTIO » (à vérifier à l'import dans votre logiciel) |
+| Baisser la musique sous la voix | « Mixe ma voix et cette musique, musique baissée quand je parle » |
+| Des sous-titres | « Fais des sous-titres karaoké pour mon short » (SRT, VTT et ASS ; 42 caractères × 2 lignes) |
 | Une vidéo animée | « Fais une vidéo HyperFrames de 30 s en 9:16 pour présenter mon produit » |
 | Une voix off gratuite | « Génère une voix off anglaise avec Kokoro pour ce script » |
 | Vérifier un export | « Contrôle `export.mp4` pour YouTube Shorts » |

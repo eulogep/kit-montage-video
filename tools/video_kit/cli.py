@@ -151,7 +151,8 @@ def _cmd_plan(a: argparse.Namespace) -> int:
     from .memory import Memory
     from .planner import make_plan, render_plan
     with Memory() as mem:
-        plan = make_plan(a.intention, files=a.fichier, allow_upload=a.autoriser_envoi, budget=mem.budget_status())
+        plan = make_plan(a.intention, files=a.fichier, allow_upload=a.autoriser_envoi, budget=mem.budget_status(),
+                         recipes=mem.list(kind="recette", valide_only=True))
         if not a.sans_journal:
             plan["journal_id"] = mem.log_plan(a.intention, plan)
     print(json.dumps(plan, indent=2, ensure_ascii=False) if a.json else render_plan(plan))
@@ -299,6 +300,91 @@ def _cmd_projet(a: argparse.Namespace) -> int:
         print("créés dans bronze/ : " + (", ".join(made) or "rien (déjà à jour)"))
     elif a.action == "etat":
         print(json.dumps(p.summary(), indent=2, ensure_ascii=False))
+    return 0
+
+
+def _print_result(res, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return
+    for k, v in res.items():
+        if isinstance(v, dict) and k == "fichiers":
+            print("fichiers :")
+            for kk, vv in v.items():
+                print(f"  {kk:<9} {vv}")
+        elif isinstance(v, list) and k == "controle":
+            for c in v:
+                print(f"  {'✓' if c['ok'] else '✗'} {c['verification']} : {c['detail']}")
+        elif v not in (None, [], {}):
+            print(f"{k} : {v if not isinstance(v, (dict, list)) else json.dumps(v, ensure_ascii=False)}")
+
+
+def _cmd_montage(a: argparse.Namespace) -> int:
+    from . import workflows as W
+    if a.action == "exporter":
+        from .timeline import Timeline, media_info
+        tl = Timeline.load(Path(a.timeline))
+        durs = {}
+        for c in tl.clips:
+            if c.media not in durs and Path(c.media).exists():
+                durs[c.media] = media_info(c.media)["duration"]
+        base = Path(a.timeline.replace(".timeline.json", "")) if a.timeline.endswith(".timeline.json") \
+            else Path(a.timeline).with_suffix("")
+        files = W.export_all(tl, base, durs)
+        _print_result({"fichiers": files}, a.json)
+        return 0
+    ws = W.Workspace(a.projet, a.sortie)
+    if a.action == "silences":
+        res = W.cut_silences(ws, a.media, a.seuil, a.min_silence, a.marge, a.min_garde)
+    elif a.action == "texte":
+        res = W.cut_text(ws, a.media, a.modele, a.langue, a.hesitations, a.texte, a.pause_max)
+    else:
+        res = W.render(ws, a.timeline, a.fichier, a.ecraser)
+        if a.qc:
+            from .qc import run_qc
+            rep = run_qc(Path(res["sortie"]), {"preset": a.qc})
+            print(rep.to_text())
+            _print_result(res, a.json)
+            return rep.exit_code
+    _print_result(res, a.json)
+    if a.action in ("silences", "texte") and a.rendre and "fichiers" in res:
+        r = W.render(ws, res["fichiers"]["timeline"], None, a.ecraser)
+        _print_result({"rendu": r["sortie"], "duree": r["duree"]}, a.json)
+    return 0
+
+
+def _cmd_sous_titres(a: argparse.Namespace) -> int:
+    from . import workflows as W
+    if not a.media and not a.timeline:
+        raise ValueError("indiquer un média ou --timeline")
+    ws = W.Workspace(a.projet, a.sortie)
+    res = W.subtitles(ws, a.media, a.timeline, a.modele, a.langue, a.marque, a.preset, a.karaoke,
+                      a.max_caracteres, a.max_cps)
+    _print_result(res, a.json)
+    return 0 if all(c["ok"] for c in res["controle"]) else 1
+
+
+def _cmd_audio(a: argparse.Namespace) -> int:
+    from . import audio as A
+    from .workflows import safe_dest
+    if a.action == "mesurer":
+        _print_result(A.measure(a.fichier), a.json)
+        return 0
+    srcs = [Path(x) for x in (a.voix, a.musique) if x] if a.action == "ducking" else [Path(a.source)]
+    dst = safe_dest(Path(a.destination), srcs, a.ecraser)
+    if a.action == "normaliser":
+        res = A.normalize(str(srcs[0]), dst, a.cible, a.crete, two_pass=not a.une_passe)
+    elif a.action == "debruiter":
+        sample = None
+        if a.profil:
+            x, y = a.profil.split(":", 1)
+            sample = (float(x), float(y))
+        res = A.denoise(str(srcs[0]), dst, a.reduction, sample=sample)
+    else:
+        res = A.duck(a.voix, a.musique, dst, a.musique_db)
+        res["apres"] = A.measure(str(dst))
+    res["sortie"] = str(dst)
+    _print_result(res, a.json)
     return 0
 
 
@@ -459,6 +545,84 @@ def build_parser() -> argparse.ArgumentParser:
     psp.add_parser("preparer").add_argument("dossier")
     psp.add_parser("etat").add_argument("dossier")
     x.set_defaults(func=_cmd_projet)
+
+    x = sp.add_parser("montage", help="montage non destructif : silences, texte, rendu, exports OTIO/EDL/FCPXML")
+    msp = x.add_subparsers(dest="action", required=True)
+
+    def where(y: argparse.ArgumentParser) -> None:
+        y.add_argument("--projet", help="dossier de projet (sorties dans silver/ et gold/)")
+        y.add_argument("--sortie", help="dossier de sortie hors projet")
+        y.add_argument("--json", action="store_true")
+        y.add_argument("--ecraser", action="store_true", help="remplacer un rendu existant")
+    y = msp.add_parser("silences", help="retirer les silences → timeline")
+    y.add_argument("media", help="fichier, ou identifiant de média du projet (m001)")
+    y.add_argument("--seuil", type=float, help="dBFS (défaut : calculé sur l'enregistrement)")
+    y.add_argument("--min-silence", type=float, default=0.4, help="durée minimale d'un silence coupé (s)")
+    y.add_argument("--marge", type=float, default=0.12, help="marge gardée autour de la parole (s)")
+    y.add_argument("--min-garde", type=float, default=0.25, help="plage gardée minimale (s)")
+    y.add_argument("--rendre", action="store_true", help="rendre aussitôt la vidéo dans gold/")
+    where(y)
+    y = msp.add_parser("texte", help="monter par le texte (transcription locale) et/ou retirer les hésitations")
+    y.add_argument("media")
+    y.add_argument("--texte", help="texte retouché (mots supprimés) à appliquer")
+    y.add_argument("--hesitations", action="store_true", help="retirer euh, hum…")
+    y.add_argument("--pause-max", type=float, default=0.3,
+                   help="pause gardée entre deux mots gardés (s) ; au-delà, elle est raccourcie")
+    y.add_argument("--modele", help="modèle whisper.cpp (nom ou chemin)")
+    y.add_argument("--langue", default="fr")
+    y.add_argument("--rendre", action="store_true")
+    where(y)
+    y = msp.add_parser("rendre", help="rendre une timeline (H.264 + AAC)")
+    y.add_argument("timeline")
+    y.add_argument("--fichier", help="fichier de sortie (défaut : gold/<nom>.mp4)")
+    y.add_argument("--qc", choices=["youtube", "shorts", "tiktok"], help="contrôle qualité du rendu")
+    where(y)
+    y = msp.add_parser("exporter", help="réécrire les exports OTIO, EDL, FCPXML d'une timeline")
+    y.add_argument("timeline")
+    y.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_montage)
+
+    x = sp.add_parser("sous-titres", help="sous-titres SRT, VTT et ASS (transcription locale)")
+    x.add_argument("media", nargs="?")
+    x.add_argument("--timeline", help="sous-titrer le montage (mots reportés sur la timeline)")
+    x.add_argument("--marque", help="style et limites de la marque")
+    x.add_argument("--preset", choices=["youtube", "shorts", "tiktok"], default="youtube")
+    x.add_argument("--karaoke", action="store_true", help="ASS : mot par mot")
+    x.add_argument("--max-caracteres", type=int)
+    x.add_argument("--max-cps", type=float)
+    x.add_argument("--modele")
+    x.add_argument("--langue", default="fr")
+    x.add_argument("--projet")
+    x.add_argument("--sortie")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_sous_titres)
+
+    x = sp.add_parser("audio", help="sonie, normalisation, débruitage, ducking (ffmpeg, local)")
+    asp = x.add_subparsers(dest="action", required=True)
+    y = asp.add_parser("mesurer")
+    y.add_argument("fichier")
+    y.add_argument("--json", action="store_true")
+    for name in ("normaliser", "debruiter"):
+        y = asp.add_parser(name)
+        y.add_argument("source")
+        y.add_argument("destination")
+        y.add_argument("--ecraser", action="store_true")
+        y.add_argument("--json", action="store_true")
+        if name == "normaliser":
+            y.add_argument("--cible", type=float, default=-14.0, help="LUFS")
+            y.add_argument("--crete", type=float, default=-1.0, help="crête vraie maximale (dBTP)")
+            y.add_argument("--une-passe", action="store_true", help="plus rapide, moins précis (mesuré)")
+        else:
+            y.add_argument("--reduction", type=float, default=12.0, help="dB")
+            y.add_argument("--profil", help="début:fin (s) d'un passage de bruit seul")
+    y = asp.add_parser("ducking", help="voix + musique baissée sous la voix")
+    y.add_argument("voix")
+    y.add_argument("musique")
+    y.add_argument("destination")
+    y.add_argument("--musique-db", type=float, default=-6.0)
+    y.add_argument("--ecraser", action="store_true")
+    y.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_audio)
     return p
 
 

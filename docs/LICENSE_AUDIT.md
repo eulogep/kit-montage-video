@@ -46,6 +46,12 @@ reste donc sous droits réservés : personne ne peut légalement le réutiliser 
 | elevenlabs, google-genai (SDK) | MIT, Apache-2.0 | l'usage des API est soumis aux conditions et tarifs des fournisseurs |
 | parakeet-mlx, mlx | Apache-2.0 / MIT | — |
 
+### Outils de développement (ni installés chez l'utilisateur, ni redistribués)
+| Outil | Licence | Usage |
+|---|---|---|
+| OpenTimelineIO 0.18.1, otio-cmx3600-adapter, otio-fcpx-xml-adapter | Apache-2.0 | relire les exports du kit dans un environnement temporaire (validation) ; le kit écrit le format OTIO lui-même, sans dépendance |
+| Voix système macOS (`say`) | conditions d'Apple | fabriquer le corpus de mesure ; aucun fichier audio n'est livré (seuls les chiffres et le texte transcrit figurent dans `docs/benchmarks/`) |
+
 ## 4. Projets étudiés (non intégrés) — points bloquants
 - **HunyuanVideo** : la licence Tencent « ne s'applique pas dans l'Union européenne, au Royaume-Uni et en Corée
   du Sud » → rejeté pour un utilisateur en France.

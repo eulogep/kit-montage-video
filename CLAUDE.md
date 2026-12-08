@@ -23,6 +23,11 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
 - `memoire ajouter|liste|valider|oublier|exporter` (toujours avec `--source`) ; `memoire erreur --commande … --message …`
   après un échec : **code 3 = la même erreur se répète, arrêter de réessayer** et analyser (ou appliquer la solution connue).
 - `budget` : budget mensuel des services payants (0 par défaut = aucune action payante) ; `budget --depense` note une dépense réelle.
+- `montage silences|texte|rendre|exporter` : montage non destructif → timeline + `.otio/.edl/.fcpxml` dans `silver/`,
+  rendu dans `gold/` (`--qc`). `texte` sans option écrit un `.texte.txt` à retoucher ; `--hesitations` retire les « euh ».
+  Un mot ajouté au texte est signalé, jamais fabriqué. Compatibilité Resolve/Premiere/FCP/Kdenlive **non testée** : le dire.
+- `sous-titres <média>|--timeline <tl.json>` : SRT/VTT/ASS (`--preset`, `--marque`, `--karaoke`), contrôle intégré.
+- `audio mesurer|normaliser|debruiter|ducking` : toujours un nouveau fichier ; refus d'écrire sur un original.
 Les versions sont épinglées dans `manifests/components.json` : ne jamais remplacer une version par `@latest`.
 
 ## Façon de travailler
@@ -33,7 +38,8 @@ Les versions sont épinglées dans `manifests/components.json` : ne jamais rempl
   `--file-issue`, `generate`, `cloud render`, `reverse start`, `templates pull` ni `billing` sans accord explicite**,
   et toute action payante est annoncée comme telle. `reverse-any-video` et `style-sampling` exigent un abonnement Pro.
 - **Une vidéo à la fois** : un seul rendu (Remotion, HyperFrames, Blender) ou une seule transcription en même temps.
-- Montage : `ffmpeg` (ffmpeg-full pour incruster sous-titres et texte). Voix → `loudnorm` −14 LUFS → silences → Whisper → rendu.
+- Montage parlé : `video-kit montage` (silences, texte, hésitations) → `sous-titres` → `montage rendre` →
+  `audio normaliser` (−14 LUFS) → `qc`. ffmpeg-full seulement pour incruster sous-titres et texte dans l'image.
 - Avant de dire qu'une vidéo est prête : `video-kit qc` (mesures) **puis** `watch-video` (regarder).
   Analyse : `python3 ~/.claude/skills/watch-video/scripts/watch_video.py <URL-ou-fichier>` (dossier temporaire unique, cache des transcriptions).
 - **Ne jamais inventer** un chiffre, un fait, un témoignage, un volume de recherche ou une rétention :

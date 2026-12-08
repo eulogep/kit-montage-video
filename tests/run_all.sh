@@ -4,6 +4,8 @@
 set -uo pipefail
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${PYTHON:-python3}"
+# Pas de bytecode en cache : sur exFAT (dates à la seconde), un .pyc de même taille peut masquer une modification.
+export PYTHONDONTWRITEBYTECODE=1
 status=0
 
 echo "==> Tests Python du kit"

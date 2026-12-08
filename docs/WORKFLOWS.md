@@ -20,14 +20,25 @@ python3 ~/.claude/skills/watch-video/scripts/watch_video.py "<URL-ou-fichier>" -
 Livrable : transcription corrigée, découpage plan par plan, mesures (coupes/min, plan moyen), interprétations
 marquées comme telles, recette réutilisable. Jamais de chiffre de rétention sans statistiques de la plateforme.
 
-## 2. Monter une vidéo parlée (voix → silences → sous-titres)
-Outils : ffmpeg(-full), auto-editor (venv), whisper-cli.
+## 2. Monter une vidéo parlée (silences → hésitations → sous-titres → son)
+Tout est local et non destructif : les décisions vont dans `silver/`, les rendus dans `gold/`, l'original reste intact.
 ```bash
-ffmpeg -i voix.wav -af loudnorm=I=-14:TP=-1.5:LRA=11 voix-14.wav
-~/.claude/video-venv/bin/auto-editor voix-14.wav --margin 0.2s -o voix-coupee.wav
-whisper-cli -m ~/.claude/models/ggml-large-v3-turbo-q5_0.bin -f voix-coupee.wav -l fr -osrt -of sous-titres
+P=~/Videos/interview
+bin/video-kit projet creer $P && bin/video-kit projet importer $P ~/Desktop/interview.mp4      # → m001
+bin/video-kit montage silences m001 --projet $P               # timeline + .otio/.edl/.fcpxml dans silver/
+bin/video-kit montage texte m001 --projet $P                  # transcription mot à mot → silver/m001-interview.texte.txt
+#   supprimer des phrases dans ce .txt, puis :
+bin/video-kit montage texte m001 --projet $P --texte $P/silver/m001-interview.texte.txt --hesitations
+bin/video-kit sous-titres --timeline $P/silver/m001-interview.texte.timeline.json --projet $P --preset shorts --karaoke
+bin/video-kit montage rendre $P/silver/m001-interview.texte.timeline.json --projet $P
+bin/video-kit audio normaliser $P/gold/m001-interview.texte.mp4 $P/gold/final.mp4      # −14 LUFS, 2 passes
+bin/video-kit qc $P/gold/final.mp4 --brief shorts --srt $P/silver/m001-interview.texte.sous-titres.srt
+bin/video-kit projet verifier $P                              # preuve que l'original est intact
 ```
-Vérification : `bin/video-kit qc export.mp4 --brief youtube --srt sous-titres.srt`.
+Autres outils audio : `audio debruiter <src> <dst> --profil 2.0:3.5` (passage de bruit seul ; gain modeste, à
+écouter) · `audio ducking voix.wav musique.mp3 mix.wav`. Incruster les sous-titres `.ass` dans l'image demande
+ffmpeg-full (non testé sur la machine de développement). Ouvrir le montage dans un logiciel de montage :
+`.otio`, `.edl` ou `.fcpxml` de `silver/` (relus par OpenTimelineIO ; import dans chaque logiciel à vérifier).
 
 ## 3. Motion design
 Skill d'entrée : `/hyperframes` (contrat, boucle de travail, références par type de vidéo) + `hyperframes-cli`.

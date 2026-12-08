@@ -20,17 +20,17 @@ tests, documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
 | Exécuter la CI (macOS + Ubuntu + Windows) | badge vert | ⏸ nécessite un push (décision du propriétaire) |
 | Essais réels Windows, Linux, Mac Intel | installation complète réussie | ⏸ aucune machine disponible |
 
-## P2 — Améliorer le montage
-| Tâche | Critère |
-|---|---|
-| Timeline OTIO dans `silver/`, export EDL/FCPXML | réimport réel dans Resolve et Kdenlive |
-| watch-video : OCR (tesseract), couleurs (signalstats), mouvement, rythme musical | précision mesurée sur un corpus autorisé ; tokens par minute mesurés |
-| Smart Editing : silences (auto-editor), montage par le texte (`media-use transcript-cut`), non destructif | durée gagnée mesurée ; original intact (`projet verifier`) |
-| Caption Studio : mot à mot, SRT/VTT/ASS, zones de sécurité | décalage moyen mesuré ; `qc` des zones de sécurité |
-| Audio : arnndn vs DeepFilterNet, loudnorm 2 passes, ducking | mesures avant/après (LUFS, crête, bruit) |
-| Enhance : Real-ESRGAN / RIFE (ncnn) | temps et VMAF mesurés |
-| Remplaçant de supertonic (archivé) pour la voix FR | licence vérifiée ; écoute comparative |
-| `plan` propose les recettes validées de la mémoire | test : recette validée → étape proposée |
+## P2 — Améliorer le montage ✅ en partie (2026-12-08)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| Timeline OTIO dans `silver/`, export EDL/FCPXML | réimport réel dans Resolve et Kdenlive | ⚠ exports relus **sans perte** par OpenTimelineIO 0.18.1 et ses adaptateurs CMX 3600 / FCP X ; rendu ffmpeg à l'image près (vérifié image par image). **Aucun logiciel de montage sur la machine : import réel non fait, compatibilité non revendiquée** |
+| watch-video : OCR, couleurs, mouvement, rythme | précision mesurée | ⚠ luminance, saturation, mouvement, pics audio et coupes manquées vérifiés sur vidéo synthétique à vérité connue ; OCR codé mais **non testé** (tesseract absent) ; rythme musical non fait ; pas de corpus réel autorisé |
+| Smart Editing non destructif | durée gagnée mesurée ; original intact | ✅ silences : 6/6 découpages corrects, bords ≤ 15 ms ; montage par le texte et hésitations : 456/456 vrais mots intacts, 7 hésitations sur 20 retirées (Whisper n'en transcrit que 14) ; `projet verifier` intact |
+| Caption Studio : mot à mot, SRT/VTT/ASS, zones de sécurité | décalage moyen mesuré | ✅ début des répliques : médiane des médianes 342 → 7,5 ms avec recalage ; 18 répliques sur 66 encore en avance de plus de 100 ms ; ASS relu par ffmpeg. ⚠ incrustation non testée (ffmpeg-full absent) ; marges « zone sûre » = choix prudents, non vérifiés sur les plateformes |
+| Audio : loudnorm 2 passes, débruitage, ducking | mesures avant/après | ✅ 2 passes ±0,2 LU (1 passe ±0,6) ; afftdn +1 à +1,9 dB de RSB, retard 25 ms compensé ; ducking −13,5 dB. ⏸ arnndn (modèle à télécharger et à épingler) et DeepFilterNet (PyTorch) non évalués |
+| Enhance : Real-ESRGAN / RIFE | temps et VMAF mesurés | ⏸ non fait (binaires ncnn à évaluer, licences des modèles à vérifier) |
+| Remplaçant de supertonic pour la voix FR | écoute comparative | ⏸ non fait : exige une écoute humaine |
+| `plan` propose les recettes validées | test | ✅ seules les recettes validées sont proposées (test + mutation) |
 
 ## P3 — Intelligence créative
 AI Film Director (brief → script → storyboard → rendu → qc), boucle de feedback, généralisation de

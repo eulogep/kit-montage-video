@@ -2,7 +2,7 @@
   "schema": 1,
   "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
   "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
-  "pipeline_order": ["projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "transcription", "voix-off", "montage-ffmpeg", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube"],
+  "pipeline_order": ["projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube"],
   "capabilities": {
     "projet": {
       "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
@@ -60,29 +60,43 @@
     },
     "nettoyage-audio": {
       "title": "Son : loudness (−14 LUFS), bruit, égalisation",
-      "keywords": ["loudness", "lufs", "volume", "normalise", "bruit de fond", "souffle", "son trop", "audio propre", "debruit"],
-      "skills": [], "tools": ["ffmpeg (loudnorm, afftdn, arnndn)"], "components": ["ffmpeg"],
+      "keywords": ["loudness", "lufs", "volume", "normalise", "bruit de fond", "souffle", "son trop", "audio propre", "debruit", "musique trop forte", "baisse la musique", "ducking", "musique sous la voix"],
+      "skills": [], "tools": ["video-kit audio"], "components": ["ffmpeg"],
       "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["nouveau fichier (original intact)"],
-      "confidence": "loudness mesurée par video-kit qc",
-      "steps": ["ffmpeg -i entree.wav -af loudnorm=I=-14:TP=-1.5:LRA=11 sortie.wav"]
+      "confidence": "mesuré (signaux synthétiques) : loudnorm 2 passes à ±0,2 LU de la cible (1 passe : ±0,6) ; afftdn +1 à +1,9 dB de RSB, retard de 25 ms compensé ; ducking −13,5 dB sous la voix",
+      "steps": ["video-kit audio mesurer <fichier>", "video-kit audio debruiter <source> <sortie> [--profil début:fin d'un passage de bruit seul]", "video-kit audio normaliser <source> <sortie> (−14 LUFS, 2 passes)", "video-kit audio ducking <voix> <musique> <sortie>"],
+      "verification": ["video-kit audio mesurer <sortie>", "écouter le résultat : le débruitage ffmpeg a un gain modeste"]
     },
     "suppression-silences": {
-      "title": "Couper les silences (auto-editor)",
+      "title": "Couper les silences (timeline non destructive, rendu ffmpeg)",
       "keywords": ["silence", "blancs", "pauses", "jump cut", "jumpcut", "temps morts"],
-      "skills": [], "tools": ["auto-editor"], "components": ["python-venv"],
-      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["nouveau fichier (original intact)"],
-      "confidence": "installé et importé en P0 ; gain non mesuré",
-      "steps": ["~/.claude/video-venv/bin/auto-editor entree.mp4 --margin 0.2s -o sortie.mp4"]
+      "skills": [], "tools": ["video-kit montage"], "components": ["ffmpeg"], "optional_components": ["python-venv"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["timeline et exports (silver/)", "rendu (gold/)"],
+      "confidence": "mesuré (parole synthétique, 3 voix, avec et sans bruit) : 6/6 bons découpages, bords à ≤ 15 ms ; rendu à l'image près",
+      "steps": ["video-kit montage silences <média> --projet <dossier> (seuil calculé sur l'enregistrement)", "video-kit montage rendre <dossier>/silver/<nom>.sans-silences.timeline.json --projet <dossier> --qc youtube"],
+      "verification": ["video-kit projet verifier <dossier>", "video-kit qc <rendu>"],
+      "notes": "auto-editor reste installé (profil complet) comme alternative ; non mesuré par le kit."
     },
     "transcription": {
       "title": "Transcription et sous-titres SRT (whisper.cpp, local)",
-      "keywords": ["transcri", "sous-titre", "sous titre", "srt", "caption", "texte de la video"],
-      "skills": [], "tools": ["whisper-cli"], "components": ["whisper-cpp", "model-whisper-base"],
-      "optional_components": ["model-whisper-turbo"],
-      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichiers .srt/.txt"],
-      "confidence": "mesuré : modèle base 15,8× temps réel (Apple Silicon), WER 0 sur voix de synthèse",
-      "steps": ["ffmpeg -i video.mp4 -ar 16000 -ac 1 audio.wav", "whisper-cli -m <modèle> -f audio.wav -l fr -osrt -of sous-titres"],
-      "verification": ["video-kit qc <export> --srt sous-titres.srt"]
+      "keywords": ["transcri", "sous-titre", "sous titre", "srt", "vtt", "caption", "texte de la video", "karaoke"],
+      "skills": [], "tools": ["video-kit sous-titres", "whisper-cli"], "components": ["whisper-cpp", "model-whisper-base", "ffmpeg"],
+      "optional_components": ["model-whisper-turbo", "ffmpeg-full"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichiers .srt/.vtt/.ass (silver/)"],
+      "confidence": "mesuré : modèle base 15,8× temps réel ; début des répliques recalé sur le son : médiane 7,5 ms, 18/66 répliques en avance de plus de 100 ms (parole synthétique)",
+      "steps": ["video-kit sous-titres <média> --projet <dossier> [--preset shorts] [--marque <nom>] [--karaoke]", "ou, après un montage : video-kit sous-titres --timeline <timeline.json> --projet <dossier>"],
+      "verification": ["contrôle intégré (longueur, 2 lignes, vitesse, chevauchements)", "video-kit qc <export> --srt <fichier.srt>"],
+      "notes": "Incruster l'ASS dans l'image demande ffmpeg-full (filtre subtitles/libass) : non testé sur la machine de développement."
+    },
+    "montage-texte": {
+      "title": "Monter par le texte : supprimer des phrases ou les hésitations dans la transcription",
+      "keywords": ["euh", "hesitation", "tics de langage", "par le texte", "dans la transcription", "supprime les phrases", "retire les mots", "bafouill"],
+      "skills": [], "tools": ["video-kit montage texte"], "components": ["whisper-cpp", "model-whisper-base", "ffmpeg"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["mots horodatés, texte modifiable, timeline (silver/)", "rendu (gold/)"],
+      "confidence": "mesuré (parole synthétique, 20 hésitations) : Whisper en transcrit 14, le kit en retire 7 ; 456/456 vrais mots intacts",
+      "steps": ["video-kit montage texte <média> --projet <dossier> (écrit <nom>.texte.txt)", "supprimer des mots dans le .texte.txt, puis : video-kit montage texte <média> --projet <dossier> --texte <fichier>", "ou : video-kit montage texte <média> --projet <dossier> --hesitations", "video-kit montage rendre <timeline.json> --projet <dossier>"],
+      "verification": ["relire la liste des coupes et regarder le rendu (watch-video)"],
+      "warnings": ["Un mot ajouté au texte n'existe pas dans l'enregistrement : il est signalé, jamais fabriqué.", "Whisper omet une partie des hésitations : elles restent dans le montage."]
     },
     "voix-off": {
       "title": "Voix off locale gratuite (Kokoro EN, Supertonic FR/EN)",
@@ -92,6 +106,15 @@
       "confidence": "installé et importé en P0 ; qualité non évaluée",
       "paid_options": ["ElevenLabs (clé API, payant)", "HeyGen TTS (crédits)"],
       "warnings": ["Supertonic : dépôt archivé, modèle sous OpenRAIL-M. Voix d'une personne réelle : consentement obligatoire."]
+    },
+    "timeline-logiciels": {
+      "title": "Exporter le montage vers un logiciel de montage (OTIO, EDL, FCPXML)",
+      "keywords": ["otio", "opentimelineio", "edl", "fcpxml", "davinci", "resolve", "premiere", "final cut", "kdenlive", "timeline"],
+      "skills": [], "tools": ["video-kit montage exporter"], "components": [],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichiers .otio/.edl/.fcpxml"],
+      "confidence": "relu sans perte par OpenTimelineIO 0.18.1 et ses adaptateurs CMX 3600 / FCP X ; import dans Resolve, Premiere, Final Cut ou Kdenlive non testé",
+      "steps": ["video-kit montage exporter <timeline.json>"],
+      "warnings": ["Compatibilité avec chaque logiciel non vérifiée par un import réel : tester l'import avant de s'y fier."]
     },
     "montage-ffmpeg": {
       "title": "Montage et export avec ffmpeg (couper, assembler, recadrer, incruster)",
@@ -188,5 +211,5 @@
       "warnings": ["Aucun volume de recherche ni statistique sans donnée réelle fournie (connecteur ou export de YouTube Studio).", "Profil de chaîne codé en dur upstream (WordPress/POSIMYTH) : l'ignorer.", "Commandes qui écrivent sur YouTube (/youtube-batch-seo, /youtube-pin-comment) : accord explicite obligatoire."]
     }
   },
-  "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison"]
+  "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison"]
 }

@@ -1,0 +1,1163 @@
+{
+ "date": "2026-12-08",
+ "corpus": {
+  "fr-thomas/propre": {
+   "mots": 44,
+   "silences": {
+    "seuil_db": -60.0,
+    "plages": 6,
+    "plages_attendues": 6,
+    "ecart_bords": {
+     "n": 12,
+     "mediane_ms": 0,
+     "p90_ms": 0,
+     "max_ms": 0,
+     "part_100ms": 1.0
+    }
+   },
+   "modeles": {
+    "ggml-base": {
+     "secondes": 1.41,
+     "mots_transcrits": 45,
+     "mots_apparies": 43,
+     "texte": "Bonjour, tout le monde et bienvenue sur la chaîne ! Aujourd'hui, nous allons parler du montage vidéo. Heu, alors, voici le premier conseil, coupez les silences et gardez le rythme. Ensuite, ajoutez des sous-titres lisibles sur mobile. Hum, vérifiez toujours le son avant de publier.",
+     "debut_brut": {
+      "n": 43,
+      "mediane_ms": 220,
+      "p90_ms": 650,
+      "max_ms": 1230,
+      "part_100ms": 0.279
+     },
+     "fin_brut": {
+      "n": 43,
+      "mediane_ms": 150,
+      "p90_ms": 490,
+      "max_ms": 980,
+      "part_100ms": 0.372
+     },
+     "debut_recale": {
+      "n": 43,
+      "mediane_ms": 0,
+      "p90_ms": 450,
+      "max_ms": 1200,
+      "part_100ms": 0.581
+     },
+     "fin_recale": {
+      "n": 43,
+      "mediane_ms": 0,
+      "p90_ms": 380,
+      "max_ms": 980,
+      "part_100ms": 0.628
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 42,
+      "mots_intacts": 42,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 3
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 42,
+      "mots_intacts": 42,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 1,
+      "plans": 5
+     },
+     "sous_titres_brut": {
+      "repliques": 6,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 860,
+       "p90_ms": 870,
+       "max_ms": 1230,
+       "part_100ms": 0.4
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 30,
+       "p90_ms": 340,
+       "max_ms": 450,
+       "part_100ms": 0.6
+      },
+      "en_avance_plus_100ms": 3,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 7,
+      "debut": {
+       "n": 6,
+       "mediane_ms": 225,
+       "p90_ms": 860,
+       "max_ms": 1200,
+       "part_100ms": 0.5
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 0,
+       "p90_ms": 0,
+       "max_ms": 770,
+       "part_100ms": 0.833
+      },
+      "en_avance_plus_100ms": 3,
+      "en_retard_plus_100ms": 0
+     }
+    },
+    "ggml-large-v3-turbo-q5_0": {
+     "secondes": 3.59,
+     "mots_transcrits": 44,
+     "mots_apparies": 43,
+     "texte": "Bonjour tout le monde et bienvenue sur la chaîne. Aujourd'hui nous allons parler du montage vidéo. Euh alors voici le premier conseil. Coupez les silences et gardez le rythme. Ensuite ajoutez des sous-titres lisibles sur mobile. Euh vérifiez toujours le son avant de publier.",
+     "debut_brut": {
+      "n": 43,
+      "mediane_ms": 460,
+      "p90_ms": 800,
+      "max_ms": 1190,
+      "part_100ms": 0.14
+     },
+     "fin_brut": {
+      "n": 43,
+      "mediane_ms": 380,
+      "p90_ms": 720,
+      "max_ms": 1110,
+      "part_100ms": 0.163
+     },
+     "debut_recale": {
+      "n": 43,
+      "mediane_ms": 380,
+      "p90_ms": 700,
+      "max_ms": 1040,
+      "part_100ms": 0.326
+     },
+     "fin_recale": {
+      "n": 43,
+      "mediane_ms": 340,
+      "p90_ms": 680,
+      "max_ms": 1030,
+      "part_100ms": 0.326
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 42,
+      "mots_intacts": 41,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 6
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 42,
+      "mots_intacts": 42,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 1,
+      "plans": 6
+     },
+     "sous_titres_brut": {
+      "repliques": 6,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 10,
+       "p90_ms": 10,
+       "max_ms": 20,
+       "part_100ms": 1.0
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 55,
+       "p90_ms": 70,
+       "max_ms": 70,
+       "part_100ms": 1.0
+      },
+      "en_avance_plus_100ms": 0,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 6,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 10,
+       "p90_ms": 10,
+       "max_ms": 20,
+       "part_100ms": 1.0
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 0,
+       "p90_ms": 0,
+       "max_ms": 0,
+       "part_100ms": 1.0
+      },
+      "en_avance_plus_100ms": 0,
+      "en_retard_plus_100ms": 0
+     }
+    }
+   }
+  },
+  "fr-thomas/bruit": {
+   "mots": 44,
+   "silences": {
+    "seuil_db": -36.7,
+    "plages": 6,
+    "plages_attendues": 6,
+    "ecart_bords": {
+     "n": 12,
+     "mediane_ms": 5,
+     "p90_ms": 6,
+     "max_ms": 8,
+     "part_100ms": 1.0
+    }
+   },
+   "modeles": {
+    "ggml-base": {
+     "secondes": 1.27,
+     "mots_transcrits": 44,
+     "mots_apparies": 42,
+     "texte": "Bonjour, tout le monde est bienvenue sur la chaîne. Aujourd'hui nous allons parler du montage vidéo. Euh alors, voici le premier conseil, coupez les silence et gardez le rythme. Ensuite ajoutez des sous-titres lisibles sur mobile. HUM vérifiez toujours le son avant de publier.",
+     "debut_brut": {
+      "n": 42,
+      "mediane_ms": 230,
+      "p90_ms": 580,
+      "max_ms": 950,
+      "part_100ms": 0.214
+     },
+     "fin_brut": {
+      "n": 42,
+      "mediane_ms": 230,
+      "p90_ms": 580,
+      "max_ms": 1000,
+      "part_100ms": 0.167
+     },
+     "debut_recale": {
+      "n": 42,
+      "mediane_ms": 35,
+      "p90_ms": 600,
+      "max_ms": 660,
+      "part_100ms": 0.548
+     },
+     "fin_recale": {
+      "n": 42,
+      "mediane_ms": 55,
+      "p90_ms": 540,
+      "max_ms": 700,
+      "part_100ms": 0.548
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 42,
+      "mots_intacts": 42,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 3
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 42,
+      "mots_intacts": 42,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 2,
+      "plans": 6
+     },
+     "sous_titres_brut": {
+      "repliques": 6,
+      "debut": {
+       "n": 6,
+       "mediane_ms": 565,
+       "p90_ms": 790,
+       "max_ms": 950,
+       "part_100ms": 0.333
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 515,
+       "p90_ms": 650,
+       "max_ms": 800,
+       "part_100ms": 0.0
+      },
+      "en_avance_plus_100ms": 4,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 6,
+      "debut": {
+       "n": 6,
+       "mediane_ms": 0,
+       "p90_ms": 0,
+       "max_ms": 10,
+       "part_100ms": 1.0
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 10,
+       "p90_ms": 10,
+       "max_ms": 10,
+       "part_100ms": 1.0
+      },
+      "en_avance_plus_100ms": 0,
+      "en_retard_plus_100ms": 0
+     }
+    },
+    "ggml-large-v3-turbo-q5_0": {
+     "secondes": 3.49,
+     "mots_transcrits": 42,
+     "mots_apparies": 42,
+     "texte": "Bonjour tout le monde, et bienvenue sur la chaîne. Aujourd'hui nous allons parler du montage vidéo. Alors, voici le premier conseil. Coupez les silences, et gardez le rythme. Ensuite, ajoutez des sous-titres lisibles sur mobile. Vérifiez toujours le son avant de publier.",
+     "debut_brut": {
+      "n": 42,
+      "mediane_ms": 325,
+      "p90_ms": 600,
+      "max_ms": 920,
+      "part_100ms": 0.238
+     },
+     "fin_brut": {
+      "n": 42,
+      "mediane_ms": 285,
+      "p90_ms": 680,
+      "max_ms": 810,
+      "part_100ms": 0.143
+     },
+     "debut_recale": {
+      "n": 42,
+      "mediane_ms": 230,
+      "p90_ms": 600,
+      "max_ms": 790,
+      "part_100ms": 0.381
+     },
+     "fin_recale": {
+      "n": 42,
+      "mediane_ms": 270,
+      "p90_ms": 710,
+      "max_ms": 810,
+      "part_100ms": 0.357
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 42,
+      "mots_intacts": 42,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 1
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 42,
+      "mots_intacts": 42,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 5
+     },
+     "sous_titres_brut": {
+      "repliques": 6,
+      "debut": {
+       "n": 6,
+       "mediane_ms": 595,
+       "p90_ms": 880,
+       "max_ms": 920,
+       "part_100ms": 0.167
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 685,
+       "p90_ms": 800,
+       "max_ms": 810,
+       "part_100ms": 0.0
+      },
+      "en_avance_plus_100ms": 5,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 6,
+      "debut": {
+       "n": 6,
+       "mediane_ms": 5,
+       "p90_ms": 310,
+       "max_ms": 450,
+       "part_100ms": 0.667
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 320,
+       "p90_ms": 730,
+       "max_ms": 810,
+       "part_100ms": 0.5
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 0
+     }
+    }
+   }
+  },
+  "fr-amelie/propre": {
+   "mots": 40,
+   "silences": {
+    "seuil_db": -60.0,
+    "plages": 5,
+    "plages_attendues": 5,
+    "ecart_bords": {
+     "n": 10,
+     "mediane_ms": 0,
+     "p90_ms": 0,
+     "max_ms": 1,
+     "part_100ms": 1.0
+    }
+   },
+   "modeles": {
+    "ggml-base": {
+     "secondes": 1.02,
+     "mots_transcrits": 41,
+     "mots_apparies": 38,
+     "texte": "La lumière naturelle change tout dans une vidéo. Placez la caméra face à accent grave, la fenêtre. Evitez le contrejour quand vous filmez. Un bon micro compte plus que la caméra. Enregistrez 30 secondes de silence pour le bruit de fond.",
+     "debut_brut": {
+      "n": 38,
+      "mediane_ms": 330,
+      "p90_ms": 920,
+      "max_ms": 1170,
+      "part_100ms": 0.158
+     },
+     "fin_brut": {
+      "n": 38,
+      "mediane_ms": 265,
+      "p90_ms": 820,
+      "max_ms": 1300,
+      "part_100ms": 0.158
+     },
+     "debut_recale": {
+      "n": 38,
+      "mediane_ms": 310,
+      "p90_ms": 870,
+      "max_ms": 1170,
+      "part_100ms": 0.368
+     },
+     "fin_recale": {
+      "n": 38,
+      "mediane_ms": 310,
+      "p90_ms": 820,
+      "max_ms": 1010,
+      "part_100ms": 0.368
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 39,
+      "mots_intacts": 39,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 1
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 39,
+      "mots_intacts": 39,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 3
+     },
+     "sous_titres_brut": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 630,
+       "p90_ms": 1150,
+       "max_ms": 1170,
+       "part_100ms": 0.0
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 300,
+       "p90_ms": 570,
+       "max_ms": 630,
+       "part_100ms": 0.2
+      },
+      "en_avance_plus_100ms": 5,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 0,
+       "p90_ms": 1150,
+       "max_ms": 1170,
+       "part_100ms": 0.6
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 0,
+       "p90_ms": 250,
+       "max_ms": 570,
+       "part_100ms": 0.6
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 0
+     }
+    },
+    "ggml-large-v3-turbo-q5_0": {
+     "secondes": 3.3,
+     "mots_transcrits": 41,
+     "mots_apparies": 38,
+     "texte": "La lumière naturelle change tout dans une vidéo. Placez la caméra face à accent grave la fenêtre. Évitez le contre-jour quand vous filmez. Un bon micro compte plus que la caméra. Enregistrez 30 secondes de silence pour le bruit de fond.",
+     "debut_brut": {
+      "n": 38,
+      "mediane_ms": 610,
+      "p90_ms": 910,
+      "max_ms": 1180,
+      "part_100ms": 0.079
+     },
+     "fin_brut": {
+      "n": 38,
+      "mediane_ms": 525,
+      "p90_ms": 910,
+      "max_ms": 1940,
+      "part_100ms": 0.184
+     },
+     "debut_recale": {
+      "n": 38,
+      "mediane_ms": 480,
+      "p90_ms": 750,
+      "max_ms": 1130,
+      "part_100ms": 0.263
+     },
+     "fin_recale": {
+      "n": 38,
+      "mediane_ms": 385,
+      "p90_ms": 820,
+      "max_ms": 1940,
+      "part_100ms": 0.316
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 39,
+      "mots_intacts": 37,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 5
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 39,
+      "mots_intacts": 39,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 5
+     },
+     "sous_titres_brut": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 30,
+       "p90_ms": 230,
+       "max_ms": 500,
+       "part_100ms": 0.6
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 70,
+       "p90_ms": 70,
+       "max_ms": 90,
+       "part_100ms": 1.0
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 0,
+       "p90_ms": 10,
+       "max_ms": 270,
+       "part_100ms": 0.8
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 0,
+       "p90_ms": 0,
+       "max_ms": 0,
+       "part_100ms": 1.0
+      },
+      "en_avance_plus_100ms": 1,
+      "en_retard_plus_100ms": 0
+     }
+    }
+   }
+  },
+  "fr-amelie/bruit": {
+   "mots": 40,
+   "silences": {
+    "seuil_db": -36.4,
+    "plages": 5,
+    "plages_attendues": 5,
+    "ecart_bords": {
+     "n": 10,
+     "mediane_ms": 6,
+     "p90_ms": 10,
+     "max_ms": 15,
+     "part_100ms": 1.0
+    }
+   },
+   "modeles": {
+    "ggml-base": {
+     "secondes": 1.02,
+     "mots_transcrits": 41,
+     "mots_apparies": 38,
+     "texte": "La lumière naturelle change tout dans une vidéo. Placez la caméra face à accent grave la fenêtre. Évitez le contrejour quand vous filmez. Un bon micro compte plus que la caméra. Enregistrez 30 secondes de silence pour le bruit de fond.",
+     "debut_brut": {
+      "n": 38,
+      "mediane_ms": 310,
+      "p90_ms": 920,
+      "max_ms": 1170,
+      "part_100ms": 0.211
+     },
+     "fin_brut": {
+      "n": 38,
+      "mediane_ms": 255,
+      "p90_ms": 820,
+      "max_ms": 1260,
+      "part_100ms": 0.184
+     },
+     "debut_recale": {
+      "n": 38,
+      "mediane_ms": 260,
+      "p90_ms": 870,
+      "max_ms": 1170,
+      "part_100ms": 0.447
+     },
+     "fin_recale": {
+      "n": 38,
+      "mediane_ms": 235,
+      "p90_ms": 820,
+      "max_ms": 1010,
+      "part_100ms": 0.447
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 39,
+      "mots_intacts": 39,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 1
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 39,
+      "mots_intacts": 39,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 3
+     },
+     "sous_titres_brut": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 630,
+       "p90_ms": 1150,
+       "max_ms": 1170,
+       "part_100ms": 0.0
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 300,
+       "p90_ms": 570,
+       "max_ms": 630,
+       "part_100ms": 0.2
+      },
+      "en_avance_plus_100ms": 5,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 500,
+       "p90_ms": 1150,
+       "max_ms": 1170,
+       "part_100ms": 0.4
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 30,
+       "p90_ms": 250,
+       "max_ms": 570,
+       "part_100ms": 0.6
+      },
+      "en_avance_plus_100ms": 3,
+      "en_retard_plus_100ms": 0
+     }
+    },
+    "ggml-large-v3-turbo-q5_0": {
+     "secondes": 3.75,
+     "mots_transcrits": 42,
+     "mots_apparies": 38,
+     "texte": "La lumière, naturelle, change, tout, dans, une, vidéo. Placez, la, caméra, face, à accent grave, la, fenêtre. E, évitez, le, contre-jour, quand, vous, filmez. Un, bon, micro, compte, plus, que, la, caméra. Enregistrez, 30, secondes, de, silence, pour, le, bruit, de, fond.",
+     "debut_brut": {
+      "n": 38,
+      "mediane_ms": 545,
+      "p90_ms": 870,
+      "max_ms": 910,
+      "part_100ms": 0.079
+     },
+     "fin_brut": {
+      "n": 38,
+      "mediane_ms": 465,
+      "p90_ms": 800,
+      "max_ms": 1750,
+      "part_100ms": 0.158
+     },
+     "debut_recale": {
+      "n": 38,
+      "mediane_ms": 430,
+      "p90_ms": 670,
+      "max_ms": 890,
+      "part_100ms": 0.184
+     },
+     "fin_recale": {
+      "n": 38,
+      "mediane_ms": 385,
+      "p90_ms": 720,
+      "max_ms": 1630,
+      "part_100ms": 0.211
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 39,
+      "mots_intacts": 35,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 5
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 39,
+      "mots_intacts": 39,
+      "hesitations_vraies": 1,
+      "hesitations_transcrites": 0,
+      "hesitations_retirees": 0,
+      "plans": 5
+     },
+     "sous_titres_brut": {
+      "repliques": 6,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 130,
+       "p90_ms": 500,
+       "max_ms": 520,
+       "part_100ms": 0.4
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 90,
+       "p90_ms": 110,
+       "max_ms": 440,
+       "part_100ms": 0.667
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 1
+     },
+     "sous_titres_recale": {
+      "repliques": 6,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 10,
+       "p90_ms": 350,
+       "max_ms": 500,
+       "part_100ms": 0.6
+      },
+      "fin": {
+       "n": 6,
+       "mediane_ms": 35,
+       "p90_ms": 130,
+       "max_ms": 360,
+       "part_100ms": 0.667
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 0
+     }
+    }
+   }
+  },
+  "en-samantha/propre": {
+   "mots": 35,
+   "silences": {
+    "seuil_db": -60.0,
+    "plages": 5,
+    "plages_attendues": 5,
+    "ecart_bords": {
+     "n": 10,
+     "mediane_ms": 0,
+     "p90_ms": 0,
+     "max_ms": 0,
+     "part_100ms": 1.0
+    }
+   },
+   "modeles": {
+    "ggml-base": {
+     "secondes": 1.12,
+     "mots_transcrits": 35,
+     "mots_apparies": 33,
+     "texte": "Welcome back to \"the\" channel, everyone. Today, we are \"going to\" talk about \"editing\". Um \"the\" first \"tip\" is \"simple\". Cut \"the\" silences \"and\" key \"the\" pace. Ah, always \"check\" the \"audio\" before \"you\" publish.",
+     "debut_brut": {
+      "n": 33,
+      "mediane_ms": 290,
+      "p90_ms": 640,
+      "max_ms": 790,
+      "part_100ms": 0.182
+     },
+     "fin_brut": {
+      "n": 33,
+      "mediane_ms": 220,
+      "p90_ms": 570,
+      "max_ms": 1150,
+      "part_100ms": 0.273
+     },
+     "debut_recale": {
+      "n": 33,
+      "mediane_ms": 0,
+      "p90_ms": 530,
+      "max_ms": 790,
+      "part_100ms": 0.636
+     },
+     "fin_recale": {
+      "n": 33,
+      "mediane_ms": 0,
+      "p90_ms": 530,
+      "max_ms": 1150,
+      "part_100ms": 0.667
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 33,
+      "mots_intacts": 33,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 2
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 33,
+      "mots_intacts": 33,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 4
+     },
+     "sous_titres_brut": {
+      "repliques": 5,
+      "debut": {
+       "n": 4,
+       "mediane_ms": 175,
+       "p90_ms": 300,
+       "max_ms": 790,
+       "part_100ms": 0.5
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 470,
+       "p90_ms": 900,
+       "max_ms": 1150,
+       "part_100ms": 0.2
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 5,
+      "debut": {
+       "n": 4,
+       "mediane_ms": 0,
+       "p90_ms": 0,
+       "max_ms": 790,
+       "part_100ms": 0.75
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 0,
+       "p90_ms": 0,
+       "max_ms": 1150,
+       "part_100ms": 0.8
+      },
+      "en_avance_plus_100ms": 1,
+      "en_retard_plus_100ms": 0
+     }
+    },
+    "ggml-large-v3-turbo-q5_0": {
+     "secondes": 3.15,
+     "mots_transcrits": 35,
+     "mots_apparies": 35,
+     "texte": "Welcome back to the channel everyone. Today we are going to talk about editing. Um, the first tip is simple. Cut the silences and keep the pace. Uh, always check the audio before you publish.",
+     "debut_brut": {
+      "n": 35,
+      "mediane_ms": 740,
+      "p90_ms": 1040,
+      "max_ms": 1310,
+      "part_100ms": 0.114
+     },
+     "fin_brut": {
+      "n": 35,
+      "mediane_ms": 580,
+      "p90_ms": 890,
+      "max_ms": 1150,
+      "part_100ms": 0.143
+     },
+     "debut_recale": {
+      "n": 35,
+      "mediane_ms": 490,
+      "p90_ms": 960,
+      "max_ms": 1230,
+      "part_100ms": 0.257
+     },
+     "fin_recale": {
+      "n": 35,
+      "mediane_ms": 430,
+      "p90_ms": 830,
+      "max_ms": 1150,
+      "part_100ms": 0.314
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 33,
+      "mots_intacts": 32,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 3
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 33,
+      "mots_intacts": 33,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 1,
+      "plans": 3
+     },
+     "sous_titres_brut": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 30,
+       "p90_ms": 1260,
+       "max_ms": 1310,
+       "part_100ms": 0.6
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 70,
+       "p90_ms": 90,
+       "max_ms": 110,
+       "part_100ms": 0.8
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 0,
+       "p90_ms": 1200,
+       "max_ms": 1200,
+       "part_100ms": 0.6
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 0,
+       "p90_ms": 0,
+       "max_ms": 0,
+       "part_100ms": 1.0
+      },
+      "en_avance_plus_100ms": 2,
+      "en_retard_plus_100ms": 0
+     }
+    }
+   }
+  },
+  "en-samantha/bruit": {
+   "mots": 35,
+   "silences": {
+    "seuil_db": -37.3,
+    "plages": 5,
+    "plages_attendues": 5,
+    "ecart_bords": {
+     "n": 10,
+     "mediane_ms": 5,
+     "p90_ms": 7,
+     "max_ms": 8,
+     "part_100ms": 1.0
+    }
+   },
+   "modeles": {
+    "ggml-base": {
+     "secondes": 0.67,
+     "mots_transcrits": 35,
+     "mots_apparies": 34,
+     "texte": "welcome back to the channel everyone today we are going to talk about editing um the first tip is simple cut the silences and key the pace uh always check the audio before you publish",
+     "debut_brut": {
+      "n": 34,
+      "mediane_ms": 175,
+      "p90_ms": 480,
+      "max_ms": 850,
+      "part_100ms": 0.412
+     },
+     "fin_brut": {
+      "n": 34,
+      "mediane_ms": 195,
+      "p90_ms": 650,
+      "max_ms": 1200,
+      "part_100ms": 0.294
+     },
+     "debut_recale": {
+      "n": 34,
+      "mediane_ms": 10,
+      "p90_ms": 410,
+      "max_ms": 850,
+      "part_100ms": 0.676
+     },
+     "fin_recale": {
+      "n": 34,
+      "mediane_ms": 10,
+      "p90_ms": 400,
+      "max_ms": 800,
+      "part_100ms": 0.676
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 33,
+      "mots_intacts": 33,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 3
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 33,
+      "mots_intacts": 33,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 1,
+      "plans": 5
+     },
+     "sous_titres_brut": {
+      "repliques": 4,
+      "debut": {
+       "n": 4,
+       "mediane_ms": 35,
+       "p90_ms": 60,
+       "max_ms": 490,
+       "part_100ms": 0.75
+      },
+      "fin": {
+       "n": 4,
+       "mediane_ms": 425,
+       "p90_ms": 710,
+       "max_ms": 800,
+       "part_100ms": 0.25
+      },
+      "en_avance_plus_100ms": 1,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 10,
+       "p90_ms": 10,
+       "max_ms": 550,
+       "part_100ms": 0.8
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 10,
+       "p90_ms": 30,
+       "max_ms": 800,
+       "part_100ms": 0.8
+      },
+      "en_avance_plus_100ms": 1,
+      "en_retard_plus_100ms": 0
+     }
+    },
+    "ggml-large-v3-turbo-q5_0": {
+     "secondes": 3.09,
+     "mots_transcrits": 35,
+     "mots_apparies": 35,
+     "texte": "Welcome back to the channel everyone. Today we are going to talk about editing. Um, the first tip is simple. Cut the silences and keep the pace. Uh, always check the audio before you publish.",
+     "debut_brut": {
+      "n": 35,
+      "mediane_ms": 190,
+      "p90_ms": 510,
+      "max_ms": 830,
+      "part_100ms": 0.2
+     },
+     "fin_brut": {
+      "n": 35,
+      "mediane_ms": 210,
+      "p90_ms": 570,
+      "max_ms": 1200,
+      "part_100ms": 0.257
+     },
+     "debut_recale": {
+      "n": 35,
+      "mediane_ms": 10,
+      "p90_ms": 430,
+      "max_ms": 830,
+      "part_100ms": 0.714
+     },
+     "fin_recale": {
+      "n": 35,
+      "mediane_ms": 10,
+      "p90_ms": 470,
+      "max_ms": 800,
+      "part_100ms": 0.714
+     },
+     "coupe_texte_brut": {
+      "mots_vrais": 33,
+      "mots_intacts": 33,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 0,
+      "plans": 3
+     },
+     "coupe_texte_recale": {
+      "mots_vrais": 33,
+      "mots_intacts": 33,
+      "hesitations_vraies": 2,
+      "hesitations_transcrites": 2,
+      "hesitations_retirees": 1,
+      "plans": 5
+     },
+     "sous_titres_brut": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 510,
+       "p90_ms": 630,
+       "max_ms": 750,
+       "part_100ms": 0.4
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 690,
+       "p90_ms": 800,
+       "max_ms": 1200,
+       "part_100ms": 0.0
+      },
+      "en_avance_plus_100ms": 3,
+      "en_retard_plus_100ms": 0
+     },
+     "sous_titres_recale": {
+      "repliques": 5,
+      "debut": {
+       "n": 5,
+       "mediane_ms": 10,
+       "p90_ms": 10,
+       "max_ms": 750,
+       "part_100ms": 0.8
+      },
+      "fin": {
+       "n": 5,
+       "mediane_ms": 10,
+       "p90_ms": 690,
+       "max_ms": 800,
+       "part_100ms": 0.6
+      },
+      "en_avance_plus_100ms": 1,
+      "en_retard_plus_100ms": 0
+     }
+    }
+   }
+  }
+ }
+}

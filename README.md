@@ -75,6 +75,10 @@ bin/video-kit projet creer ~/Videos/mon-projet             # projet raw/bronze/s
 bin/video-kit marque creer "Ma marque"                     # identité de marque → design.md lu par HyperFrames
 bin/video-kit memoire liste                                # mémoire locale (préférences, recettes, erreurs)
 bin/video-kit budget --definir 10                          # budget mensuel des services payants (0 par défaut)
+bin/video-kit montage silences m001 --projet ~/Videos/mon-projet   # coupe des silences → timeline + OTIO/EDL/FCPXML
+bin/video-kit montage texte m001 --projet ~/Videos/mon-projet --hesitations   # montage par le texte, « euh » retirés
+bin/video-kit sous-titres m001 --projet ~/Videos/mon-projet --preset shorts   # SRT, VTT, ASS (style de marque)
+bin/video-kit audio normaliser voix.wav voix-14.wav        # −14 LUFS en 2 passes (aussi : mesurer, debruiter, ducking)
 ```
 
 Guide pour monteurs non développeurs : [docs/USER_GUIDE.md](docs/USER_GUIDE.md).

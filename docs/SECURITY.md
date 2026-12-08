@@ -25,6 +25,8 @@
 | Télémétrie | HyperFrames/media-use envoient des évènements à PostHog par défaut (rattachés à l'e-mail HeyGen si connecté) : le kit la coupe (`HYPERFRAMES_NO_TELEMETRY=1`) sauf `--telemetrie` ; Remotion : `REMOTION_DISABLE_TELEMETRY` à documenter | en place |
 | Fuites de clés API | aucune clé lue ni écrite par le kit ; `.env` ignoré par git | revue |
 | Serveurs MCP trop privilégiés | voir `docs/MCP_REGISTRY.md` : le kit n'installe qu'un MCP de documentation, sans accès aux fichiers | revue |
+| Écrasement d'un original ou d'un rendu par les commandes de montage | `montage`, `sous-titres`, `audio` : décisions dans `silver/`, rendus dans `gold/` ; refus si la destination est un original du projet ou la source, refus d'écraser sans `--ecraser` ; `projet verifier` recalcule les empreintes | testé (mutation détectée) |
+| Désynchronisation son/image introduite par un filtre | le retard de afftdn (25 ms) est mesuré à chaque exécution sur une impulsion et compensé | testé (mutation détectée) |
 | Publication non voulue | règle du kit : l'utilisateur publie lui-même. **Écart connu** : `youtube-marketing` contient `/youtube-batch-seo` et `/youtube-pin-comment` qui écrivent sur YouTube si un MCP YouTube est connecté | à corriger (P3) |
 
 ## Instructions des skills et plugins tiers
