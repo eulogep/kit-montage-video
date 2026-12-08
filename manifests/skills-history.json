@@ -36,6 +36,10 @@
    {
     "hash": "9231ef4c9ef0d09c355cec558bd2db9d774090e891068430b9db3c6ae8d45d7f",
     "commit": "82d6083"
+   },
+   {
+    "hash": "6746aaabdd6c7e3bd607f7b5e9a44cc2edefe3f07b08aa5f22fa0ec3422934f8",
+    "commit": "1ed0fa7"
    }
   ],
   "hyperframes-animation": [
@@ -54,6 +58,10 @@
    {
     "hash": "1eb5d4e326d92eacf7b5ce9478290ccd7e279b23ff9e0d16c886160e8bd36f6e",
     "commit": "82d6083"
+   },
+   {
+    "hash": "6985216796a8634f7c3cd2d5518309960d1c54c195f6a952ea0ed089ee1611bc",
+    "commit": "1ed0fa7"
    }
   ],
   "hyperframes-core": [
@@ -78,6 +86,10 @@
    {
     "hash": "abc28b6cb44f06f35765bcddbd5000fbdcc80b3e51c5e495201ab5280e1338e5",
     "commit": "82d6083"
+   },
+   {
+    "hash": "708439266ad5113c9ce630385af25a2b25c91a5b38fa668dbcd8f05b004e3234",
+    "commit": "1ed0fa7"
    }
   ],
   "hyperframes-studio": [
@@ -90,6 +102,10 @@
    {
     "hash": "c29e082cbc5bda2c937dc09364c1b561428857f74199517ee7af606461fa18df",
     "commit": "82d6083"
+   },
+   {
+    "hash": "f8e70c16fb2b1a8efdddc4cfc051c1669890eb7b65df4bb4d0a5f025816f3984",
+    "commit": "1ed0fa7"
    }
   ],
   "remotion-best-practices": [
@@ -110,6 +126,10 @@
    {
     "hash": "fff39fc656f66fc9202fe8fb85e7375b64a01ac0dccbd05bf0a2ebcc25d9450c",
     "commit": "7d07bb0"
+   },
+   {
+    "hash": "88104d043a05220ca1f0741cd39170082799a53d310d2bc4f01723ecbca53955",
+    "commit": "1ed0fa7"
    }
   ],
   "youtube-marketing": [
@@ -134,6 +154,22 @@
    {
     "hash": "e76d4144fa04ab2f95dbc6328c58ffe8715acec6914c17976499d8b14a9d236d",
     "commit": "7d07bb0"
+   },
+   {
+    "hash": "59569a95d849b61fc32c8aec2454d94a619c45a8ed738d24127a13364b1707d1",
+    "commit": "1ed0fa7"
+   }
+  ],
+  "reverse-any-video": [
+   {
+    "hash": "8a544bd85277173ab561e9f9830977b9bdd768154c4f068138adc1f818464d85",
+    "commit": "1ed0fa7"
+   }
+  ],
+  "style-sampling": [
+   {
+    "hash": "28b30edc7a47581704b66879030c0b6b6fa716facb8a651ea67b1979f20863e1",
+    "commit": "1ed0fa7"
    }
   ]
  }
