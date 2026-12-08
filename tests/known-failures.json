@@ -1,0 +1,8 @@
+{
+  "notes": "Échecs connus des tests UPSTREAM embarqués (HyperFrames 0c2c424). Tolérés jusqu'à ce nombre ; tout échec supplémentaire est une régression. Les fichiers upstream ne sont pas modifiés (voir docs/TEST_REPORT.md).",
+  "skills/media-use/audio/scripts/gemini-pipeline.test.mjs": {"max_fail": 4, "cause": "Le test construit un chemin avec new URL(...).pathname : un espace dans le chemin du kit devient %20 (bogue du test upstream, encore présent sur main au 2026-12-08). Passe quand le chemin n'a pas d'espace."},
+  "skills/media-use/audio/scripts/wait-bgm.test.mjs": {"max_fail": 1, "cause": "Même cause (new URL(...).pathname)."},
+  "skills/hyperframes-animation/scripts/package-loader.test.mjs": {"max_fail": 1, "cause": "Le test suppose le monorepo HyperFrames (version du paquet résolue depuis le dépôt) ; hors monorepo le chargeur retombe volontairement sur @latest."},
+  "skills/hyperframes-creative/scripts/package-loader.test.mjs": {"max_fail": 1, "cause": "Idem."},
+  "skills/media-use/scripts/compatibility.test.mjs": {"max_fail": 3, "cause": "Vérifie des workflows (faceless-explainer, pr-to-video, product-launch-video) que HyperFrames installe à la demande ; ils ne sont pas embarqués dans le kit."}
+}

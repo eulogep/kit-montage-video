@@ -4,3 +4,5 @@
 moteur-remotion/
 __pycache__/
 *.pyc
+._*
+.video-kit-tmp*

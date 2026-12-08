@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Lanceur de video-kit (macOS / Linux). Python 3.9+ standard, aucune dépendance.
+set -euo pipefail
+KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PY="${VIDEO_KIT_PYTHON:-$(command -v python3 || true)}"
+if [[ -z "$PY" ]]; then
+  echo "python3 introuvable : installer les outils de ligne de commande Apple (xcode-select --install) ou Python 3." >&2
+  exit 2
+fi
+PYTHONPATH="$KIT_DIR/tools${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m video_kit "$@"

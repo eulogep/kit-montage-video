@@ -12,6 +12,7 @@ Python standard uniquement, fonctionne sur macOS, Windows et Linux.
 """
 import argparse
 import datetime
+import json
 import os
 import re
 import shutil
@@ -48,6 +49,11 @@ def lier(src, dst):
     if not src.is_file():
         sys.exit(f'Fichier introuvable : {src}')
     if dst.exists():
+        try:
+            if src.samefile(dst):
+                return dst         # déjà en place : surtout ne pas supprimer (ce serait supprimer la source)
+        except OSError:
+            pass
         dst.unlink()
     try:
         os.link(src, dst)          # lien physique : zéro espace disque en plus
@@ -73,6 +79,24 @@ def resolution(fichier):
              '-of', 'csv=s=x:p=0', str(fichier)], text=True).strip().replace('x', '×')
     except Exception:
         return '?'
+
+
+def controle_qualite(video, srt=None):
+    """Lance `video-kit qc` si le kit est installé (emplacement noté dans ~/.claude/video-kit/state.json).
+    Retourne (code, rapport) ; code None si le contrôle n'est pas disponible."""
+    etat = Path(os.environ.get('VIDEO_KIT_HOME', Path.home())) / '.claude' / 'video-kit' / 'state.json'
+    try:
+        kit = Path(json.loads(etat.read_text(encoding='utf-8'))['kit_root'])
+    except Exception:
+        return None, 'contrôle qualité indisponible (kit non installé avec video-kit)'
+    if not (kit / 'tools' / 'video_kit').is_dir():
+        return None, f'contrôle qualité indisponible ({kit} introuvable)'
+    cmd = [sys.executable, '-m', 'video_kit', 'qc', str(video), '--brief', 'youtube']
+    if srt:
+        cmd += ['--srt', str(srt)]
+    env = {**os.environ, 'PYTHONPATH': str(kit / 'tools')}
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    return r.returncode, (r.stdout + r.stderr).strip()
 
 
 # ---------------------------------------------------------------- chaîne
@@ -151,6 +175,12 @@ def cmd_video(a):
     if not (chaine / '00-CHAINE').exists():
         print(f'Chaîne inconnue, je la crée d’abord : {a.chaine}')
         cmd_chaine(argparse.Namespace(nom=a.chaine, langue=a.langue, force=False, ouvrir=False))
+    if a.video:
+        code, rapport = controle_qualite(Path(a.video).expanduser(), a.srt)
+        print(rapport)
+        if code == 2 and not a.ignorer_qc:
+            sys.exit('Vidéo NON CONFORME : rien n’a été rangé dans A-PUBLIER. Corriger le rendu, '
+                     'ou relancer avec --ignorer-qc pour passer outre en connaissance de cause.')
     n = a.numero or prochain_numero(chaine)
     d = chaine / f'{n:02d}-{slug(a.titre)}'
     d.mkdir(parents=True, exist_ok=True)
@@ -305,6 +335,8 @@ def main():
     v.add_argument('--langue', default='fr')
     v.add_argument('--numero', type=int)
     v.add_argument('--force', action='store_true', help='réécrire 0-TOUT-COPIER.md s’il existe')
+    v.add_argument('--ignorer-qc', action='store_true',
+                   help='ranger la vidéo même si le contrôle qualité la juge non conforme')
     v.add_argument('--ouvrir', action='store_true', help='ouvrir le dossier dans le Finder / l’Explorateur')
     sp.add_parser('index', help='mettre à jour LISEZ-MOI.md')
     o = sp.add_parser('ouvrir', help='ouvrir A-PUBLIER (ou une chaîne) dans le Finder / l’Explorateur')

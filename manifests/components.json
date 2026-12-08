@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "kit_version": "2.0.0-p0",
+  "verified_on": "2026-12-08",
+  "notes": "Source de vérité des dépendances. Homebrew/apt/winget ne permettent pas d'épingler une version exacte : 'tested' est la version vérifiée, 'min' la version minimale acceptée par `video-kit doctor`. Les téléchargements directs (modèles) sont vérifiés par taille et SHA-256. Les paquets npm et Python sont épinglés exactement.",
+  "profiles": {
+    "minimal": {
+      "description": "Montage ffmpeg, transcription Whisper (modèle base), dossier A-PUBLIER, analyse de vidéo.",
+      "components": ["ffmpeg", "yt-dlp", "whisper-cpp", "node", "claude-code", "model-whisper-base", "skills-core", "shell-profile"]
+    },
+    "standard": {
+      "description": "Équivalent de l'ancien `./install.sh --no-extras` : outils système, Whisper, skills, HyperFrames, MCP Remotion, sans Python lourd ni applications.",
+      "includes": ["minimal"],
+      "components": ["ffmpeg-full", "openai-whisper", "python", "uv", "espeak-ng", "tesseract", "rubberband", "git", "gh", "model-whisper-turbo", "skills-motion", "skills-marketing", "npm-hyperframes", "npm-remotion", "mcp-remotion-documentation"]
+    },
+    "montage": {
+      "description": "Montage : ffmpeg-full (sous-titres incrustés), suppression des silences (auto-editor), détection de scènes.",
+      "includes": ["minimal"],
+      "components": ["ffmpeg-full", "rubberband", "python", "uv", "python-venv", "skills-media"]
+    },
+    "motion": {
+      "description": "Motion design HTML (HyperFrames) et React (Remotion).",
+      "includes": ["minimal"],
+      "components": ["ffmpeg-full", "skills-motion", "skills-media", "npm-hyperframes", "npm-remotion", "mcp-remotion-documentation"]
+    },
+    "audio": {
+      "description": "Audio : voix locales gratuites (Kokoro, Supertonic), mixage, étirement temporel.",
+      "includes": ["minimal"],
+      "components": ["rubberband", "espeak-ng", "python", "uv", "python-venv", "model-kokoro", "model-kokoro-voices", "skills-media"]
+    },
+    "analyse": {
+      "description": "Analyse vidéo : Whisper précis, détection de scènes, OCR.",
+      "includes": ["minimal"],
+      "components": ["tesseract", "python", "uv", "python-venv", "model-whisper-turbo"]
+    },
+    "ia": {
+      "description": "SDK des fournisseurs distants (ElevenLabs, Gemini). Rien n'est appelé ni facturé sans clé API configurée par l'utilisateur.",
+      "includes": ["minimal"],
+      "components": ["python", "uv", "python-venv", "skills-media"]
+    },
+    "complet": {
+      "description": "Tout, comme l'ancien `./install.sh` sans option (Blender et OBS compris).",
+      "includes": ["standard", "montage", "motion", "audio", "analyse", "ia"],
+      "components": ["blender", "obs"]
+    }
+  },
+  "components": {
+    "ffmpeg": {
+      "kind": "package", "required": true,
+      "packages": {"brew": "ffmpeg", "apt": "ffmpeg", "dnf": "ffmpeg", "winget": "Gyan.FFmpeg"},
+      "check": {"cmd": ["ffmpeg", "-version"], "regex": "ffmpeg version n?(\\d+\\.\\d+)"},
+      "tested": "9.1", "min": "6.0",
+      "license": "LGPL-2.1+ / GPL selon la compilation (build Homebrew : GPL-3.0-or-later)",
+      "cost": "gratuit", "network": "aucun"
+    },
+    "ffmpeg-full": {
+      "kind": "package", "required": false, "platforms": ["darwin"],
+      "packages": {"brew": "ffmpeg-full"},
+      "check": {"path": "{brew_prefix}/opt/ffmpeg-full/bin/ffmpeg"},
+      "tested": "9.1",
+      "path_prepend": "{brew_prefix}/opt/ffmpeg-full/bin",
+      "license": "GPL-3.0-or-later (contient des composants GPL)",
+      "notes": "Apporte libass (filtre subtitles) et drawtext, absents du ffmpeg de base Homebrew.",
+      "cost": "gratuit", "network": "aucun"
+    },
+    "yt-dlp": {
+      "kind": "package", "required": true,
+      "packages": {"brew": "yt-dlp", "apt": "yt-dlp", "winget": "yt-dlp.yt-dlp"},
+      "check": {"cmd": ["yt-dlp", "--version"], "regex": "(\\d{4}\\.\\d+\\.\\d+)"},
+      "tested": "2026.12.6",
+      "license": "Unlicense", "cost": "gratuit", "network": "plateformes vidéo (à la demande)",
+      "notes": "Ne télécharger que des vidéos dont l'usage est autorisé."
+    },
+    "whisper-cpp": {
+      "kind": "package", "required": true,
+      "packages": {"brew": "whisper-cpp"},
+      "check": {"cmd": ["whisper-cli", "--help"]},
+      "tested": "1.9.6",
+      "license": "MIT", "cost": "gratuit", "network": "aucun",
+      "notes": "Linux/Windows : pas de paquet système standard ; utiliser Homebrew sur Linux ou les binaires officiels de ggml-org/whisper.cpp."
+    },
+    "openai-whisper": {
+      "kind": "package", "required": false,
+      "packages": {"brew": "openai-whisper"},
+      "check": {"cmd": ["whisper", "--help"]},
+      "tested": "20250625",
+      "license": "MIT", "cost": "gratuit", "network": "téléchargement des modèles au premier usage",
+      "notes": "Redondant avec whisper.cpp (aucune skill ne l'appelle) et lourd (PyTorch, ~2 Go). Conservé hors profil minimal pour compatibilité."
+    },
+    "node": {
+      "kind": "package", "required": true,
+      "packages": {"brew": "node", "apt": "nodejs", "winget": "OpenJS.NodeJS.LTS"},
+      "check": {"cmd": ["node", "--version"], "regex": "v(\\d+\\.\\d+)"},
+      "tested": "26.14.0", "min": "22.0",
+      "license": "MIT", "cost": "gratuit", "network": "registre npm"
+    },
+    "python": {
+      "kind": "package", "required": true,
+      "packages": {"brew": "python@3.13", "apt": "python3", "winget": "Python.Python.3.13"},
+      "check": {"cmd": ["python3", "--version"], "regex": "Python (\\d+\\.\\d+)"},
+      "tested": "3.13.18", "min": "3.10",
+      "license": "PSF-2.0", "cost": "gratuit", "network": "aucun"
+    },
+    "uv": {
+      "kind": "package", "required": true,
+      "packages": {"brew": "uv", "winget": "astral-sh.uv"},
+      "check": {"cmd": ["uv", "--version"], "regex": "uv (\\d+\\.\\d+)"},
+      "tested": "0.13.13",
+      "license": "Apache-2.0 OR MIT", "cost": "gratuit", "network": "PyPI"
+    },
+    "espeak-ng": {
+      "kind": "package", "required": false,
+      "packages": {"brew": "espeak-ng", "apt": "espeak-ng"},
+      "check": {"cmd": ["espeak-ng", "--version"]},
+      "tested": "1.52.0", "license": "GPL-3.0-or-later (appelé en ligne de commande, non lié)", "cost": "gratuit", "network": "aucun"
+    },
+    "tesseract": {
+      "kind": "package", "required": false,
+      "packages": {"brew": "tesseract", "apt": "tesseract-ocr", "winget": "UB-Mannheim.TesseractOCR"},
+      "check": {"cmd": ["tesseract", "--version"]},
+      "tested": "5.5.5", "license": "Apache-2.0", "cost": "gratuit", "network": "aucun"
+    },
+    "rubberband": {
+      "kind": "package", "required": false,
+      "packages": {"brew": "rubberband", "apt": "rubberband-cli"},
+      "check": {"cmd": ["rubberband", "--version"]},
+      "tested": "4.0.0", "license": "GPL-2.0-or-later (appelé en ligne de commande, non lié)", "cost": "gratuit", "network": "aucun"
+    },
+    "git": {
+      "kind": "package", "required": false,
+      "packages": {"brew": "git", "apt": "git", "winget": "Git.Git"},
+      "check": {"cmd": ["git", "--version"]},
+      "tested": "2.56.1", "license": "GPL-2.0", "cost": "gratuit", "network": "aucun"
+    },
+    "gh": {
+      "kind": "package", "required": false,
+      "packages": {"brew": "gh", "apt": "gh", "winget": "GitHub.cli"},
+      "check": {"cmd": ["gh", "--version"]},
+      "tested": "2.106.1", "license": "MIT", "cost": "gratuit", "network": "GitHub"
+    },
+    "blender": {
+      "kind": "cask", "required": false, "platforms": ["darwin", "win32"],
+      "packages": {"brew_cask": "blender", "winget": "BlenderFoundation.Blender"},
+      "check": {"app": "Blender.app", "cmd": ["blender", "--version"]},
+      "tested": "5.3.0", "license": "GPL-3.0-or-later", "cost": "gratuit", "network": "aucun",
+      "notes": "Blender 5.x : vérifier la compatibilité de votre Mac (macOS 13 minimum)."
+    },
+    "obs": {
+      "kind": "cask", "required": false, "platforms": ["darwin", "win32"],
+      "packages": {"brew_cask": "obs", "winget": "OBSProject.OBSStudio"},
+      "check": {"app": "OBS.app"},
+      "tested": "33.0.3", "license": "GPL-2.0-or-later", "cost": "gratuit", "network": "aucun"
+    },
+    "claude-code": {
+      "kind": "claude-cli", "required": false,
+      "check": {"cmd": ["claude", "--version"]},
+      "license": "Propriétaire (Anthropic)", "cost": "abonnement Claude ou clé API", "network": "API Anthropic",
+      "notes": "Le kit n'installe plus Claude Code automatiquement : il indique la méthode officielle si `claude` est absent."
+    },
+    "model-whisper-base": {
+      "kind": "download", "required": true,
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
+      "dest": "{models}/ggml-base.bin",
+      "size": 147951465,
+      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+      "license": "MIT (poids Whisper d'OpenAI, conversion ggml)", "cost": "gratuit", "network": "huggingface.co (une fois)"
+    },
+    "model-whisper-turbo": {
+      "kind": "download", "required": false,
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+      "dest": "{models}/ggml-large-v3-turbo-q5_0.bin",
+      "size": 574041195,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "license": "MIT", "cost": "gratuit", "network": "huggingface.co (une fois)"
+    },
+    "model-kokoro": {
+      "kind": "download", "required": false,
+      "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx",
+      "dest": "{models}/kokoro/kokoro-v1.0.onnx",
+      "size": 325532387,
+      "sha256": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+      "sha256_source": "calculé par le kit le 2026-12-08 (l'upstream ne publie pas d'empreinte)",
+      "license": "Apache-2.0 (modèle Kokoro-82M)", "cost": "gratuit", "network": "github.com (une fois)"
+    },
+    "model-kokoro-voices": {
+      "kind": "download", "required": false,
+      "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
+      "dest": "{models}/kokoro/voices-v1.0.bin",
+      "size": 28214398,
+      "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+      "sha256_source": "calculé par le kit le 2026-12-08 (l'upstream ne publie pas d'empreinte)",
+      "license": "Apache-2.0", "cost": "gratuit", "network": "github.com (une fois)"
+    },
+    "python-venv": {
+      "kind": "venv", "required": false,
+      "dest": "{claude}/video-venv",
+      "python": "3.13",
+      "lock": "manifests/python/requirements.lock",
+      "license": "voir docs/LICENSE_AUDIT.md (paquets sous licences permissives ; supertonic : modèle OpenRAIL-M)",
+      "cost": "gratuit", "network": "PyPI (une fois)"
+    },
+    "npm-hyperframes": {
+      "kind": "npm", "required": false,
+      "spec": "hyperframes@0.8.87",
+      "notes": "Version alignée sur l'instantané des skills HyperFrames embarquées (upstream 0c2c424, 2026-09-28/29). Les skills sont versionnées avec le CLI : ne pas monter l'un sans l'autre.",
+      "license": "Apache-2.0", "cost": "gratuit (rendu local) ; rendu cloud HeyGen optionnel et payant", "network": "registre npm ; télémétrie désactivée par défaut par le kit"
+    },
+    "npm-remotion": {
+      "kind": "npm", "required": false,
+      "spec": "@remotion/cli@4.0.549",
+      "license": "Remotion License (gratuit pour particuliers et entreprises de 3 salariés ou moins ; licence entreprise au-delà)",
+      "cost": "voir licence", "network": "registre npm"
+    },
+    "mcp-remotion-documentation": {
+      "kind": "mcp", "required": false,
+      "name": "remotion-documentation",
+      "command": ["npx", "-y", "@remotion/mcp@4.0.539"],
+      "license": "Remotion License", "cost": "gratuit", "network": "documentation Remotion"
+    },
+    "skills-core": {
+      "kind": "skills", "required": true,
+      "skills": ["a-publier", "watch-video"]
+    },
+    "skills-motion": {
+      "kind": "skills", "required": false,
+      "skills": ["hyperframes", "hyperframes-core", "hyperframes-animation", "hyperframes-keyframes", "hyperframes-creative", "hyperframes-cli", "hyperframes-registry", "hyperframes-studio", "hyperframes-audio", "general-video", "remotion-best-practices"]
+    },
+    "skills-media": {
+      "kind": "skills", "required": false,
+      "skills": ["media-use"]
+    },
+    "skills-marketing": {
+      "kind": "skills", "required": false,
+      "skills": ["youtube-marketing"]
+    },
+    "shell-profile": {
+      "kind": "shell-profile", "required": false,
+      "exports": {"HYPERFRAMES_NO_TELEMETRY": "1"},
+      "notes": "Bloc délimité dans ~/.zshrc (ou ~/.bashrc) : ffmpeg-full prioritaire et télémétrie HyperFrames/media-use désactivée (sauf --telemetrie). Retiré par `video-kit uninstall`."
+    }
+  }
+}
