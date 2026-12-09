@@ -2,8 +2,17 @@
   "schema": 1,
   "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
   "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
-  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "retro-ingenierie-video", "reverse-video", "style-episode", "synchronisation-musicale", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "amelioration-video", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "espace-client", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom", "tableau-de-bord", "studio-interactif", "serveur-mcp-agents"],
+  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "retro-ingenierie-video", "reverse-video", "style-episode", "synchronisation-musicale", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "amelioration-video", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "espace-client", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom", "tableau-de-bord", "studio-interactif", "serveur-mcp-agents", "animation-personnages"],
   "capabilities": {
+    "animation-personnages": {
+      "title": "Animation de personnages : storyboard → voix par réplique → vidéo parlée (bouches synchronisées) → qc",
+      "keywords": ["animation", "animer", "personnages", "personnage", "cartoon", "dessin anime", "mindo", "dr cortex", "what mind shows", "animatique", "lip sync", "synchronisation labiale", "storyboard anime"],
+      "skills": [], "tools": ["video-kit animation", "ffmpeg", "python + playwright (rendu)", "Google Chrome"], "components": [],
+      "cost": "gratuit (voix locales) ; voix ElevenLabs = payant, accord et budget requis", "network": "aucun (le Studio peut charger des polices Google Fonts)", "uploads_media": false,
+      "writes": ["<projet>/voix/", "<projet>/silver/", "<projet>/gold/", "<projet>/animation.json"],
+      "confidence": "testé (tests automatiques ; rendu réel testé sur un film de 48 scènes)",
+      "steps": ["video-kit animation creer <dossier> --nom … --studio <studio> --voix MINDO=… --voix \"DR. CORTEX=…\"", "écrire storyboard.json (skill de la chaîne, ex. what-mind-shows-studio installée localement), puis video-kit animation apercu <dossier>", "video-kit animation voix <dossier> (say = maquette ; --dossier-audio pour une voix enregistrée ou ElevenLabs)", "video-kit animation rendre <dossier> --qc, puis regarder la vidéo (watch-video)"]
+    },
     "projet": {
       "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
       "keywords": ["nouveau projet", "projet video", "rush", "rushes", "importe", "organise mes"],

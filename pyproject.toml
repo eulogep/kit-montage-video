@@ -5,7 +5,7 @@ backend-path = ["packaging"]
 
 [project]
 name = "kit-montage-video"
-version = "3.1.0"
+version = "3.2.0"
 description = "Outillage local, déterministe et réversible pour le montage vidéo avec Claude Code (installation, QC, timeline, audio, sous-titres, réalisateur, SBOM)."
 readme = "README.md"
 license = {text = "MIT"}

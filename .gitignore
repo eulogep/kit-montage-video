@@ -11,3 +11,7 @@ corpus_local/
 dist/
 build/
 *.egg-info/
+
+# Projets locaux (médias, marques, notes privées) : jamais versionnés sans accord
+projets/*
+!projets/README.md

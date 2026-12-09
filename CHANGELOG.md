@@ -1,5 +1,32 @@
 # Journal des modifications
 
+## 3.2.0-p9 — 2026-12-09 (branche `video-agent-os/p9-animation`, tag avant P9 : `restore/pre-p9`)
+
+### Ajouté
+- **Animation de personnages** (`tools/video_kit/animation.py`, `animation_render.py`, `video-kit animation
+  creer|construire|voix|apercu|rendre|etat`) : storyboard JSON → projet Studio déterministe → une voix par réplique
+  (Voice Studio local, ou fichiers `scene-NN.*` fournis : voix enregistrée ou générée ailleurs) → durée de chaque
+  scène calée sur la voix (avance 0,15 s + voix + respiration 0,35 s) → voix off assemblée → rendu dans un Studio web
+  local piloté par Chrome sans interface, voix chargée avant l'export (bouches des personnages qui parlent
+  synchronisées par le Studio) → H.264/AAC, −14 LUFS, crête ≤ −1 dBTP, `.provenance.json` (droits de chaque voix,
+  maquette ou publiable). Une réplique modifiée après la voix est signalée périmée et le rendu parlé est refusé.
+- **Tableau de bord** : les projets d'animation sont découverts (`animation.json`), avec leurs prochaines actions
+  (voix manquantes ou périmées, rendu, voix de maquette à remplacer, Studio introuvable = bloquant).
+- **Planificateur** : capacité `animation-personnages` (`video-kit plan "anime une vidéo avec …"`).
+- **`projets/`** : emplacement des chaînes qui utilisent le kit, jamais versionné (seul `projets/README.md` l'est).
+
+### Preuves
+- `tests/python/test_p9.py` : 11 tests (1 rendu réel ignoré sans Chrome/playwright ; exécuté ici avec
+  `VIDEO_KIT_TEST_STUDIO` : vidéo parlée, `yuv420p`, crête ≤ −1 dBTP) ; 6/6 mutations tuées (durée, avance,
+  péremption, bouche du locuteur, carte titre, scène muette) ; Python 3.9.6 et 3.15.2.
+- Rendu réel d'un film de 48 scènes (voix `say`, maquette) : 4 min 37, 1920×1080, h264/aac, −14,0 LUFS ; le premier
+  rendu a révélé `yuvj420p` et une crête à −0,8 dBTP, corrigés (conversion en plage TV, plafond −1,5 dBTP).
+
+### Limites
+- Voix ElevenLabs : chemin prévu (`--dossier-audio`), **non testé** de bout en bout (paiement du compte bloqué).
+- Le Studio charge des polices Google Fonts ; sans réseau, polices de repli.
+- Synchronisation labiale = ouverture de bouche selon le volume (pas de phonèmes).
+
 ## 3.1.0-p8 — 2026-12-09 (approfondissement sur `video-agent-os/p8-professional-studio`, tag `restore/pre-p8-1`)
 
 ### Ajouté & Corrigé

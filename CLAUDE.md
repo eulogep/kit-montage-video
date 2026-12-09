@@ -40,6 +40,10 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
 - `tableau [--dossier <racine>] [--integrite] [--ouvrir] [--json]` : « où en suis-je ? » en une commande
   (prochaines actions classées avec leur commande, films, projets, budget, marques ; lecture seule ; code 1 =
   au moins une action bloquante). Le lancer au début d'une session de travail plutôt que `realiser etat` film par film.
+- `animation creer|construire|voix|apercu|rendre|etat <dossier>` : animation de personnages (Studio web local) :
+  storyboard → une voix par réplique (durées calées dessus) → vidéo parlée, bouches synchronisées, −14 LUFS, provenance.
+  `say` = maquette non publiable ; `--dossier-audio` pour une voix enregistrée ou ElevenLabs (payant : accord + budget).
+  Chaînes et médias dans `projets/` (jamais versionnés). What Mind Shows : `projets/what-mind-shows/`.
 - `generer serveur|lancer` (ComfyUI) : local gratuit ; serveur distant seulement avec l'accord explicite de
   l'utilisateur (`--confirmer`), un coût estimé et un budget suffisant. Code 4 = refus, rien n'a été envoyé.
 Les versions sont épinglées dans `manifests/components.json` : ne jamais remplacer une version par `@latest`.

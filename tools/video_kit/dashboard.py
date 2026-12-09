@@ -90,6 +90,14 @@ def detect_kind(d: Path) -> Optional[str]:
     from .project import PROJECT_FILE
     if (d / PROJECT_FILE).is_file():
         return "projet"
+    a = d / "animation.json"
+    if a.is_file():
+        try:
+            from .animation import SCHEMA as ANIM_SCHEMA
+            if json.loads(a.read_text(encoding="utf-8")).get("schema") == ANIM_SCHEMA:
+                return "animation"
+        except (OSError, ValueError):
+            return None
     b = d / "brief.json"
     if b.is_file():
         try:
@@ -269,7 +277,7 @@ def collect(paths: Optional[Paths] = None, roots: Sequence[Path] = (), integrite
     if roots and not remember_found:
         entries = entries + [{"chemin": str(d), "type": k} for d, k in discover(roots)]
     seen = set()
-    films, projets, introuvables, erreurs = [], [], [], []
+    films, projets, animations, introuvables, erreurs = [], [], [], [], []
     voices: Optional[List[str]] = None
     voices_loaded = False
     for e in entries:
@@ -278,7 +286,7 @@ def collect(paths: Optional[Paths] = None, roots: Sequence[Path] = (), integrite
             continue
         seen.add(key)
         d = Path(e["chemin"])
-        marker = d / ("brief.json" if e["type"] == "film" else "project.json")
+        marker = d / {"film": "brief.json", "animation": "animation.json"}.get(e["type"], "project.json")
         if not marker.is_file():
             introuvables.append(e["chemin"])
             continue
@@ -288,13 +296,15 @@ def collect(paths: Optional[Paths] = None, roots: Sequence[Path] = (), integrite
                     from .director import say_voices
                     voices, voices_loaded = (say_voices() or None), True
                 films.append(collect_film(d, voices))
+            elif e["type"] == "animation":
+                animations.append(collect_animation(d))
             else:
                 projets.append(collect_project(d, integrite))
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             erreurs.append({"chemin": e["chemin"], "erreur": f"{type(exc).__name__}: {exc}"})
 
     actions: List[Dict[str, Any]] = []
-    for item in films + projets:
+    for item in films + projets + animations:
         actions.extend(item["actions"])
 
     budget, memoire = _budget_and_memory(paths, actions)
@@ -303,13 +313,33 @@ def collect(paths: Optional[Paths] = None, roots: Sequence[Path] = (), integrite
         actions.append(_action(P_SUGGESTION, "kit", "espaces",
                                f"{len(introuvables)} dossier(s) connu(s) introuvable(s) (disque débranché ou déplacé ?)",
                                "video-kit tableau --oublier <dossier>"))
-    if not films and not projets:
+    if not films and not projets and not animations:
         actions.append(_action(P_SUGGESTION, "kit", "démarrage", "aucun projet ni film connu",
                                "video-kit realiser creer <dossier> --titre … ou video-kit tableau --dossier <racine>"))
     actions.sort(key=lambda a: (a["priorite"], a["type"], a["cible"]))
     return {"schema": SCHEMA, "genere": now_iso(), "version": __version__, "films": films, "projets": projets,
-            "introuvables": introuvables, "erreurs": erreurs, "budget": budget, "memoire": memoire,
+            "animations": animations, "introuvables": introuvables, "erreurs": erreurs, "budget": budget, "memoire": memoire,
             "marques": marques, "installation": _install(paths), "benchmarks": _benchmarks(paths), "actions": actions}
+
+
+def collect_animation(root: Path) -> Dict[str, Any]:
+    """Projet d'animation de personnages : voix, rendu, publiabilité (lecture seule)."""
+    from .animation import status
+    st = status(root)
+    nom = st.get("nom") or root.name
+    actions: List[Dict[str, Any]] = []
+    for msg in st["prochaines_actions"]:
+        prio = P_SUGGESTION if msg.startswith("voix de maquette") else P_A_FAIRE
+        cmd = None
+        if "animation voix" in msg:
+            cmd = f"video-kit animation voix {_q(root)}"
+        elif "animation rendre" in msg:
+            cmd = f"video-kit animation rendre {_q(root)} --qc"
+        actions.append(_action(prio, "animation", nom, msg, cmd))
+    if not st["studio_present"]:
+        actions.append(_action(P_BLOQUANT, "animation", nom, f"Studio introuvable : {st['studio']}",
+                               f"modifier le champ studio de {_q(root / 'animation.json')}"))
+    return {**st, "chemin": str(root), "actions": actions}
 
 
 def _budget_and_memory(paths: Paths, actions: List[Dict[str, Any]]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
@@ -430,6 +460,12 @@ def to_text(s: Dict[str, Any], page: Optional[Path] = None) -> str:
             etat = "intacts" if integ["ok"] else "PROBLÈME"
             L.append(f"  • {p['nom']} — {p['medias']} média(s), originaux {etat} (contrôle {integ['methode']}), "
                      f"{len(p['timelines'])} timeline(s), {len(p['exports'])} export(s)")
+    if s.get("animations"):
+        L.append(f"Animations ({len(s['animations'])}) :")
+        for an in s["animations"]:
+            last = an["dernier_rendu"]
+            rd = ("rendu " + ("publiable" if last.get("publiable") else "maquette")) if last else "aucun rendu"
+            L.append(f"  • {an['nom']} — {an['scenes']} scène(s), voix {an['repliques_avec_voix']}/{an['repliques']}, {rd}")
     if s["marques"]:
         L.append("Marques : " + ", ".join(
             m["nom"] + " (" + ", ".join(f"{c['couple']} {c['rapport']:g}:1" for c in m["contraste"]) + ")"

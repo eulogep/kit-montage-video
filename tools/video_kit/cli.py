@@ -126,6 +126,43 @@ def _cmd_qc(a: argparse.Namespace) -> int:
     return rep.exit_code
 
 
+def _cmd_animation(a: argparse.Namespace) -> int:
+    from . import animation as AN
+    root = Path(a.dossier)
+    if a.action == "creer":
+        cast = {}
+        for raw in a.voix or []:
+            k, _, v = raw.partition("=")
+            if k and v:
+                cast[k.strip().upper()] = v.strip()
+        res = AN.create(root, a.nom, a.langue, Path(a.studio) if a.studio else None, cast)
+        _remember(root, "animation")
+    elif a.action == "construire":
+        res = AN.build(root)
+    elif a.action == "voix":
+        cast = {}
+        for raw in a.voix or []:
+            k, _, v = raw.partition("=")
+            if k and v:
+                cast[k.strip().upper()] = v.strip()
+        res = AN.voice(root, engine=a.moteur, voices=cast,
+                       audio_dir=Path(a.dossier_audio) if a.dossier_audio else None, speed=a.vitesse)
+    elif a.action == "apercu":
+        res = AN.render(root, preview=True, scenes=a.scenes)
+    elif a.action == "rendre":
+        res = AN.render(root, mute=a.muet)
+        if a.qc and not a.json:
+            from .qc import run_qc
+            rep = run_qc(Path(res["fichier"]), {"preset": "youtube"})
+            _print_result(res, False)
+            print(rep.to_text())
+            return rep.exit_code
+    else:
+        res = AN.status(root)
+    _print_result(res, a.json)
+    return 0
+
+
 def _cmd_benchmark(a: argparse.Namespace) -> int:
     from .bench import compare_benchmarks, run_benchmarks
     if a.comparer:
@@ -2190,6 +2227,38 @@ def build_parser() -> argparse.ArgumentParser:
     yy.add_argument("projet")
     yy.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_client)
+
+    x = sp.add_parser("animation", help="animation de personnages : storyboard → voix par réplique → rendu parlé → qc")
+    asp = x.add_subparsers(dest="action", required=True)
+    y = asp.add_parser("creer", help="nouveau projet d'animation (animation.json + storyboard.json)")
+    y.add_argument("dossier")
+    y.add_argument("--nom", required=True)
+    y.add_argument("--langue", default="en")
+    y.add_argument("--studio", help="dossier du Studio web (index.html) ; défaut : skill what-mind-shows-studio")
+    y.add_argument("--voix", action="append", metavar="LOCUTEUR=VOIX", help="ex. MINDO=Eddy, répétable")
+    y.add_argument("--json", action="store_true")
+    for name, hlp in (("construire", "storyboard.json → projet Studio, script.md, chapters.txt"),
+                      ("etat", "où en est l'animation (voix, rendu, prochaines actions)")):
+        y = asp.add_parser(name, help=hlp)
+        y.add_argument("dossier")
+        y.add_argument("--json", action="store_true")
+    y = asp.add_parser("voix", help="une voix par réplique, durées de scène calées sur la voix, voix off assemblée")
+    y.add_argument("dossier")
+    y.add_argument("--moteur", default="say", help="fournisseur local du Voice Studio (say, kokoro-onnx, piper…)")
+    y.add_argument("--voix", action="append", metavar="LOCUTEUR=VOIX")
+    y.add_argument("--dossier-audio", help="utiliser des fichiers scene-NN.wav/.mp3 (voix enregistrée ou générée)")
+    y.add_argument("--vitesse", type=float, default=1.0)
+    y.add_argument("--json", action="store_true")
+    y = asp.add_parser("apercu", help="images de scènes + planche contact (Chrome sans interface)")
+    y.add_argument("dossier")
+    y.add_argument("scenes", nargs="*", type=int)
+    y.add_argument("--json", action="store_true")
+    y = asp.add_parser("rendre", help="vidéo 1080p parlée (bouches synchronisées), -14 LUFS, provenance, dans gold/")
+    y.add_argument("dossier")
+    y.add_argument("--muet", action="store_true", help="ignorer la voix off (animatique muette)")
+    y.add_argument("--qc", action="store_true", help="contrôle qualité YouTube après le rendu")
+    y.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_animation)
 
     x = sp.add_parser("studio", help="studio web interactif local loopback 127.0.0.1 sécurisé")
     x.add_argument("--port", type=int, default=0)
