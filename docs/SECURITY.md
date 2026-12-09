@@ -1,6 +1,6 @@
 # Sécurité
 
-État au 2026-12-09 (phase P4). Ce document distingue ce qui est **en place et testé** de ce qui est **à faire**.
+État au 2026-12-09 (phase P5). Ce document distingue ce qui est **en place et testé** de ce qui est **à faire**.
 
 ## Menaces et protections
 
@@ -37,6 +37,8 @@
 | Sous-processus lourds orphelins après dépassement de délai | `core.run` lance les commandes dans un groupe de processus dédié (POSIX `start_new_session=True`), tue tout le groupe (`killpg` SIGTERM puis SIGKILL) en cas de timeout/interruption, et accepte des limites CPU (`RLIMIT_CPU`) / `nice` | testé (mutation détectée) |
 | Injection de formules tableur dans l'export comptable | `video-kit budget --csv` neutralise les cellules texte commençant par `=`, `+`, `-`, `@` | testé (mutation détectée) |
 | Régression des consignes de sécurité ou introduction de `shell=True` | tests automatiques AST (`test_p4.py`) vérifiant 0 `shell=True`, 0 `shutil.which` nu, et la présence des garde-fous dans `watch-video`, `claude-rules.md` et `CLAUDE.md` | testé |
+| Page du tableau de bord piégée par un nom de projet, un titre ou un retour (injection HTML/JS) | page statique sans aucun script (CSP `default-src 'none'`, ni `script-src`, ni formulaire, ni `base`), tout texte échappé, aucune ressource en ligne, `no-referrer` ; pas de serveur ni de port ouvert | testé (mutations détectées) |
+| Tableau de bord qui modifierait des projets | collecte en lecture seule (empreinte de tout l'espace avant/après), base de mémoire ouverte seulement si elle existe ; seules écritures : la page et `espaces.json` (remplacement atomique) | testé (mutations détectées) |
 | Inventaire des composants et provenance | SBOM CycloneDX 1.5 (`video-kit sbom --verifier`, 109 composants dont le verrou Python SHA-256) et inspection Homebrew en lecture seule (`--provenance` : version, tap, `poured_from_bottle`) | testé (mutations détectées) |
 
 ## Instructions des skills et plugins tiers

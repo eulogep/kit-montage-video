@@ -1,5 +1,46 @@
 # Journal des modifications
 
+## 2.5.0-p5 — 2026-12-09 (branche `video-agent-os/p5`, point de restauration : tag `restore/pre-p5`)
+
+### Étude des trois niveaux d'interface (mission §13)
+- **CLI interactive à menus** : écartée. Claude Code lance les commandes sans terminal interactif : un menu y
+  bloquerait. La CLI reste non interactive ; `video-kit tableau` en donne le résumé texte (et `--json`).
+- **Éditeur graphique de montage** : non reconstruit. Le motion a déjà son éditeur local, HyperFrames Studio
+  (`npx hyperframes preview`, servi sur `localhost`, embarqué depuis P1) ; le montage passe par Resolve, Kdenlive ou
+  Final Cut grâce aux exports OTIO/EDL/FCPXML (P2). OpenCut (licence MIT) est, au 2026-12-09, « being rewritten from
+  the ground up » ; sa page ne documente aucun import de timeline, et son API, son mode sans interface et son
+  serveur MCP sont annoncés « à venir » : rien à intégrer aujourd'hui.
+- **Tableau de bord local de supervision** : construit, parce que le gain se mesure (13 commandes → 1, ci-dessous).
+
+### Ajouté
+- **`video-kit tableau`** (`tools/video_kit/dashboard.py`) : une page HTML statique
+  (`~/.claude/video-kit/tableau/index.html`) et un résumé texte, **en lecture seule** : prochaines actions classées
+  (bloquant, à faire, suggestion) avec la commande à lancer, films (vérification du script, storyboard périmé ou non,
+  rendus et verdicts qc, rendu périmé si le script a changé, retours ouverts ou à vérifier, voix publiable ou non,
+  lecteur vidéo), projets (originaux : contrôle rapide par la taille, `--integrite` pour SHA-256 ; timelines ;
+  exports), budget et dépenses, marques (palette et contraste WCAG), mémoire et erreurs répétées, installation.
+  Code de sortie 1 s'il existe au moins une action bloquante.
+- Page sans serveur, sans port ouvert et **sans aucun script** (CSP `default-src 'none'`), sans ressource en ligne ;
+  tout texte venu d'un projet est échappé ; thèmes sombre et clair au contraste WCAG AA vérifié par test ; navigation
+  au clavier, lien d'évitement, tableaux avec en-têtes.
+- **Liste des espaces** (`~/.claude/video-kit/espaces.json`) : `projet` et `realiser` y ajoutent le dossier utilisé ;
+  `tableau --dossier <racine>` retrouve les projets et films existants (4 niveaux, sans suivre les liens ni entrer
+  dans raw/bronze/silver/gold/rendus/cache) ; `tableau --oublier <dossier>` retire une entrée sans toucher au dossier.
+- Capacité `tableau-de-bord` (28 capacités) : « où en suis-je ? », « prochaines actions », « tableau de bord ».
+- `tools/dev/bench_p5.py`, résultats dans `docs/benchmarks/p5-tableau.json`.
+- 18 tests (`tests/python/test_p5.py`, 173 au total), 22 mutations, toutes détectées.
+
+### Modifié
+- Un chiffre sans source ou un terme interdit par la marque devient une action « à faire » dans le tableau (le
+  script le signalait déjà comme alerte).
+
+### Connu / non résolu
+- Le gain est mesuré en commandes, octets et secondes sur un espace synthétique ; aucune étude auprès de monteurs.
+- Page vérifiée dans WebKit (aperçu macOS) seulement ; Chrome, Firefox, Windows et lecteurs d'écran non vérifiés.
+- Le contrôle rapide des originaux ne voit pas une modification de même taille (test à l'appui) : `--integrite`
+  avant une livraison ; son temps sur de gros médias n'est pas mesuré.
+- Page statique : elle se régénère à chaque `video-kit tableau`, sans mise à jour en direct.
+
 ## 2.4.0-p4 — 2026-12-09 (branche `video-agent-os/p4`, point de restauration : tag `restore/pre-p4`)
 
 ### Ajouté

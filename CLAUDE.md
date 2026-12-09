@@ -37,6 +37,9 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
   les clôt). Voix `say` = maquette à usage personnel (licence macOS §2.F) : ne jamais la proposer à la publication ;
   ne jamais passer `--voix-remplacee` à a-publier sans que l'utilisateur l'ait dit.
 - `qc --marque <nom>` mesure aussi la part de la palette ; `marque verifier` le contraste WCAG.
+- `tableau [--dossier <racine>] [--integrite] [--ouvrir] [--json]` : « où en suis-je ? » en une commande
+  (prochaines actions classées avec leur commande, films, projets, budget, marques ; lecture seule ; code 1 =
+  au moins une action bloquante). Le lancer au début d'une session de travail plutôt que `realiser etat` film par film.
 - `generer serveur|lancer` (ComfyUI) : local gratuit ; serveur distant seulement avec l'accord explicite de
   l'utilisateur (`--confirmer`), un coût estimé et un budget suffisant. Code 4 = refus, rien n'a été envoyé.
 Les versions sont épinglées dans `manifests/components.json` : ne jamais remplacer une version par `@latest`.

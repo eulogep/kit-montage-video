@@ -52,6 +52,12 @@ tests, documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
 | Packaging (`pip`/`pipx` + Homebrew) | installation et exécution hors dépôt | ✅ `pyproject.toml` + backend PEP 517 sans dépendance (`packaging/kit_build_backend.py`) + `KIT_ROOT` relocalisable + `packaging/homebrew/video-kit.rb` + `video-kit package` ; installation `pip install --no-build-isolation --no-deps .` testée dans un venv isolé et exécutée depuis `/tmp`. ⏸ publication PyPI/tap = décision du propriétaire |
 | Durcissement sécurité (`docs/SECURITY.md`) | tests AST + redirections + groupes POSIX | ✅ 0 `shutil.which` nu (`trusted_which` partout), 0 `shell=True`, liste blanche de domaines + contrôle des redirections HTTP dans `download.py`, `killpg` sur timeout dans `core.run`, `REMOTION_DISABLE_TELEMETRY=1`, tests de non-régression des consignes des skills |
 
-## P5 — Expérience utilisateur
-Tableau de bord local seulement si les utilisateurs en ont besoin ; évaluer HyperFrames Studio et OpenCut avant
-toute reconstruction d'éditeur.
+## P5 — Expérience utilisateur ✅ en partie (2026-12-09)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| Étudier les trois niveaux d'interface (CLI interactive, tableau de bord, éditeur) | décision justifiée | ✅ CLI à menus écartée (Claude Code n'a pas de terminal interactif) ; éditeur non reconstruit : HyperFrames Studio (local) pour le motion, exports OTIO/EDL/FCPXML pour les logiciels de montage ; OpenCut en réécriture, sans import de timeline ni API documentés |
+| Tableau de bord local de supervision | besoin démontré par une mesure | ✅ `video-kit tableau` : 13 commandes → 1, 6 chemins à connaître → 0, 3,50 s → 0,74 s, 13 questions sur 13 couvertes dont 4 sans commande avant ; 50 films + 50 projets en 0,82 s |
+| Lecture seule et sécurité de la page | aucun fichier modifié, aucun script | ✅ test d'empreinte de tout l'espace avant/après ; CSP sans script ; échappement ; aucune ressource en ligne (tests + mutations) |
+| Accessibilité | contraste WCAG AA, clavier | ✅ contraste ≥ 4,5:1 de toutes les couleurs de texte dans les deux thèmes (test) ; lien d'évitement, en-têtes de tableaux. ⏸ lecteurs d'écran non testés |
+| Validation par des monteurs | retours d'usage | ⏸ aucun utilisateur réel interrogé : le besoin est mesuré, pas observé |
+| Éditeur intégré (timeline, prévisualisation) | seulement si les outils existants ne suffisent pas | ⏸ non justifié aujourd'hui ; à revoir si OpenCut publie un import de timeline ou une API |

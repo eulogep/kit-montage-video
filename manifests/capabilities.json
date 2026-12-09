@@ -2,7 +2,7 @@
   "schema": 1,
   "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
   "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
-  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom"],
+  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom", "tableau-de-bord"],
   "capabilities": {
     "projet": {
       "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
@@ -247,6 +247,18 @@
       "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichier sbom.cdx.json optionnel"],
       "confidence": "testé (tests automatiques et mutations)",
       "steps": ["video-kit sbom --verifier [--provenance] [--sortie sbom.cdx.json]"]
+    },
+    "tableau-de-bord": {
+      "title": "Tableau de bord local : prochaines actions, films, projets, budget, marques (lecture seule)",
+      "keywords": ["tableau de bord", "dashboard", "ou en suis", "ou j en suis", "ou en est", "prochaine action",
+                   "prochaines actions", "vue d ensemble", "etat de mes projets", "etat de mes films", "que reste-t-il"],
+      "skills": [], "tools": ["video-kit tableau"], "components": [],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false,
+      "writes": ["~/.claude/video-kit/tableau/index.html", "~/.claude/video-kit/espaces.json"],
+      "confidence": "testé (tests automatiques et mutations)",
+      "steps": ["video-kit tableau (résumé + page ; code 1 = au moins une action bloquante)",
+                "video-kit tableau --dossier <racine> la première fois, pour retrouver les projets et films existants",
+                "video-kit tableau --integrite avant une livraison (originaux vérifiés par SHA-256)"]
     }
   },
   "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison", "realisateur", "generation-locale"]

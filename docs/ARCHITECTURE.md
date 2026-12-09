@@ -6,7 +6,7 @@ skills : il ajoute (1) un outillage déterministe et testé (`video-kit`), (2) d
 capacités disponibles, (3) des règles globales pour Claude. Tout ce qui peut être calculé (installer, vérifier,
 mesurer, contrôler, planifier) l'est par du code, pas par un modèle.
 
-## État après P4
+## État après P5
 
 ```
 Claude Code ──lit──> ~/.claude/CLAUDE.md : bloc de règles du kit (argent, envois, vérité, originaux) — partout
@@ -27,13 +27,14 @@ Claude Code ──lit──> ~/.claude/CLAUDE.md : bloc de règles du kit (argen
                        timeline  · editing · captions · audio · workflows (P2)
                        colors    · generation · director                  (P3)
                        quality   · costs · sbom · packaging_tool          (P4)
+                       dashboard                                          (P5)
                        core.run / trusted_which : programmes pris dans le PATH (0 shutil.which nu), groupe POSIX tué au timeout
 
 manifests/  components.json (dépendances, versions, empreintes, domaines autorisés, profils, skills retirées)
-            capabilities.json (27 capacités) · skills.json · skills-history.json · external-projects.json
+            capabilities.json (28 capacités) · skills.json · skills-history.json · external-projects.json
             claude-rules.md · python/requirements.lock
 packaging/  kit_build_backend.py (PEP 517 sans dépendance) · homebrew/video-kit.rb
-~/.claude/video-kit/  state.json · memory.db · config.json (budget, seuils, plafonds) · marques/ · backups/ · cache/watch/ · benchmarks/
+~/.claude/video-kit/  state.json · memory.db · config.json (budget, seuils, plafonds) · espaces.json · tableau/ · marques/ · backups/ · cache/watch/ · benchmarks/
 ```
 
 ### Planificateur (`video-kit plan`)
@@ -107,6 +108,30 @@ packaging  : pyproject.toml + backend PEP 517 sans dépendance (pip/pipx) + form
 watch-video: rythme_audio (autocorrélation du flux d'énergie, 60–180 BPM, seuil d'amplitude anti-faux-positif)
 ```
 
+### Interface (P5)
+Trois niveaux étudiés (mission §13) :
+1. **CLI interactive à menus** : écartée. Claude Code exécute les commandes sans terminal interactif ; un menu
+   bloquerait l'agent. La CLI reste scriptable ; le résumé de `tableau` et son `--json` servent à Claude.
+2. **Tableau de bord local** : retenu. Page HTML **statique**, régénérée par `video-kit tableau` : pas de serveur,
+   pas de port, pas de JavaScript (CSP `default-src 'none'`), donc rien à exposer ni à maintenir en tâche de fond.
+   Les données viennent des fichiers existants (`project.json`, `brief.json`, `script.json`, `rendus/*/rendu.json`,
+   `retours.json`, `memory.db` ouverte seulement si elle existe, marques) : aucune nouvelle source de vérité, seule
+   la liste `espaces.json` dit où regarder. Les « prochaines actions » sont des règles fixes (`collect_film`,
+   `collect_project`, budget, mémoire, marques), chacune testée et vérifiée par mutation.
+3. **Éditeur graphique** : non reconstruit. HyperFrames Studio couvre le motion (local) ; Resolve, Kdenlive et
+   Final Cut reçoivent les exports OTIO/EDL/FCPXML ; OpenCut, en réécriture, n'offre pas encore d'import de
+   timeline ni d'API. À revoir si cela change.
+
+```
+projet / realiser ──(chaque commande)──> espaces.json ──┐
+tableau --dossier <racine> ──(découverte, 4 niveaux)────┤
+                                                        ▼
+               collect() : films · projets · budget · mémoire · marques · installation  (lecture seule)
+                     ├─ to_text()  → terminal / Claude (actions groupées + commandes)     code 1 si bloquant
+                     ├─ --json     → Claude, scripts
+                     └─ to_html()  → ~/.claude/video-kit/tableau/index.html (statique, sans script)
+```
+
 ### HyperFrames : version réellement exécutée
 Les skills lancent le CLI par `skills/hyperframes/scripts/plugin-cli.mjs`, qui prend **la dernière version publiée**
 sauf si `HYPERFRAMES_STANDALONE_CLI_VERSION` est défini. Le kit l'épingle (bloc du profil shell, valeur tirée de
@@ -122,4 +147,5 @@ rétabli par rollback), et met de côté les 7 skills retirées par l'amont si e
 - **Réalisateur** : voix publiable (Kokoro EN à brancher après installation testée ; voix FR sous licence à choisir
   à l'écoute) ; incrustation du texte à l'écran (ffmpeg-full ou motion).
 - **Adaptateurs Codex / OpenCode** : seulement après installation testée dans ces outils (absents de la machine d'audit).
-- Tableau de bord local seulement si l'usage le justifie ; évaluer HyperFrames Studio et OpenCut avant de reconstruire.
+- Tableau de bord : fait en P5 (lecture seule). Éditeur intégré seulement si OpenCut ou un autre éditeur libre
+  offre un import de timeline ou une API, ou si des monteurs montrent un besoin que les outils existants ne couvrent pas.

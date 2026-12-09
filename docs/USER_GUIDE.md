@@ -50,6 +50,20 @@ figée, son trop fort ou saturé, sous-titres qui dépassent ou qui défilent tr
 - **CONFORME AVEC ALERTES** : à regarder (ex. un plan fixe de 4 s : normal si voulu).
 - **NON CONFORME** : la vidéo n'est pas rangée dans A-PUBLIER tant que le problème n'est pas corrigé.
 
+## 4 bis. Savoir où vous en êtes
+Demandez « Où en suis-je ? » ou « Montre-moi le tableau de bord ». Claude lance `video-kit tableau` et vous répond
+avec la liste des choses à faire, de la plus urgente à la moins urgente :
+- **BLOQUANT** : à régler avant de livrer (vidéo non conforme, original disparu ou modifié, erreur dans le script) ;
+- **à faire** : la suite normale (valider le storyboard, refaire la maquette après un changement, traiter un retour,
+  sourcer un chiffre, budget presque épuisé…) ;
+- **suggestion** : utile, pas urgent.
+
+Une page s'ouvre aussi dans votre navigateur si vous le demandez (« ouvre le tableau de bord ») : films, projets,
+budget, couleurs de vos marques, avec la dernière vidéo de chaque film à regarder. Elle ne modifie rien et n'envoie
+rien. Les projets et films que vous utilisez avec le kit y apparaissent tout seuls ; pour ceux d'avant, dites
+« cherche mes projets dans le dossier Vidéos » (`video-kit tableau --dossier ~/Movies`). Avant une livraison,
+« vérifie vraiment mes originaux » lance le contrôle complet (plus lent sur de gros fichiers).
+
 ## 5. Le dossier A-PUBLIER
 Dans `Téléchargements/A-PUBLIER/<votre chaîne>/` : une fiche pour créer la chaîne, puis un dossier par vidéo avec
 `0-TOUT-COPIER.md` (titre, description, tags, réglages à coller dans YouTube Studio), la vidéo, 3 miniatures et

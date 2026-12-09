@@ -75,6 +75,36 @@ GPU (pas d'outil fiable de mesure GPU par processus sur macOS sans privilèges),
 (nécessite les journaux d'usage), modèles Whisper plus gros, faster-whisper, DeepFilterNet, Real-ESRGAN,
 compatibilité réelle Resolve/Premiere/FCP/Kdenlive, rythme audio sur musiques commerciales complexes.
 
+## P5 — Tableau de bord (2026-12-09)
+Données brutes : `docs/benchmarks/p5-tableau.json`. Reproduire : `python3 tools/dev/bench_p5.py --work <dossier vide>`.
+
+**Espace de travail** (synthétique, HOME isolé) : 4 films (rendus réels, retours, script modifié après rendu, chiffre
+sans source, film sans rendu), 2 projets (l'un monté par la coupe des silences et rendu, l'autre dont l'original
+référencé a disparu), 2 marques (l'une peu lisible), mémoire, erreur répétée, budget de 10 € dont 8,50 € estimés.
+
+### Supervision : commandes du kit avant P5 contre `video-kit tableau` (médiane de 5 essais)
+| | Avant (P4) | `tableau` (texte) | `tableau` (texte + page) |
+|---|---|---|---|
+| Commandes à lancer | 13 (`realiser etat` ×4, `projet verifier` + `etat` ×2, `budget --rapport`, `memoire liste`, `memoire erreurs`, `marque verifier` ×2) | **1** | **1** |
+| Chemins de dossiers à connaître | 6 | **0** | 0 |
+| Temps | 3,50 s | **0,74 s** | 0,77 s |
+| Sortie à lire (≈ tokens lus par Claude : octets / 4) | 5 315 octets | **4 284 octets** | idem + page de 19 Ko |
+| Questions de supervision couvertes (13) | 9 | **13** | 13 |
+
+Les 4 questions sans commande avant P5 : le dernier rendu correspond-il encore au script ? le storyboard est-il à
+jour ? la maquette est-elle publiable (voix) ? quelle est la prochaine action, avec quelle commande ? Le volume lu
+baisse peu (−19 %) : le gain est surtout le nombre de commandes et l'absence de chemins à retrouver.
+
+### Montée en charge (copies du film rendu et du projet monté)
+| Films + projets | Découverte (`--dossier`) | `tableau` (médiane de 3) | Page |
+|---|---|---|---|
+| 5 + 5 | 0,75 s | 0,77 s | 24 Ko |
+| 20 + 20 | 0,78 s | 0,79 s | 67 Ko |
+| 50 + 50 | 0,87 s | 0,82 s | 153 Ko |
+
+Le temps est dominé par le lancement de Python et la liste des voix `say` (lue une fois) ; le contrôle rapide des
+originaux ne lit que leur taille. `--integrite` (SHA-256) n'est pas mesuré ici : il dépend de la taille des médias.
+
 ## P4 — Industrialisation, VMAF/SSIM/PSNR, benchmarks répétés et rythme audio (2026-12-09)
 Données brutes : `docs/benchmarks/p4-industrialisation.json`. Reproduire :
 `python3 tools/dev/bench_p4.py --work <dossier vide> --secondes 10 --repetitions 5`.

@@ -2,6 +2,37 @@
 
 Lancer tout : `tests/run_all.sh`. Machine : macOS 26.2, Apple Silicon, 16 Go, Node 26.8.1.
 
+## P5 — 2026-12-09
+
+| Suite | Fin de P4 | Fin de P5 |
+|---|---|---|
+| Tests Python du kit | 155 / 155 | **173 / 173** sous Python 3.15.2 ; 172 + 1 ignoré sous Python 3.9.6 (OpenTimelineIO, comme avant) |
+| Tests Node des skills embarquées | 498 : 456 réussis, 38 échecs connus | inchangé (aucune skill modifiée) |
+| Mutations (P5) | — | **22 / 22 détectées** (échappement HTML, CSP, doublons de la liste, découverte dans les dossiers techniques, découverte arrêtée à un espace trouvé, liens suivis, profondeur, rendu périmé, qc non conforme non bloquant, voix Apple ignorée, « prête » malgré des retours, chiffre sans source ignoré, contrôle rapide de taille, contrôle SHA-256, base de mémoire créée par le tableau, storyboard périmé, code de sortie, tri des actions, contraste du thème, `--oublier`, film illisible caché, contraste de marque) |
+
+Une mutation est d'abord passée inaperçue (« la découverte s'arrête à un espace trouvé ») : en l'examinant, le
+comportement visé était lui-même discutable, car un film rangé dans un projet aurait été ignoré. Le code descend
+désormais dans un projet (sauf dans ses dossiers techniques), le test vérifie les deux cas, et deux mutations
+remplacent la première.
+
+### Comment les 18 tests P5 établissent la vérité
+- **Lecture seule** : empreinte (chemin, taille, date, SHA-256) de tout l'espace de travail avant et après
+  `collect`, `to_text` et `to_html` avec `--integrite` ; la base de mémoire n'est pas créée.
+- **Règles d'actions** : chaque règle a son cas déclencheur et un cas voisin qui ne doit pas la déclencher (script
+  vide, erreurs, chiffre sans source, storyboard plus ancien que le script, rendu périmé, qc non conforme, voix
+  Apple, retours ouverts et à vérifier, originaux absents, même taille modifiée vue seulement en SHA-256, projet
+  sans média ou sans export, budget au seuil, estimation non réconciliée, erreur répétée, contraste de marque,
+  dossier disparu, film illisible signalé et non caché).
+- **Page** : titre, retour et marque piégés (`<script>`, `onerror`) rendus inoffensifs ; CSP sans `script-src` ;
+  aucune URL `http(s)://` ; vidéo en `file://` encodée (dossier avec espace) ; contraste WCAG AA des deux thèmes.
+- **Usage réel** : `projet creer` et `realiser creer` mémorisent leurs dossiers ; un vrai rendu, un retour, un script
+  modifié puis un second rendu sont suivis par le tableau (rendu périmé, puis retour « à vérifier ») ; « où en
+  suis-je ? » mène `video-kit plan` au seul tableau, sans skill.
+
+### Non testé en P5
+- Affichage dans Chrome, Firefox, Safari et sous Windows (seul WebKit via l'aperçu macOS a été regardé) ; lecteurs
+  d'écran ; lecture des vidéos `file://` dans chaque navigateur ; durée de `--integrite` sur de gros médias.
+
 ## P4 — 2026-12-09
 
 | Suite | Fin de P3 | Fin de P4 |

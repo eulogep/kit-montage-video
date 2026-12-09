@@ -440,9 +440,11 @@ def _cmd_projet(a: argparse.Namespace) -> int:
     from .project import Project
     if a.action == "creer":
         p = Project.create(Path(a.dossier), a.nom or Path(a.dossier).name, a.fps, a.marque)
+        _remember(p.root, "projet")
         print(f"projet créé : {p.root} (raw/ bronze/ silver/ gold/)")
         return 0
     p = Project(Path(a.dossier)).load()
+    _remember(p.root, "projet")
     if a.action == "importer":
         for f in a.fichiers:
             m = p.import_media(Path(f), reference=a.reference)
@@ -553,11 +555,54 @@ def _cmd_audio(a: argparse.Namespace) -> int:
     return 0
 
 
+def _remember(path: Path, kind: str) -> None:
+    """Le tableau de bord retrouve ainsi les projets et films utilisés (jamais bloquant)."""
+    from .dashboard import register
+    register(path, kind)
+
+
+def _cmd_tableau(a: argparse.Namespace) -> int:
+    from . import dashboard as T
+    if a.oublier:
+        n = T.forget(Path(a.oublier))
+        print(f"{n} entrée(s) retirée(s) de la liste (le dossier n'est pas touché)")
+        return 0
+    snap = T.collect(roots=[Path(d) for d in a.dossier], integrite=a.integrite)
+    blocking = any(x["priorite"] == T.P_BLOQUANT for x in snap["actions"])
+    page = None
+    if not a.sans_page:
+        page = T.write_page(snap, Path(a.sortie) if a.sortie else T.default_page())
+    if a.json:
+        snap["page"] = str(page) if page else None
+        print(json.dumps(snap, indent=2, ensure_ascii=False))
+    else:
+        print(T.to_text(snap, page))
+    if a.ouvrir and page:
+        _open_file(page)
+    return 1 if blocking else 0
+
+
+def _open_file(path: Path) -> None:
+    import os
+    from .core import run, trusted_which
+    if sys.platform == "win32":
+        os.startfile(str(path))  # type: ignore[attr-defined]
+        return
+    opener = trusted_which("open" if sys.platform == "darwin" else "xdg-open")
+    if opener:
+        run([opener, str(path)], timeout=30)
+    else:
+        print(f"ouvrir la page à la main : {path}")
+
+
 def _cmd_realiser(a: argparse.Namespace) -> int:
     from . import director as D
     film = D.Film(Path(a.dossier))
+    if a.action != "creer" and film.brief_path.is_file():
+        _remember(film.root, "film")
     if a.action == "creer":
         res = D.create(film.root, a.titre, a.format, a.marque, a.duree, a.langue, a.voix, a.objectif, a.public)
+        _remember(film.root, "film")
         res["suite"] = ("écrire les scènes dans script.json, puis video-kit realiser verifier " + str(film.root))
         _print_result(res, a.json)
         return 0
@@ -913,6 +958,17 @@ def build_parser() -> argparse.ArgumentParser:
     y.add_argument("--ecraser", action="store_true")
     y.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_audio)
+
+    x = sp.add_parser("tableau", help="tableau de bord local en lecture seule : prochaines actions, films, projets, budget")
+    x.add_argument("--dossier", action="append", default=[], metavar="RACINE",
+                   help="chercher aussi les projets et films sous ce dossier (4 niveaux) et s'en souvenir")
+    x.add_argument("--integrite", action="store_true", help="vérifier les originaux par SHA-256 (lent sur de gros médias)")
+    x.add_argument("--sortie", help="chemin de la page (défaut : ~/.claude/video-kit/tableau/index.html)")
+    x.add_argument("--sans-page", action="store_true", help="résumé seulement, n'écrit pas la page")
+    x.add_argument("--ouvrir", action="store_true", help="ouvrir la page dans le navigateur")
+    x.add_argument("--oublier", metavar="DOSSIER", help="retirer un dossier de la liste (sans le toucher)")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_tableau)
 
     x = sp.add_parser("realiser", help="réalisateur : brief → script → storyboard → rendu → qc → retours")
     rsp = x.add_subparsers(dest="action", required=True)

@@ -5,8 +5,8 @@
 <br>
 
 [![CI](https://github.com/eulogep/kit-montage-video/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eulogep/kit-montage-video/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.4.0-FF5A36?style=flat-square)
-![Tests Python](https://img.shields.io/badge/tests_Python-155%2F155-3FD0C9?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.5.0-FF5A36?style=flat-square)
+![Tests Python](https://img.shields.io/badge/tests_Python-173%2F173-3FD0C9?style=flat-square)
 ![Budget par défaut](https://img.shields.io/badge/budget_par_d%C3%A9faut-0_%E2%82%AC-6D5BFF?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-C64BFF?style=flat-square)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-FFFFFF?style=flat-square)](LICENSE)
@@ -178,6 +178,7 @@ git clone https://github.com/eulogep/kit-montage-video.git "$env:USERPROFILE\kit
 - **Couleurs de ta marque** (CIEDE2000) et contraste WCAG
 - Qualité perceptuelle **VMAF, SSIM, PSNR**
 - Claude **regarde** la vidéo (`watch-video`)
+- **Tableau de bord** : la prochaine action de chaque projet
 
 </td>
 <td valign="top">
@@ -200,6 +201,7 @@ git clone https://github.com/eulogep/kit-montage-video.git "$env:USERPROFILE\kit
 > « Coupe les silences de mon enregistrement et ajoute des sous-titres style TikTok »
 > « Réalise un Short de 40 s à partir de ce brief, montre-moi le storyboard avant le rendu »
 > « Génère une voix off anglaise avec Kokoro pour ce script »
+> « Où en suis-je ? Montre-moi le tableau de bord »
 
 ---
 
@@ -267,11 +269,12 @@ volontaires dans le code pour vérifier que les tests les détectent.
 | 🎚️ Qualité perceptuelle H.264, CRF 23 contre l'original sans perte | **VMAF 96,74** · SSIM 0,9956 |
 | ⏱️ Benchmarks répétés (5 essais) : dispersion des temps | coefficient de variation **≤ 6,3 %** |
 | ♻️ Réinstallation sans changement | **0,53 s, aucune action** |
+| 🧭 Savoir où en sont 4 films, 2 projets, le budget et les marques | **1 commande** au lieu de 13, 0,74 s au lieu de 3,50 s |
 
 | Tests | Résultat |
 |---|---|
-| Tests Python du kit | **155 / 155** sous Python 3.15 ; 154 + 1 ignoré sous Python 3.9 |
-| Défauts injectés volontairement (P2, P3, P4) | **15/15, 19/19, 18/18 détectés** |
+| Tests Python du kit | **173 / 173** sous Python 3.15 ; 172 + 1 ignoré sous Python 3.9 |
+| Défauts injectés volontairement (P2, P3, P4, P5) | **15/15, 19/19, 18/18, 22/22 détectés** |
 | CI GitHub (macOS + Ubuntu) | tests, shellcheck, registre des skills, SBOM, empaquetage |
 | Tests Node des skills HyperFrames embarquées | 456 / 498 ; les 38 échecs viennent des tests eux-mêmes (dont 30 cassés par une espace dans le chemin du disque de test), [causes vérifiées une à une](docs/TEST_REPORT.md) |
 
@@ -314,6 +317,7 @@ bin/video-kit rollback            # annuler la dernière installation (rien n'es
 bin/video-kit uninstall           # retirer ce que le kit a installé (annulable)
 
 # Préparer
+bin/video-kit tableau                                      # où en suis-je : actions classées, films, projets, budget (--ouvrir : page)
 bin/video-kit plan "coupe les silences de interview.mp4"   # skills, outils, coûts et vérifications pour une demande
 bin/video-kit projet creer ~/Videos/mon-projet             # projet raw/bronze/silver/gold, originaux vérifiables
 bin/video-kit marque creer "Ma marque"                     # identité de marque → design.md lu par HyperFrames
@@ -432,6 +436,7 @@ Ce qui n'a pas été testé est dit tel quel :
 - **Texte à l'écran** : ne s'incruste dans l'image qu'avec `ffmpeg-full`.
 - **Rythme musical** (`watch-video`) : mesuré seulement sur des impulsions synthétiques, pas sur de la vraie musique.
 - **Durée d'une installation complète** : non mesurée.
+- **Tableau de bord** : affichage vérifié dans WebKit (aperçu macOS) seulement, pas encore essayé par des monteurs.
 
 ---
 
@@ -449,10 +454,12 @@ bin/video-kit ──> tools/video_kit/
    timeline · editing · captions · audio · workflows   P2  montage, sous-titres, audio
    colors · generation · director                      P3  réalisateur, couleurs, ComfyUI
    quality · costs · sbom · packaging_tool             P4  VMAF, coûts, SBOM, paquets
+   dashboard                                           P5  tableau de bord (lecture seule)
 ```
 
-Chaque phase a son point de restauration (`restore/pre-p0` à `restore/pre-p4`). Prochaine étape : **P5,
-l'expérience utilisateur** ([ROADMAP.md](docs/ROADMAP.md)).
+Pas d'éditeur maison : HyperFrames Studio sert au motion, et tes timelines s'ouvrent dans Resolve, Kdenlive ou
+Final Cut. Chaque phase a son point de restauration (`restore/pre-p0` à `restore/pre-p5`)
+([ROADMAP.md](docs/ROADMAP.md)).
 
 ---
 

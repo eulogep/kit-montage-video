@@ -1,0 +1,228 @@
+{
+  "construction_s": 10.2,
+  "espace": {
+    "films": 4,
+    "projets": 2,
+    "marques": 2
+  },
+  "avant": {
+    "commandes": 13,
+    "octets": 5315,
+    "temps_median_s": 3.495,
+    "chemins_a_connaitre": 6
+  },
+  "apres_texte": {
+    "commandes": 1,
+    "octets": 4284,
+    "temps_median_s": 0.744,
+    "chemins_a_connaitre": 0
+  },
+  "apres_page": {
+    "commandes": 1,
+    "temps_median_s": 0.767
+  },
+  "page_octets": 19033,
+  "json_octets": 14994,
+  "questions": [
+    {
+      "question": "Quel film affiche un chiffre sans source ?",
+      "commande_avant": "realiser etat (par film)",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Quel est le verdict qc du dernier rendu de chaque film ?",
+      "commande_avant": "realiser etat (par film)",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Quels retours sont ouverts ou à vérifier ?",
+      "commande_avant": "realiser etat (par film)",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Le dernier rendu correspond-il encore au script ?",
+      "commande_avant": null,
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Le storyboard est-il à jour ?",
+      "commande_avant": null,
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Une maquette peut-elle être publiée (voix) ?",
+      "commande_avant": null,
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Les originaux de chaque projet sont-ils intacts ?",
+      "commande_avant": "projet verifier (par projet)",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Quels projets ont un montage et un export ?",
+      "commande_avant": "projet etat (par projet)",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Où en est le budget du mois ?",
+      "commande_avant": "budget --rapport",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Quelles couleurs de marque sont peu lisibles ?",
+      "commande_avant": "marque verifier (par marque)",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Reste-t-il des mémoires à valider ?",
+      "commande_avant": "memoire liste",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Une erreur se répète-t-elle ?",
+      "commande_avant": "memoire erreurs",
+      "repondue_par_le_tableau": true
+    },
+    {
+      "question": "Quelle est la prochaine action, et avec quelle commande ?",
+      "commande_avant": null,
+      "repondue_par_le_tableau": true
+    }
+  ],
+  "questions_couvertes": "13/13",
+  "questions_sans_commande_avant": 4,
+  "actions": [
+    {
+      "priorite": 1,
+      "type": "film",
+      "cible": "Tuto montage",
+      "message": "v001 non conforme au contrôle qualité"
+    },
+    {
+      "priorite": 1,
+      "type": "projet",
+      "cible": "Rushes",
+      "message": "originaux absents ou modifiés : ne rien livrer avant vérification"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Bande-annonce",
+      "message": "storyboard à (re)faire puis à faire valider"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Bande-annonce",
+      "message": "le script a changé depuis le dernier rendu"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Bande-annonce",
+      "message": "1 retour(s) ouvert(s) à traiter dans le script"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Bande-annonce",
+      "message": "1 retour(s) pris en compte : regarder le rendu et les clore (vous seul)"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Chiffres clés",
+      "message": "1 chiffre(s) sans source ou terme(s) interdit(s) : sourcer ou retirer avant toute publication"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Chiffres clés",
+      "message": "storyboard à faire valider"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Chiffres clés",
+      "message": "aucun rendu : faire la maquette"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Portrait",
+      "message": "storyboard à faire valider"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Portrait",
+      "message": "aucun rendu : faire la maquette"
+    },
+    {
+      "priorite": 2,
+      "type": "film",
+      "cible": "Tuto montage",
+      "message": "1 retour(s) ouvert(s) à traiter dans le script"
+    },
+    {
+      "priorite": 2,
+      "type": "kit",
+      "cible": "budget",
+      "message": "seuil d'alerte atteint : 85 % du budget mensuel utilisé (seuil 80 %)"
+    },
+    {
+      "priorite": 2,
+      "type": "kit",
+      "cible": "budget",
+      "message": "1 estimation(s) non réconciliée(s) avec la facture réelle (video-kit budget --corriger ID --montant … --source …)"
+    },
+    {
+      "priorite": 2,
+      "type": "kit",
+      "cible": "erreurs",
+      "message": "erreur répétée 2 fois sans solution notée : « video-kit montage rendre x »"
+    },
+    {
+      "priorite": 3,
+      "type": "kit",
+      "cible": "mémoire",
+      "message": "2 entrée(s) de mémoire à valider ou oublier"
+    },
+    {
+      "priorite": 3,
+      "type": "marque",
+      "cible": "Pastel",
+      "message": "contraste sous 4,5:1 pour texte/fond, primaire/fond (texte courant peu lisible)"
+    },
+    {
+      "priorite": 3,
+      "type": "projet",
+      "cible": "Rushes",
+      "message": "pas encore de montage (silences, texte, hésitations)"
+    }
+  ],
+  "echelle": [
+    {
+      "films": 5,
+      "projets": 5,
+      "decouverte_s": 0.749,
+      "tableau_median_s": 0.765,
+      "page_octets": 23967
+    },
+    {
+      "films": 20,
+      "projets": 20,
+      "decouverte_s": 0.776,
+      "tableau_median_s": 0.794,
+      "page_octets": 67093
+    },
+    {
+      "films": 50,
+      "projets": 50,
+      "decouverte_s": 0.87,
+      "tableau_median_s": 0.817,
+      "page_octets": 153254
+    }
+  ]
+}

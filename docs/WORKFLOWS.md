@@ -79,6 +79,9 @@ Texte à l'écran et animations : en motion (HyperFrames, §3), puis la scène p
 
 ## 6. Contrôler une machine, les coûts et les composants
 ```bash
+bin/video-kit tableau                                          # où en est-on : actions, films, projets, budget (code 1 = bloquant)
+bin/video-kit tableau --dossier ~/Movies --ouvrir              # retrouver les projets existants, ouvrir la page
+bin/video-kit tableau --integrite                              # originaux vérifiés par SHA-256 (avant livraison)
 bin/video-kit doctor                                           # diagnostic complet (+ --integrite)
 bin/video-kit benchmark --repetitions 5 --warmup               # mesures répétées + VMAF/SSIM/PSNR
 bin/video-kit benchmark --comparer avant.json apres.json       # détection de régressions
