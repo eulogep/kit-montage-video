@@ -7,6 +7,7 @@ compatibilité avec un vrai ComfyUI.
 """
 import http.server
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -462,7 +463,8 @@ class DirectorRenderTests(SandboxCase):
                          {"a": "modifiee", "b": "identique", "c": "identique"})
         self.assertEqual((cmp["de"], cmp["vers"]), (2, 3))
 
-    @unittest.skipUnless(shutil.which("say"), "say absent (macOS seulement)")
+    @unittest.skipUnless(shutil.which("say") and not os.environ.get("CI"),
+                         "say absent ou environnement CI sans session audio macOS")
     def test_render_voice_exact_cues(self):
         from video_kit.editing import envelope
         from video_kit.qc import parse_srt

@@ -162,13 +162,24 @@ def duck(voice: str, music: str, dst: Path, music_gain_db: float = -6.0, thresho
 
 
 def level_in(path: str, ranges: Sequence[Tuple[float, float]], timeout: int = 600) -> Optional[float]:
-    """Niveau RMS moyen (dBFS) sur des plages de temps : sert aux mesures (bruit dans les pauses, etc.)."""
+    """Niveau RMS moyen (dBFS) sur des plages de temps : sert aux mesures (bruit dans les pauses, etc.).
+    Utilise `atrim` (exact à l'échantillon sur FFmpeg 6.x à 9.x ; `aselect` ignore les bornes sur certains WAV en 6.x)."""
     if not ranges:
         return None
-    sel = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in ranges)
-    rc, out = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af",
-                   f"aselect='{sel}',astats=measure_perchannel=none:measure_overall=RMS_level", "-f", "null", "-"],
-                  timeout=timeout)
+    if len(ranges) == 1:
+        a, b = ranges[0]
+        cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af",
+               f"atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,"
+               "astats=measure_perchannel=none:measure_overall=RMS_level", "-f", "null", "-"]
+    else:
+        n = len(ranges)
+        splits = "".join(f"[s{i}]" for i in range(n))
+        trims = [f"[s{i}]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS[t{i}]" for i, (a, b) in enumerate(ranges)]
+        concat = "".join(f"[t{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1,astats=measure_perchannel=none:measure_overall=RMS_level[out]"
+        flt = f"[0:a]asplit={n}{splits};" + ";".join(trims) + ";" + concat
+        cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-filter_complex", flt,
+               "-map", "[out]", "-f", "null", "-"]
+    rc, out = run(cmd, timeout=timeout)
     m = re.findall(r"RMS level dB:\s+(-?[\d.]+|-inf)", out)
     if rc != 0 or not m:
         return None
