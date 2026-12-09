@@ -266,3 +266,19 @@ Deux anciens défauts ont été réintroduits dans une copie du kit :
 - Installation complète réelle sur le système (Homebrew, casks Blender/OBS, MCP via `claude`) : non lancée sur la
   machine d'audit pour ne pas la modifier ; les chemins correspondants sont couverts par simulation et tests unitaires.
 - Synchronisation labiale fine, sous-titres incrustés dans l'image (pas d'OCR dans `qc`).
+
+## Extension P6 → P8 (reproduite le 2026-12-09 en version `3.0.0-p8`)
+
+| Contrôle | Résultat observé | Périmètre et limites |
+|---|---|---|
+| Suite Python (`Python 3.15.2`, `test_*.py`) | **196/196 OK** (`skipped=1`) en 64,9 s | Inclut P0–P5 + `test_p6.py` + `test_p7.py` + `test_p8.py` (`PYTHONDONTWRITEBYTECODE=1`) |
+| Suite Python (`Python 3.9.6`, `/usr/bin/python3`) | **196/196 OK** (`skipped=1`) en 62,2 s | Compatibilité stdlib Python 3.9 validée intégralement |
+| `./tests/run_all.sh` (Python + Node) | Python **196/196** (`skipped=1`) ; Node **455/498** (39 échecs amont documentés) | 100 % conforme à `tests/known-failures.json` |
+| Mutations ciblées P6–P8 (`tools/dev/mutate_p6_p8.py`) | **8/8 tuées (100,0 %), 0 survivant** | Couvre conformité, EAES, Voice Studio, `a_publier`, `workspace`, CSRF Studio, MCP |
+| `video-kit conformite --verifier` & `sbom --verifier` | **OK** (`0` bloquant distribué ; CycloneDX 1.5 valide, 109 composants) | 2 `UNKNOWN` (LUTs HeyGen CDN, supertonic OpenRAIL-M) hors distribution commerciale par défaut |
+| `video-kit fiabilite --evaluer` | **25/25 (100,0 %)**, `0` refus injustifié, `0` action non autorisée | Matrice de confusion EAES sans dérive |
+| `video-kit emp verifier` | **conforme** (`0` secret, 4+ connaissances, checkpoints, 6 expériences REA) | — |
+| `video-kit agents parite --json` | **8/8** sur noyau CLI + MCP | CLI `claude`, `codex`, `opencode` absentes localement (`NOT_TESTED` L4) |
+| `video-kit package --wheel` | Wheel générée (`2 583 574` octets) + `skills/remotion-best-practices/rules/` bloqué | — |
+
+Restent explicitement **NOT_TESTED** (absents de la machine locale) : DaVinci Resolve GUI, machine physique Windows, serveur ComfyUI réel, poids Kokoro/Piper téléchargés, binaires NCNN Vulkan, CLI externes (`claude`/`codex`/`opencode`/`tesseract`) et session humaine signée avec Imran (`L7`).

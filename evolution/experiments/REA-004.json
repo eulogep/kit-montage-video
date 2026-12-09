@@ -1,0 +1,16 @@
+{
+  "id": "REA-004",
+  "phase": "P7.3",
+  "date": "2026-12-09",
+  "probleme_observe": "Comparer objectivement les filtres FFmpeg disponibles sur le poste M1 (`bicubic` vs `lanczos+cas`) face à un master 720p dégradé avant d'installer de lourds modèles neuronaux.",
+  "preuve": "docs/benchmarks/p7-creative-intelligence.json (`comparatif_verite_terrain`).",
+  "hypothese": "L'upscaling `lanczos` + netteté locale douce `cas=0.25` améliore le VMAF perceptuel sur des rushs floutés tout en restant déterministe et sans hallucination.",
+  "solution_proposee": "`tools/video_kit/enhance.py` avec adaptateurs NCNN optionnels en CLI, `--extrait` de prévisualisation et protection `safe_dest`.",
+  "risques": "Un filtre accentué baisse légèrement SSIM (`0,9439` vs `0,9455`) en modifiant les hautes fréquences.",
+  "baseline": "`ffmpeg-bicubic` : VMAF 63,802, SSIM 0,9455, 0,374 s.",
+  "methode_test": "`bench_p7.py` (1 warmup + 3 répétitions) + `test_p7.py`.",
+  "critere_acceptation": "Gain VMAF > +1 point, CV <= 10 %, aucune écriture sur original.",
+  "resultat": "VALIDE : `ffmpeg-lanczos-cas` atteint VMAF 66,070 (+2,27 pts), médiane 0,600 s, CV = 4,7 %, scintillement 9e-05.",
+  "decision": "ADOPT (moteurs NCNN conservés uniquement en adaptateurs CLI externes opt-in).",
+  "rollback": "git checkout restore/pre-p7"
+}

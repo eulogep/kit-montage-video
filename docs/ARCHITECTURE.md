@@ -149,3 +149,9 @@ rétabli par rollback), et met de côté les 7 skills retirées par l'amont si e
 - **Adaptateurs Codex / OpenCode** : seulement après installation testée dans ces outils (absents de la machine d'audit).
 - Tableau de bord : fait en P5 (lecture seule). Éditeur intégré seulement si OpenCut ou un autre éditeur libre
   offre un import de timeline ou une API, ou si des monteurs montrent un besoin que les outils existants ne couvrent pas.
+
+## Évolutions P6 → P8 (2026-12-09)
+- **Gouvernance & continuité (`docs/EAES_EMP_REA.md`)** : `reliability.py` (EAES V4.3, `25/25`), `emp.py` (EMP V1.0), `jobs.py`, `hardware.py`.
+- **Production Readiness (`docs/P6_PRODUCTION_READINESS.md`)** : `compliance.py` (`0` bloquant distribué), `voices.py`, `corpus.py`, `resolve.py`, `generation.py` durci, `qc.py` structuré.
+- **Intelligence créative (`docs/P7_CREATIVE_INTELLIGENCE.md`)** : `reverse.py`, `beatsync.py`, `enhance.py`, veille étendue à 85 dépôts.
+- **Studio professionnel (`docs/P8_PROFESSIONAL_STUDIO.md`)** : `studio.py` (`127.0.0.1` loopback + CSRF + Range), `workspace.py` (extension rétrocompatible `project.json`), `mcp_server.py` (7 outils métier étroits), `agents.py`, `validation.py`.

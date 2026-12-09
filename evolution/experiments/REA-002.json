@@ -1,0 +1,16 @@
+{
+  "id": "REA-002",
+  "phase": "P6.6",
+  "date": "2026-12-09",
+  "probleme_observe": "L'activation d'un cache ComfyUI par défaut sur `generation.generate()` provoquait l'échec du test de non-écrasement P3 (`test_local_generation_downloads_with_provenance`).",
+  "preuve": "Échec initial reproduit dans `test_p3.py` lors de la revue P6.",
+  "hypothese": "Rendre le cache explicitement opt-in (`use_cache: bool = False`, drapeau CLI `--cache`) préserve la sémantique P3 de non-écrasement tout en offrant l'idempotence à la demande.",
+  "solution_proposee": "Paramètre `use_cache=False` par défaut + empreinte SHA-256 de workflow et annulation `/interrupt`.",
+  "risques": "Les utilisateurs doivent passer `--cache` pour réutiliser une génération précédente.",
+  "baseline": "Échec `test_p3.py` avec cache actif par défaut.",
+  "methode_test": "Exécution `test_p3.py` + `test_p6.py` (incluant `use_cache=True`).",
+  "critere_acceptation": "100 % des tests P3 et P6 verts.",
+  "resultat": "VALIDE : 192/192 tests verts.",
+  "decision": "ADOPT (cache par défaut REJECT, opt-in ADOPT).",
+  "rollback": "git checkout f70b434 -- tools/video_kit/generation.py"
+}

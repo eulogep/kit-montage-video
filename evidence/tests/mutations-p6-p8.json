@@ -1,0 +1,56 @@
+{
+  "total": 8,
+  "tues": 8,
+  "survivants": 0,
+  "taux_detection_pct": 100.0,
+  "details": [
+    {
+      "id": "M1_compliance_allow_blocked",
+      "file": "tools/video_kit/compliance.py",
+      "test": "test_p6.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M2_reliability_allow_original_delete",
+      "file": "tools/video_kit/reliability.py",
+      "test": "test_p6.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M3_voices_allow_unknown_commercial",
+      "file": "tools/video_kit/voices.py",
+      "test": "test_p6.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M4_a_publier_allow_apple_say",
+      "file": "skills/a-publier/scripts/a_publier.py",
+      "test": "test_p3.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M5_workspace_allow_unresolved_approval",
+      "file": "tools/video_kit/workspace.py",
+      "test": "test_p8.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M6_workspace_allow_missing_rights",
+      "file": "tools/video_kit/workspace.py",
+      "test": "test_p8.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M7_studio_disable_csrf_check",
+      "file": "tools/video_kit/studio.py",
+      "test": "test_p8.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M8_mcp_bypass_reliability",
+      "file": "tools/video_kit/mcp_server.py",
+      "test": "test_p8.py",
+      "statut": "KILLED"
+    }
+  ]
+}

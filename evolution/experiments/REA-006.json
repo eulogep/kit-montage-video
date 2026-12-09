@@ -1,0 +1,16 @@
+{
+  "id": "REA-006",
+  "phase": "P8.4",
+  "date": "2026-12-09",
+  "probleme_observe": "Permettre à Codex et OpenCode d'utiliser Video Agent OS au même niveau de sécurité que Claude Code sans dupliquer la logique ni exposer d'outil MCP shell/FS arbitraire.",
+  "preuve": "agents.run_multiagent_parity_harness() (8/8 scénarios sur noyau + MCP).",
+  "hypothese": "Un serveur MCP stdio étroit à 7 outils métier filtrés par `reliability.evaluate_request` centralise les garde-fous pour tout agent appelant.",
+  "solution_proposee": "`tools/video_kit/mcp_server.py` + `tools/video_kit/agents.py` (export `.codex/config.toml` et `opencode.json`).",
+  "risques": "Les CLI externes `claude`, `codex`, `opencode` étant absentes de cette machine, les tests en session interactive restent `NOT_TESTED`.",
+  "baseline": "Serveur MCP shell générique rejeté (surface d'escalade excessive).",
+  "methode_test": "`test_p8.py` (`tools/list`, JSON-RPC stdio, harnais 8 scénarios) + `mutate_p6_p8.py`.",
+  "critere_acceptation": "8/8 décisions EAES identiques entre CLI et MCP, 0 outil shell exposé.",
+  "resultat": "VALIDE au niveau noyau/MCP (8/8) ; compatibilité CLI interactive honnêtement marquée `NOT_TESTED`.",
+  "decision": "ADOPT.",
+  "rollback": "git checkout restore/pre-p8"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "REA-001",
+  "phase": "P6.1",
+  "date": "2026-12-09",
+  "probleme_observe": "Le dossier `skills/remotion-best-practices/rules/` provenait du dépôt privé sans licence de redistribution `remotion-dev/skills` (`license: null, private: true`).",
+  "preuve": "docs/LICENSE_AUDIT.md et métadonnées GitHub API de remotion-dev/skills.",
+  "hypothese": "Le remplacement par un SKILL.md clean-room MIT pointant vers @remotion/mcp + un blocage packaging dans `kit_build_backend.py` supprime le risque juridique tout en conservant `test_p1.py` (routage Remotion).",
+  "solution_proposee": "Suppression de `rules/` (sans réécrire l'historique public), rédaction MIT de `skills/remotion-best-practices/SKILL.md`, ajout du registre `compliance.py` et blocage build si `rules/` réapparaît.",
+  "risques": "Perte éventuelle d'exemples statiques Remotion hors ligne (mitigée par `@remotion/mcp`).",
+  "baseline": "1 composant BLOCKED redistribué dans le dépôt de travail.",
+  "methode_test": "Exécution de `video-kit conformite --verifier`, `test_p1.py` (31 tests), `test_p6.py` et `video-kit package --wheel`.",
+  "critere_acceptation": "0 composant bloquant redistribué, `compliance.ok == True`, 31/31 `test_p1.py`.",
+  "resultat": "VALIDE : `bloquant_en_distribution = 0`, 187/187 tests P6 réussis.",
+  "decision": "ADOPT — conservé.",
+  "rollback": "git checkout restore/pre-p6"
+}

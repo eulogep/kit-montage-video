@@ -99,3 +99,13 @@ bin/video-kit memoire erreur --commande "<commande>" --message "<1re ligne de l'
 Code 3 = cette erreur s'est déjà produite : ne pas réessayer à l'identique ; appliquer la solution connue si elle
 est affichée, sinon changer d'approche ou demander. Une fois résolue :
 `bin/video-kit memoire solution <signature> --contenu "<ce qui a marché>" --source "<mesure/utilisateur>"`.
+
+## 8. Workflows créatifs et studio (P6–P8)
+```bash
+bin/video-kit analyser ref.mp4 --recette recipe.json --reconstruire storyboard --dossier ./storyboard
+bin/video-kit rythme monter musique.mp3 --clips p1.mp4 p2.mp4 --style energique --sortie ./silver/clip
+bin/video-kit ameliorer restaurer rush.mp4 --sortie ./silver/rush_propre.mp4 --extrait 3
+bin/video-kit studio --dossier ~/Videos/MonProjet
+bin/video-kit client livrer ~/Videos/MonProjet --version v001
+```
+Voir `docs/P6_PRODUCTION_READINESS.md`, `docs/P7_CREATIVE_INTELLIGENCE.md` et `docs/P8_PROFESSIONAL_STUDIO.md`.

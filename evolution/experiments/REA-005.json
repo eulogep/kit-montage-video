@@ -1,0 +1,16 @@
+{
+  "id": "REA-005",
+  "phase": "P8.1-P8.2",
+  "date": "2026-12-09",
+  "probleme_observe": "Imran a besoin d'une interface interactive pour prévisualiser, lancer des actions simples et annoter au timecode sans compromettre `dashboard.py` statique (CSP default-src 'none') ni embarquer Electron (~200 Mo).",
+  "preuve": "tests/python/test_p8.py + audit externe Electron (REJECT).",
+  "hypothese": "Un serveur HTTP loopback `127.0.0.1` en Python stdlib sécurisé par CSRF par session, Host/Origin strict et streaming `Range` limité au projet offre l'UX sans dupliquer le métier.",
+  "solution_proposee": "`tools/video_kit/studio.py` branché sur `planner`, `reliability`, `editing`, `qc`, `workspace`, `memory`.",
+  "risques": "Dépend d'un navigateur moderne ; validation UX réelle par Imran encore `NOT_TESTED`.",
+  "baseline": "Electron rejeté (poids/surface) ; Tauri reporté (`WATCH`).",
+  "methode_test": "Requêtes HTTP réelles dans `test_p8.py` (CSRF 403, mauvais Host 403, path traversal 403, Range 206, POST silences 200).",
+  "critere_acceptation": "100 % des contrôles d'isolation HTTP réussis + zéro `<script>` ajouté à `dashboard.py`.",
+  "resultat": "VALIDE techniquement (niveau L4/L5 ; niveau L7 en attente de session avec Imran).",
+  "decision": "ADOPT (Electron REJECT).",
+  "rollback": "git checkout restore/pre-p8"
+}

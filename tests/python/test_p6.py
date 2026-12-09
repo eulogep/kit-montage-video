@@ -106,6 +106,18 @@ class ComplianceAndVoicesTests(SandboxCase):
         self.assertFalse(compliance.is_commercial_allowed("CONDITIONAL", obligations_met=False))
         self.assertTrue(compliance.is_commercial_allowed("CONDITIONAL", obligations_met=True))
         self.assertTrue(compliance.is_commercial_allowed("VERIFIED"))
+        # Test négatif : un composant BLOCKED avec redistribution autorisée doit échouer
+        bad_mf = self.tmp / "bad-compliance.json"
+        bad_mf.write_text(json.dumps({
+            "composants": [{
+                "component_id": "x-bad", "version": "1.0", "source_url": "https://example.invalid",
+                "license": "Proprietary", "license_evidence": "none", "commercial_use": False,
+                "redistribution": "allowed", "territorial_restrictions": "none",
+                "obligations": "none", "validation_date": "2026-12-09",
+                "risk_level": "high", "decision": "drop", "status": "BLOCKED",
+            }]
+        }), encoding="utf-8")
+        self.assertFalse(compliance.verify_compliance(path=bad_mf)["ok"])
 
     def test_voice_studio_lexicon_pauses_and_commercial_blocks(self):
         spoken = voices.apply_pronunciation("Imran utilise FFmpeg et LUFS", {"FFmpeg": "èf èf èm pègue", "LUFS": "leufs"})

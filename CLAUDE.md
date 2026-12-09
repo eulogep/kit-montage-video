@@ -77,6 +77,7 @@ Les règles de qualité sont dans `skills/a-publier/references/qualite.md`.
 - 3D : Blender (`/Applications/Blender.app/Contents/MacOS/Blender -b …` pour rendre sans interface).
 - Remotion : licence entreprise obligatoire au-delà de 3 salariés (voir `docs/LICENSE_AUDIT.md`).
 
-## Développer le kit
-Tests : `tests/run_all.sh` (Python 3.9+ ; aucun accès réseau sauf HTTP local). Après modification d'un manifeste :
-`bin/video-kit registry --write-docs`. Docs : `docs/` (audit, architecture, sécurité, licences, feuille de route).
+- **Développer / P6–P8** : Studio local `video-kit studio`, espace client `video-kit client`, rétro-ingénierie `video-kit analyser`, synchro musicale `video-kit rythme`, amélioration vidéo `video-kit ameliorer`, Voice Studio `video-kit voix`, conformité `video-kit conformite --verifier`, fiabilité EAES `video-kit fiabilite --evaluer`, mémoire EMP `video-kit emp verifier`, interopérabilité Resolve `video-kit resolve`, serveur MCP étroit `video-kit mcp-serveur`, multi-agents `video-kit agents`, validation/scorecard `video-kit validation`.
+- **Remotion** : la skill `remotion-best-practices` pointe vers `@remotion/mcp` (remplacement clean-room MIT ; aucun fichier propriétaire redistribué).
+- Tests : `tests/run_all.sh` (Python 3.9+ ; aucun accès réseau sauf HTTP loopback 127.0.0.1). Après modification d'un manifeste :
+`bin/video-kit registry --write-docs`. Docs : `docs/` (audit, architecture, sécurité, licences, feuille de route, `GUIDE_IMRAN.md`).

@@ -295,3 +295,27 @@ n'est tirée. À refaire en P4 avec médiane et écart-type sur 10 essais. La me
 Somme des `SKILL.md` à charger selon le plan : médiane **4 240** octets, moyenne 6 026, maximum 21 980, contre
 57 761 pour toutes les skills ; 10 scénarios sur 21 n’en demandent aucune (outils seuls). Estimation ≈ 4 caractères
 par token. C'est ce que le plan **prescrit**, pas une mesure de ce que Claude charge réellement.
+
+## P7 — Benchmarks Beat Sync, Enhancement et Reverse Engineering (2026-12-09)
+
+Fichier brut complet : `docs/benchmarks/p7-creative-intelligence.json` (reproduit par `tools/dev/bench_p7.py` sur Darwin arm64 M1, Python 3.15.2, FFmpeg 9.0.1).
+
+### Beat Sync 3-bandes + Ellis DP contre estimateur naïf (7 genres synthétiques)
+| Morceau | BPM réel | Legacy naïf | BeatSync P7 | Erreur P7 | F1 battements (tol. 75 ms) | Événements |
+|---|---|---|---|---|---|---|
+| `hip_hop_92` | 92,0 | 91,12 | 92,52 | 0,52 | 1,000 (méd. 3,5 ms) | — |
+| `pop_120` | 120,0 | 120,27 | 120,27 | 0,27 | 1,000 (méd. 3,5 ms) | — |
+| `electro_drop_128` | 128,0 | 130,73 | 127,95 | 0,05 | 0,909 (méd. 2,5 ms) | **1 drop détecté** |
+| `afro_108` | 108,0 | **214,77** (err. octave) | 107,39 | 0,61 | 0,971 (méd. 4,0 ms) | octave corrigée |
+| `instrumental_84` | 84,0 | 83,52 | 83,52 | 0,48 | 0,963 (méd. 4,0 ms) | — |
+| `acoustique_100` | 100,0 | 100,23 | 100,23 | 0,23 | 1,000 (méd. 3,0 ms) | — |
+| `tempo_variable_96_132` | 96 → 132 | 130,73 | 130,73 | — | 0,697 (méd. 4,0 ms) | **1 changement de tempo** |
+
+### Video Enhancement sur master 720p dégradé (360p + bruit)
+| Moteur | Temps médian | VMAF | SSIM | Scintillement temporel |
+|---|---|---|---|---|
+| `ffmpeg-bicubic` | 0,374 s | 63,802 | **0,9455** | 0,00009 |
+| `ffmpeg-lanczos-cas` | 0,600 s (3 rép. + warmup, CV 4,7 %) | **66,070** (+2,27) | 0,9439 | 0,00009 |
+
+### Reverse Engineering (`ref_3_shots.mp4`)
+- 3 plans réels détectés sur 3 (`0,175 s`), tempo retrouvé à `120,27 BPM` pour `120,0`, palette `#DA2523`, `#0FB77E`, `#1B3888`. Limite : médias synthétiques contrôlés ; validation sur corpus réel commercial restant à faire.

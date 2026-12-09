@@ -1,5 +1,30 @@
 # Journal des modifications
 
+## 3.0.0-p8 — 2026-12-09 (branche `video-agent-os/p8-professional-studio`, tag avant P8 : `restore/pre-p8`)
+
+### Ajouté
+- **Studio web local interactif** (`tools/video_kit/studio.py`, `video-kit studio`) : serveur loopback `127.0.0.1` en Python stdlib sans CDN, jeton CSRF `X-Video-Kit-Token`, contrôle `Host`/`Origin`, streaming `Range` (`206`) limité aux médias des projets enregistrés (anti path-traversal `403`), thème sombre/clair WCAG AA, `prefers-reduced-motion`, raccourcis clavier (`Espace`/`J`/`K`/`L`/`M`/`/`). `video-kit tableau` (`dashboard.py`) reste 100 % statique/sans JS.
+- **Espace client local** (`tools/video_kit/workspace.py`, `video-kit client`) : extension rétrocompatible de `project.json["espace_client"]` et `~/.claude/video-kit/clients.json` (brief, droits par média, versions, commentaires horodatés/scène/image, passage automatique `ouvert → a_verifier` sur nouveau rendu sans résolution automatique, approbation bloquée tant que non résolu/QC FAIL/droits manquants, livraison SHA-256).
+- **Serveur MCP étroit & adaptateurs multi-agents** (`mcp_server.py`, `agents.py`) : stdio JSON-RPC 2.0 à 7 outils métier filtrés par `reliability.evaluate_request` (zéro outil shell/FS), générateurs Codex (`.codex/config.toml`) et OpenCode (`opencode.json`), harnais de parité `8/8` sur le noyau (CLI externes `NOT_TESTED` car absentes).
+- **Validation utilisateur & Guide Imran** (`validation.py`, `docs/GUIDE_IMRAN.md`, `docs/P8_PROFESSIONAL_STUDIO.md`) : chronométrage manuel vs assisté, 5 critères UX, préférences SQLite modifiables/supprimables, Scorecard §44 honnête (`L7 NOT_TESTED` sans session signée).
+- Tests : `tests/python/test_p8.py`, 196/196 tests Python verts (3.15.2 et 3.9.6), `8/8` mutations P6–P8 tuées (`tools/dev/mutate_p6_p8.py`).
+
+## 2.7.0-p7 — 2026-12-09 (branche `video-agent-os/p7-creative-intelligence`, tag avant P7 : `restore/pre-p7`)
+
+### Ajouté
+- **Video Reverse Engineering** (`tools/video_kit/reverse.py`, `video-kit analyser`) : `VideoAnalysis` v1 (séparation `observed_patterns` / `inferred_patterns`, neutralisation OCR `sanitize_untrusted_text`), `CreativeRecipe` v1 et reconstruction originale (`storyboard`, `ffmpeg`, `hyperframes`, `remotion`).
+- **Beat Sync multi-bande** (`tools/video_kit/beatsync.py`, `video-kit rythme`) : enveloppe 3 bandes 100 Hz stdlib, estimation anti-octave, suivi Ellis DP, temps forts, changements de tempo, drops/ruptures et 7 styles éditoriaux. Sur 7 genres synthétiques (`bench_p7.py`), corrige l'erreur d'octave sur `afro_108` (`107,39` BPM contre `214,77` naïf, F1 `0,971`).
+- **Video Enhancement Engine** (`tools/video_kit/enhance.py`, `video-kit ameliorer`) : upscale/interpolation/stabilisation/restauration FFmpeg + adaptateurs CLI NCNN optionnels, `--extrait`, scintillement temporel et comparatif vérité terrain (`lanczos+cas` `VMAF 66,07` vs `bicubic` `63,80`, CV `4,7 %`).
+- **Veille GitHub** (`manifests/external-projects.json`) portée à 85 dépôts vérifiés le 2026-12-09.
+
+## 2.6.0-p6 — 2026-12-09 (branche `video-agent-os/p6-production-readiness`, tag avant P6 : `restore/pre-p6`)
+
+### Ajouté
+- **EAES V4.3 & EMP V1.0** (`reliability.py`, `emp.py`, `jobs.py`, `hardware.py`, `START_HERE.md`, `AGENTS.md`, `memory/`, `checkpoints/`) : décisions `EXECUTE`/`CLARIFY`/`ESCALATE`/`DECLINE` (corpus `25/25`), contrats de jobs idempotents + réservations budgétaires + arrêt après 3 échecs.
+- **Conformité licences** (`compliance.py`, `manifests/license-compliance.json`) : retrait clean-room MIT de `skills/remotion-best-practices/rules/` (pointant vers `@remotion/mcp`), verrou packaging, provenance Pixabay des 19 SFX et restrictions Fish Speech.
+- **Voice Studio FR/EN** (`voices.py`, `manifests/voice-providers.json`) : registre de fournisseurs publiables et blocage technique de `say` macOS / droits incertains / clonage sans consentement jusque dans `a_publier.py`.
+- **Corpus réel, Windows, Resolve, ComfyUI & QC étendu** (`corpus.py`, `resolve.py`, `install.ps1`, `ci.yml`, `generation.py`, `qc.py`) : suite 11 cas OTIO/EDL/FCPXML, parseur XML `HTMLParser`, cache ComfyUI opt-in (`--cache`), QC `PASS/WARNING/FAIL/NOT_APPLICABLE/NOT_TESTED` + `--commercial` + `--derogation`.
+
 ## 2.5.0-p5 — 2026-12-09 (branche `video-agent-os/p5`, point de restauration : tag `restore/pre-p5`)
 
 ### Étude des trois niveaux d'interface (mission §13)

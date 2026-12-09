@@ -13,11 +13,11 @@ redistribués conservent leurs licences respectives (voir ci-dessous et `THIRD_P
 |---|---|---|---|
 | Skills HyperFrames (6 dossiers, v0.10.25 depuis P1) | Apache-2.0 | joindre la licence (fait : `third_party/licenses/hyperframes-LICENSE.txt`) ; signaler les modifications (aucune) ; pas de NOTICE upstream | conforme |
 | Polices dans hyperframes/assets/frame-presets (EB Garamond, Inter, JetBrains Mono) | SIL OFL 1.1 | garder le texte OFL (présent) ; ne pas vendre les polices seules | conforme |
-| 19 MP3 d'effets sonores (media-use/audio/assets/sfx) | inclus dans le dépôt HyperFrames sous Apache-2.0 ; pas de licence par fichier | provenance des sons non documentée upstream | **à vérifier avant usage commercial** |
-| LUT de media-use | aucune LUT incluse : téléchargées à la demande depuis un CDN HeyGen (`luts/index.json`) | conditions du CDN non documentées | à vérifier |
+| 19 MP3 d'effets sonores (media-use/audio/assets/sfx) | Pixabay Content License (`CREDITS.md`) | usage commercial/dérivé autorisé, attribution facultative, pas de revente isolée | **CONDITIONAL (documenté en P6)** |
+| LUT de media-use | aucune LUT incluse : téléchargées à la demande depuis un CDN HeyGen (`luts/index.json`) | conditions du CDN non documentées (`UNKNOWN` hors distribution) | à vérifier avant usage commercial |
 | `trusted_program.py` (copié dans a-publier et watch-video) | Apache-2.0 (HyperFrames) | mention de provenance en tête de fichier (fait) | conforme |
 | youtube-marketing | MIT (Aditya Sharma) | garder l'avis de copyright (fait : `LICENCE-amont.txt`) | conforme |
-| remotion-best-practices | **aucune licence** (`remotion-dev/skills`, paquet `private`) | droits réservés par défaut | **redistribution non autorisée explicitement — décision requise** |
+| remotion-best-practices | MIT (clean-room P6 vers `@remotion/mcp`) | ancien dossier `rules/` supprimé sans réécrire l'historique ; verrou `kit_build_backend.py` | **résolu (`VERIFIED`, 0 bloquant distribué)** |
 
 ## 3. Composants installés (non redistribués)
 
@@ -66,7 +66,8 @@ redistribués conservent leurs licences respectives (voir ci-dessous et `THIRD_P
 - **ComfyUI** : GPL-3.0 → piloté par son API.
 - **LTX-Video** : code Apache-2.0, **poids** sous licences séparées (OpenRAIL-M pour 0.9.5 ; LTX-2.x Community License).
 - **pyannote** : code MIT, modèles à accès conditionné sur Hugging Face.
-- **lossless-cut** (GPL-2.0), **HandBrake** (GPL-2.0), **Natron** (GPL-2.0), **Audacity** (GPL) : applications.
+- **Audacity** / **lossless-cut** / **HandBrake** / **Natron** : applications GPL.
+- **fishaudio/fish-speech** (`RESTRICTED`, Fish Audio Community License 1.0, plafond < 500 k$/an) et **MTG/essentia**, **immich-app/immich** (`AGPL-3.0`) : rejetés de l'intégration directe.
 
 ## 5. Contenus produits
 Les licences des outils ne couvrent pas les **contenus** : musique (Content ID), images et vidéos de tiers,

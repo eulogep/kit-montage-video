@@ -123,6 +123,49 @@
       "risques": ["Corpus musical synthétique plus propre que des mixages réels réverbérés"],
       "prochaines_actions": ["Créer tag restore/pre-p8 et implémenter P8 (Workspace, Studio GUI, MCP/Agents, Validation Imran)"],
       "procedure_restauration": "git checkout restore/pre-p7"
+    },
+    {
+      "id": "p8-ready",
+      "version": "3.0.0-p8",
+      "commit": "p8-professional-studio-ready",
+      "branche": "video-agent-os/p8-professional-studio",
+      "date": "2026-12-09T18:50:00+00:00",
+      "fonctionnalites_terminees": [
+        "Module 11 : Studio interactif local loopback 127.0.0.1 sécurisé par CSRF/Host/Origin/Range (studio.py)",
+        "Module 12 : Espace client rétrocompatible project.json + clients.json + approbation bloquée sans droits/QC/résolution humaine (workspace.py)",
+        "Module 13 : Serveur MCP stdio 7 outils métier + adaptateurs Codex/OpenCode + harnais parité 8/8 noyau (mcp_server.py, agents.py)",
+        "Module 14 : Protocole validation Imran, scorecard §44 honnête (validation.py) et guide non technique docs/GUIDE_IMRAN.md",
+        "Mutations P6–P8 (8/8 tuées, 0 survivant) + wheel PEP 517 3.0.0 vérifiée + 6 expériences REA documentées"
+      ],
+      "fonctionnalites_non_validees": [
+        "Session réelle d'utilisation et d'écoute avec Imran (NOT_TESTED — L7 en attente)",
+        "CLI externes claude / codex / opencode en exécution interactive (absentes localement, L4 noyau vérifié)",
+        "Import DaVinci Resolve GUI, machine Windows physique, serveur ComfyUI réel, poids Kokoro/Piper, NCNN Vulkan"
+      ],
+      "tests_executes": [
+        "Python 3.15.2 unittest discover (196 tests)",
+        "Python 3.9.6 unittest discover (196 tests)",
+        "tests/run_all.sh (Python 196 + Node 498)",
+        "tools/dev/mutate_p6_p8.py (8 mutations ciblées)"
+      ],
+      "resultats": {
+        "python_315": "196/196 OK (skipped=1)",
+        "python_39": "196/196 OK (skipped=1)",
+        "node": "455/498 OK (39 échecs amont connus)",
+        "mutations_p6_p8": "8/8 KILLED (100%)",
+        "wheel": "kit_montage_video-3.0.0-py3-none-any.whl (2583574 octets)"
+      },
+      "decisions_architecturales": [
+        "Studio web loopback stdlib sans Electron et sans casser dashboard.py statique",
+        "MCP métier étroit à 7 outils filtrés par reliability.evaluate_request",
+        "Scorecard produit calculé exclusivement sur preuves locales (pas de L7 synthétique)"
+      ],
+      "incidents": ["INC-008 résolu : alignement Paths.state_dir, Memory.memoires/db, planner.make_plan et reliability.evaluate_request"],
+      "hypotheses": ["Un monteur non développeur gagnera en autonomie grâce aux libellés métier simples du Studio + guide Imran"],
+      "blocages": ["Disponibilité d'Imran pour L7, logiciels externes non installés sur le poste d'audit"],
+      "risques": ["L'ergonomie finale du Studio reste à confirmer avec Imran en situation réelle"],
+      "prochaines_actions": ["Organiser la session pilote L7 avec Imran (docs/GUIDE_IMRAN.md), tester l'import Resolve et pousser sur GitHub avec accord du propriétaire"],
+      "procedure_restauration": "git checkout restore/pre-p8"
     }
   ]
 }

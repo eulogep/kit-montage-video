@@ -61,3 +61,25 @@ tests, documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
 | Accessibilité | contraste WCAG AA, clavier | ✅ contraste ≥ 4,5:1 de toutes les couleurs de texte dans les deux thèmes (test) ; lien d'évitement, en-têtes de tableaux. ⏸ lecteurs d'écran non testés |
 | Validation par des monteurs | retours d'usage | ⏸ aucun utilisateur réel interrogé : le besoin est mesuré, pas observé |
 | Éditeur intégré (timeline, prévisualisation) | seulement si les outils existants ne suffisent pas | ⏸ non justifié aujourd'hui ; à revoir si OpenCut publie un import de timeline ou une API |
+
+## P6 — Production Readiness ✅ (socle vérifié ; matériel externe/utilisateur tracé) (2026-12-09)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| EAES V4.3 & EMP V1.0 (`reliability.py`, `emp.py`, `jobs.py`) | corpus comportemental 100 % ; 0 secret versionné | ✅ 25/25 cas (`0` refus injustifié, `0` action non autorisée) ; `emp verifier` OK |
+| Conformité licences & retrait `remotion-best-practices/rules/` | 0 bloquant redistribué ; `sbom --verifier` OK | ✅ `bloquant_en_distribution = 0`, 19 SFX Pixabay documentés (`CONDITIONAL`) |
+| Voice Studio FR/EN (`voices.py`) + blocage `a_publier` | 0 voix maquette/inconnue livrée commercialement | ✅ blocage vérifié + mutation test ; ⏸ poids Kokoro/Piper et écoute Imran `NOT_TESTED` (L4) |
+| Corpus réel (`corpus.py`), Windows CI, Resolve (`resolve.py`), ComfyUI (`generation.py`) | 11 cas OTIO/EDL/FCPXML + CI Windows + cache ComfyUI opt-in | ✅ conformité spec 11/11, Windows CI + `install.ps1` durcis ; ⏸ Resolve GUI, Windows physique et ComfyUI réel `NOT_TESTED`/`SIMULATED` (L4) |
+
+## P7 — Creative Intelligence ✅ (sur médias synthétiques contrôlés) (2026-12-09)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| Video Reverse Engineering (`reverse.py`) | `VideoAnalysis` → `CreativeRecipe` → 4 cibles originales | ✅ 3/3 plans détectés, séparation `observed`/`inferred`, filtre anti-injection OCR ; ⏸ `tesseract` absent (L2 OCR) |
+| Beat Sync multi-bande (`beatsync.py`) | comparatif 7 genres vs naïf ; 7 styles éditoriaux | ✅ `afro_108` à `107,39` BPM (vs erreur d'octave `214,77`), F1 `0,971`, drop & changement de tempo détectés ; ⏸ corpus musical réel commercial `NOT_TESTED` |
+| Video Enhancement (`enhance.py`) & Veille (`external-projects.json`) | VMAF/SSIM/PSNR/scintillement mesurés ; 85 dépôts audités | ✅ `lanczos+cas` VMAF `66,07` vs `bicubic` `63,80` (CV `4,7 %`) ; ⏸ NCNN Vulkan absents (L4) |
+
+## P8 — Professional Studio ✅ techniquement / ⏸ validation humaine Imran (2026-12-09)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| Studio web local (`studio.py`) & Espace client (`workspace.py`) | HTTP loopback+CSRF+Host+Range `403`/`206` ; cycle version/commentaire/livraison | ✅ testé HTTP réel + 8/8 mutations tuées ; `dashboard.py` préservé sans JS |
+| MCP étroit (7 outils) & Multi-agents (`mcp_server.py`, `agents.py`) | parité 8/8 sur noyau + adaptateurs Codex/OpenCode | ✅ 8/8 sur noyau/MCP ; ⏸ CLI `claude`/`codex`/`opencode` absentes (`NOT_TESTED`, L4) |
+| Validation Imran & Guide (`validation.py`, `GUIDE_IMRAN.md`) | protocole chronométré + scorecard §44 + guide sans jargon | ✅ code + tests prêts ; ⏸ session réelle avec Imran `NOT_TESTED` (L7) |

@@ -2,7 +2,7 @@
   "schema": 1,
   "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
   "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
-  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "retro-ingenierie-video", "reverse-video", "style-episode", "synchronisation-musicale", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "amelioration-video", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom", "tableau-de-bord"],
+  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "retro-ingenierie-video", "reverse-video", "style-episode", "synchronisation-musicale", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "amelioration-video", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "espace-client", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom", "tableau-de-bord", "studio-interactif", "serveur-mcp-agents"],
   "capabilities": {
     "projet": {
       "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
@@ -283,6 +283,33 @@
       "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichier amélioré + .provenance.json"],
       "confidence": "mesuré sur masters dégradés (VMAF/SSIM/PSNR/scintillement dans docs/benchmarks/p7-creative-intelligence.json)",
       "steps": ["video-kit ameliorer analyser <video>", "video-kit ameliorer upscale|interpoler|stabiliser|restaurer <src> --sortie <dst> [--extrait 3]"]
+    },
+    "studio-interactif": {
+      "title": "Studio web local interactif loopback 127.0.0.1 sécurisé par CSRF",
+      "keywords": ["video-kit studio", "studio interactif", "interface graphique interactive"],
+      "skills": [], "tools": ["video-kit studio"], "components": [],
+      "cost": "gratuit", "network": "127.0.0.1 uniquement (boucle locale)", "uploads_media": false,
+      "writes": ["gold/", "silver/", "project.json"],
+      "confidence": "testé (serveur loopback réel + tests CSRF/Host/Range/403)",
+      "steps": ["video-kit studio [--dossier <racine>] [--sans-ouvrir]"]
+    },
+    "espace-client": {
+      "title": "Espace client local : briefs, droits, versions, commentaires horodatés, approbation, livraison",
+      "keywords": ["espace client", "commentaire horodate", "validation client", "livraison client", "video-kit client"],
+      "skills": [], "tools": ["video-kit client"], "components": [],
+      "cost": "gratuit", "network": "aucun (local-first)", "uploads_media": false,
+      "writes": ["~/.claude/video-kit/clients.json", "project.json", "gold/livraison-*/"],
+      "confidence": "testé (cycle complet P8 + blocage validation commerciale)",
+      "steps": ["video-kit client creer <id> --nom <nom>", "video-kit client attacher <projet> --client <id>", "video-kit client version|commenter|resoudre|approuver|livrer <projet> ..."]
+    },
+    "serveur-mcp-agents": {
+      "title": "Serveur MCP métier étroit + adaptateurs Claude Code / Codex / OpenCode",
+      "keywords": ["serveur mcp", "mcp-serveur", "adaptateur codex", "opencode", "multi-agents"],
+      "skills": [], "tools": ["video-kit mcp-serveur", "video-kit agents"], "components": [],
+      "cost": "gratuit", "network": "stdio local uniquement", "uploads_media": false,
+      "writes": ["aucun (sauf export explicite .codex/config.toml ou opencode.json)"],
+      "confidence": "L4 noyau + JSON-RPC MCP testés ; CLI Codex/OpenCode/Claude absentes localement (NOT_TESTED)",
+      "steps": ["video-kit agents parite", "video-kit agents exporter --cible codex|opencode --dossier <dir>"]
     }
   },
   "production": ["montage-ffmpeg", "amelioration-video", "synchronisation-musicale", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "retro-ingenierie-video", "reverse-video", "style-episode", "livraison", "realisateur", "generation-locale"]

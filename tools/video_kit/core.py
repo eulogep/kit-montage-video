@@ -407,6 +407,15 @@ def copytree_clean(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst, ignore=lambda _d, names: [n for n in names if _ignored(n)])
 
 
+def atomic_write(path: Path, content: str, encoding: str = "utf-8") -> None:
+    """Écriture atomique via fichier temporaire puis os.replace."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(f".{p.name}.{uuid.uuid4().hex[:6]}.tmp")
+    tmp.write_text(content, encoding=encoding)
+    os.replace(tmp, p)
+
+
 # --------------------------------------------------------------------- état
 class State:
     """État persistant (~/.claude/video-kit/state.json) avec journal de transactions."""

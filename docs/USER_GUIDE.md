@@ -98,3 +98,6 @@ et rien n'est effacé (les fichiers retirés sont mis de côté dans `~/.claude/
 ## 8. Vos vidéos restent à vous
 Les analyses et transcriptions se font sur votre ordinateur. Le kit garde en cache les transcriptions (pour aller
 plus vite la fois suivante), jamais les images ni les vidéos.
+
+## 9. Nouveautés P6–P8 et guide monteur simplifié
+Consultez **`docs/GUIDE_IMRAN.md`** pour le guide pas-à-pas sans jargon (Studio interactif `video-kit studio`, espace client `video-kit client`, synchro musicale `video-kit rythme`, amélioration vidéo `video-kit ameliorer --extrait 3`, rétro-ingénierie `video-kit analyser` et validation `video-kit validation`).

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "mis_a_jour": "2026-12-09T05:01:00+00:00",
+  "mis_a_jour": "2026-12-09T18:48:00+00:00",
   "connaissances": [
     {
       "id": "K-001",
@@ -52,11 +52,53 @@
       "source": "ADR-003",
       "date": "2026-12-09",
       "confiance": "haute",
-      "statut_validation": "IMPLEMENTED",
-      "niveau_preuve": "L2",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
+      "version_concernee": "3.0.0-p8",
+      "conditions_validite": "Interface web locale mono-utilisateur ; validation humaine Imran encore en attente.",
+      "preuves": ["memory/decisions/ADR-001-architecture-p6-p8.md", "tools/video_kit/studio.py", "tests/python/test_p8.py"]
+    },
+    {
+      "id": "K-005",
+      "categorie": "fait_verifie",
+      "titre": "Retrait clean-room Remotion et blocage voix maquette",
+      "resume": "skills/remotion-best-practices/rules/ supprimé de l'arbre distribué et bloqué au packaging ; remotion-best-practices réécrit sous MIT (@remotion/mcp). Voix say (§2.F) et droits UNKNOWN/RESTRICTED bloqués techniquement avant livraison commerciale.",
+      "source": "tools/video_kit/compliance.py, tools/video_kit/voices.py",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
       "version_concernee": "2.6.0-p6",
-      "conditions_validite": "Interface web locale mono-utilisateur.",
-      "preuves": ["memory/decisions/ADR-001-architecture-p6-p8.md"]
+      "conditions_validite": "Historique Git amont intact (aucun force-push) ; poids locaux Kokoro/Piper non installés.",
+      "preuves": ["docs/LICENSE_AUDIT.md", "evidence/tests/mutations-p6-p8.json"]
+    },
+    {
+      "id": "K-006",
+      "categorie": "fait_verifie",
+      "titre": "Beat Sync 3-bandes + Ellis DP contre erreur d'octave et Enhancement Lanczos+CAS",
+      "resume": "Enveloppe 3 bandes 100 Hz stdlib corrige l'erreur d'octave (107,39 vs 214,77 BPM sur afro_108, F1 0,971) et détecte drops/changements de tempo. ffmpeg-lanczos-cas atteint VMAF 66,07 vs 63,80 bicubic (CV 4,7 %).",
+      "source": "tools/dev/bench_p7.py",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
+      "version_concernee": "2.7.0-p7",
+      "conditions_validite": "Mesures sur médias synthétiques contrôlés (corpus commercial réel et NCNN Vulkan non testés).",
+      "preuves": ["evidence/benchmarks/p7-creative-intelligence.json"]
+    },
+    {
+      "id": "K-007",
+      "categorie": "fait_verifie",
+      "titre": "Garde-fous P8 Studio CSRF, Workspace et MCP étroit",
+      "resume": "Les approbations commerciales exigent résolution humaine explicite des retours, QC non FAIL et droits médias validés ; Studio vérifie CSRF+Host+Origin+Range ; MCP expose 7 outils filtrés par EAES (8/8 mutations détectées).",
+      "source": "tools/dev/mutate_p6_p8.py",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
+      "version_concernee": "3.0.0-p8",
+      "conditions_validite": "CLI externes claude/codex/opencode et session humaine Imran encore NOT_TESTED.",
+      "preuves": ["evidence/tests/mutations-p6-p8.json", "tests/python/test_p8.py"]
     }
   ]
 }

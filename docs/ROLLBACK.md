@@ -30,8 +30,12 @@ déplacé dans `~/.claude/video-kit/backups/annule-<transaction>/`. Vider ce dos
 `state.json` illisible est mis de côté (`state.corrompu-xxxx.json`) et un état vierge est créé. Les sauvegardes
 restent dans `~/.claude/video-kit/backups/<transaction>/` et peuvent être recopiées à la main.
 
-## Revenir à l'ancien kit (avant P0)
-Le dépôt contient le tag `restore/pre-p0` : `git checkout restore/pre-p0`.
+## Revenir à l'ancien kit (avant P0 / avant P6 / P7 / P8)
+Le dépôt contient les tags de restauration vérifiés :
+- `git checkout restore/pre-p0` (avant consolidation P0)
+- `git checkout restore/pre-p6` (état `2.5.0-p5` sur `main` @ `f70b434`)
+- `git checkout restore/pre-p7` (état `2.6.0-p6` fin de P6)
+- `git checkout restore/pre-p8` (état `2.7.0-p7` fin de P7)
 
 ## Mémoire, marques, projets
 - `video-kit memoire reinitialiser` déplace `memory.db` et `config.json` dans `backups/memoire-<date>/` ; les recopier

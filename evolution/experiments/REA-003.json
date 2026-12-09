@@ -1,0 +1,16 @@
+{
+  "id": "REA-003",
+  "phase": "P7.2",
+  "date": "2026-12-09",
+  "probleme_observe": "Un estimateur naïf par crêtes d'amplitude commet une erreur d'octave (214,77 BPM au lieu de 108 BPM sur contretemps `afro_108`) et ne détecte ni downbeats ni changements de tempo.",
+  "preuve": "docs/benchmarks/p7-creative-intelligence.json (`afro_108`: erreur_bpm_legacy = 106,77 BPM).",
+  "hypothese": "Une enveloppe 3 bandes en Python stdlib + autocorrélation avec prior log-normal centré à 118 BPM + DP d'Ellis corrige l'octave sans dépendance NumPy/Librosa.",
+  "solution_proposee": "`tools/video_kit/beatsync.py` + 7 styles éditoriaux respectant `min_plan_s` et la variété des plans.",
+  "risques": "Performances à confirmer sur morceaux polyphoniques commerciaux réverbérés.",
+  "baseline": "Estimateur naïf crêtes : erreur 106,77 BPM sur `afro_108`, 0 drop détecté.",
+  "methode_test": "`tools/dev/bench_p7.py` sur 7 genres synthétiques + `test_p7.py`.",
+  "critere_acceptation": "Erreur BPM <= 2 BPM sur tempos fixes, 0 erreur d'octave, F1 >= 0,90.",
+  "resultat": "VALIDE : `afro_108` à 107,39 BPM (erreur 0,61 ; F1 = 0,971), `electro_drop_128` 1 drop détecté, `tempo_variable` 1 changement détecté.",
+  "decision": "ADOPT (avec limite documentée : corpus synthétique).",
+  "rollback": "git checkout restore/pre-p7"
+}

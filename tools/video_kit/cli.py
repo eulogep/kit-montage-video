@@ -537,6 +537,113 @@ def _cmd_sous_titres(a: argparse.Namespace) -> int:
     res = W.subtitles(ws, a.media, a.timeline, a.modele, a.langue, a.marque, a.preset, a.karaoke,
                       a.max_caracteres, a.max_cps)
     _print_result(res, a.json)
+    return 0
+
+
+def _cmd_client(a: argparse.Namespace) -> int:
+    from . import workspace as WS
+    if a.action == "creer":
+        res = WS.register_client(a.client_id, a.nom, contact=a.contact, notes=a.notes)
+    elif a.action == "lister":
+        res = WS.load_clients()
+    elif a.action == "attacher":
+        res = WS.attach_project(Path(a.projet), a.client, objectif=a.objectif, livraison_prevue=a.livraison, notes_brief=a.notes)
+    elif a.action == "droits":
+        res = WS.set_asset_rights(Path(a.projet), a.media, a.licence, autorise_commercial=a.commercial, source=a.source)
+    elif a.action == "version":
+        qc_rep = json.loads(Path(a.qc_json).read_text(encoding="utf-8")) if a.qc_json else None
+        res = WS.register_version(Path(a.projet), Path(a.fichier), label=a.label, qc_report=qc_rep, notes=a.notes)
+    elif a.action == "commenter":
+        res = WS.add_comment(Path(a.projet), a.version, a.auteur, a.texte, timestamp_s=a.temps, scene=a.scene, frame=a.image, is_correction=not a.note)
+    elif a.action == "resoudre":
+        res = WS.resolve_comment(Path(a.projet), a.commentaire, a.validateur, resolution_note=a.note)
+    elif a.action == "approuver":
+        res = WS.approve_version(Path(a.projet), a.version, a.validateur, commercial_delivery=a.commercial)
+    elif a.action == "livrer":
+        res = WS.create_delivery_bundle(Path(a.projet), a.version, dest_dir=Path(a.sortie) if a.sortie else None)
+    elif a.action == "etat":
+        res = WS.workspace_summary(Path(a.projet))
+    else:
+        return 2
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_studio(a: argparse.Namespace) -> int:
+    from . import studio as ST
+    roots = tuple(Path(r) for r in (a.dossier or []))
+    srv, url = ST.start_studio(port=a.port, open_browser=not a.sans_ouvrir, extra_roots=roots)
+    if a.json:
+        _print_result({"url": url, "host": "127.0.0.1", "port": srv.server_address[1]}, True)
+        if a.once:
+            srv.server_close()
+            return 0
+    else:
+        print(f"Video Agent OS Studio actif sur {url} (Ctrl+C pour quitter)")
+    if a.once:
+        srv.server_close()
+        return 0
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def _cmd_mcp_serveur(a: argparse.Namespace) -> int:
+    from . import mcp_server as MCP
+    return MCP.serve_stdio()
+
+
+def _cmd_agents(a: argparse.Namespace) -> int:
+    from . import agents as AG
+    if a.action == "audit":
+        res = AG.audit_skills_contracts()
+        _print_result(res, a.json)
+        return 0 if res["coherente"] else 2
+    if a.action == "parite":
+        res = AG.run_multiagent_parity_harness()
+        _print_result(res, a.json)
+        return 0 if res["reussis"] == res["total"] else 2
+    if a.action == "exporter":
+        dest = Path(a.dossier)
+        files: List[str] = []
+        if a.cible in ("codex", "tous"):
+            files.extend(AG.export_codex_adapter(dest, overwrite=a.ecraser))
+        if a.cible in ("opencode", "tous"):
+            files.extend(AG.export_opencode_adapter(dest, overwrite=a.ecraser))
+        _print_result({"fichiers": files, "cible": a.cible}, a.json)
+        return 0
+    return 2
+
+
+def _cmd_validation(a: argparse.Namespace) -> int:
+    from . import validation as VL
+    if a.action == "init":
+        res = VL.init_session(a.session)
+    elif a.action == "benchmark":
+        res = VL.record_benchmark_run(
+            a.session, a.workflow, a.mode,
+            a.preparation, a.generation, a.rendu, a.actif, a.attente, a.correction,
+            manipulations_count=a.manipulations, cout_eur=a.cout, notes=a.notes,
+        )
+    elif a.action == "comparer":
+        res = VL.compare_manual_vs_assisted(a.session)
+    elif a.action == "ux":
+        scores = {k: getattr(a, k) for k in VL.UX_CRITERIA if getattr(a, k) is not None}
+        res = VL.record_ux_feedback(
+            a.session, a.tache, scores, citation=a.citation, difficulte=a.difficulte,
+            gravite=a.gravite, preference_a_memoriser=a.preference,
+        )
+    elif a.action == "preferences":
+        res = VL.manage_preference(a.op, pref_id=a.id, new_content=a.texte)
+    elif a.action == "scorecard":
+        res = VL.compute_scorecard()
+    else:
+        return 2
+    _print_result(res, True if a.action == "scorecard" and a.json else a.json)
     return 0 if all(c["ok"] for c in res["controle"]) else 1
 
 
@@ -561,6 +668,113 @@ def _cmd_audio(a: argparse.Namespace) -> int:
         res["apres"] = A.measure(str(dst))
     res["sortie"] = str(dst)
     _print_result(res, a.json)
+    return 0
+
+
+def _cmd_client(a: argparse.Namespace) -> int:
+    from . import workspace as WS
+    if a.action == "creer":
+        res = WS.register_client(a.client_id, a.nom, contact=a.contact, notes=a.notes)
+    elif a.action == "lister":
+        res = WS.load_clients()
+    elif a.action == "attacher":
+        res = WS.attach_project(Path(a.projet), a.client, objectif=a.objectif, livraison_prevue=a.livraison, notes_brief=a.notes)
+    elif a.action == "droits":
+        res = WS.set_asset_rights(Path(a.projet), a.media, a.licence, autorise_commercial=a.commercial, source=a.source)
+    elif a.action == "version":
+        qc_rep = json.loads(Path(a.qc_json).read_text(encoding="utf-8")) if a.qc_json else None
+        res = WS.register_version(Path(a.projet), Path(a.fichier), label=a.label, qc_report=qc_rep, notes=a.notes)
+    elif a.action == "commenter":
+        res = WS.add_comment(Path(a.projet), a.version, a.auteur, a.texte, timestamp_s=a.temps, scene=a.scene, frame=a.image, is_correction=not a.note)
+    elif a.action == "resoudre":
+        res = WS.resolve_comment(Path(a.projet), a.commentaire, a.validateur, resolution_note=a.note)
+    elif a.action == "approuver":
+        res = WS.approve_version(Path(a.projet), a.version, a.validateur, commercial_delivery=a.commercial)
+    elif a.action == "livrer":
+        res = WS.create_delivery_bundle(Path(a.projet), a.version, dest_dir=Path(a.sortie) if a.sortie else None)
+    elif a.action == "etat":
+        res = WS.workspace_summary(Path(a.projet))
+    else:
+        return 2
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_studio(a: argparse.Namespace) -> int:
+    from . import studio as ST
+    roots = tuple(Path(r) for r in (a.dossier or []))
+    srv, url = ST.start_studio(port=a.port, open_browser=not a.sans_ouvrir, extra_roots=roots)
+    if a.json:
+        _print_result({"url": url, "host": "127.0.0.1", "port": srv.server_address[1]}, True)
+        if a.once:
+            srv.server_close()
+            return 0
+    else:
+        print(f"Video Agent OS Studio actif sur {url} (Ctrl+C pour quitter)")
+    if a.once:
+        srv.server_close()
+        return 0
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def _cmd_mcp_serveur(a: argparse.Namespace) -> int:
+    from . import mcp_server as MCP
+    return MCP.serve_stdio()
+
+
+def _cmd_agents(a: argparse.Namespace) -> int:
+    from . import agents as AG
+    if a.action == "audit":
+        res = AG.audit_skills_contracts()
+        _print_result(res, a.json)
+        return 0 if res["coherente"] else 2
+    if a.action == "parite":
+        res = AG.run_multiagent_parity_harness()
+        _print_result(res, a.json)
+        return 0 if res["reussis"] == res["total"] else 2
+    if a.action == "exporter":
+        dest = Path(a.dossier)
+        files: List[str] = []
+        if a.cible in ("codex", "tous"):
+            files.extend(AG.export_codex_adapter(dest, overwrite=a.ecraser))
+        if a.cible in ("opencode", "tous"):
+            files.extend(AG.export_opencode_adapter(dest, overwrite=a.ecraser))
+        _print_result({"fichiers": files, "cible": a.cible}, a.json)
+        return 0
+    return 2
+
+
+def _cmd_validation(a: argparse.Namespace) -> int:
+    from . import validation as VL
+    if a.action == "init":
+        res = VL.init_session(a.session)
+    elif a.action == "benchmark":
+        res = VL.record_benchmark_run(
+            a.session, a.workflow, a.mode,
+            a.preparation, a.generation, a.rendu, a.actif, a.attente, a.correction,
+            manipulations_count=a.manipulations, cout_eur=a.cout, notes=a.notes,
+        )
+    elif a.action == "comparer":
+        res = VL.compare_manual_vs_assisted(a.session)
+    elif a.action == "ux":
+        scores = {k: getattr(a, k) for k in VL.UX_CRITERIA if getattr(a, k) is not None}
+        res = VL.record_ux_feedback(
+            a.session, a.tache, scores, citation=a.citation, difficulte=a.difficulte,
+            gravite=a.gravite, preference_a_memoriser=a.preference,
+        )
+    elif a.action == "preferences":
+        res = VL.manage_preference(a.op, pref_id=a.id, new_content=a.texte)
+    elif a.action == "scorecard":
+        res = VL.compute_scorecard()
+    else:
+        return 2
+    _print_result(res, True if a.action == "scorecard" and a.json else a.json)
     return 0
 
 
@@ -714,6 +928,113 @@ def _cmd_generer(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_client(a: argparse.Namespace) -> int:
+    from . import workspace as WS
+    if a.action == "creer":
+        res = WS.register_client(a.client_id, a.nom, contact=a.contact, notes=a.notes)
+    elif a.action == "lister":
+        res = WS.load_clients()
+    elif a.action == "attacher":
+        res = WS.attach_project(Path(a.projet), a.client, objectif=a.objectif, livraison_prevue=a.livraison, notes_brief=a.notes)
+    elif a.action == "droits":
+        res = WS.set_asset_rights(Path(a.projet), a.media, a.licence, autorise_commercial=a.commercial, source=a.source)
+    elif a.action == "version":
+        qc_rep = json.loads(Path(a.qc_json).read_text(encoding="utf-8")) if a.qc_json else None
+        res = WS.register_version(Path(a.projet), Path(a.fichier), label=a.label, qc_report=qc_rep, notes=a.notes)
+    elif a.action == "commenter":
+        res = WS.add_comment(Path(a.projet), a.version, a.auteur, a.texte, timestamp_s=a.temps, scene=a.scene, frame=a.image, is_correction=not a.note)
+    elif a.action == "resoudre":
+        res = WS.resolve_comment(Path(a.projet), a.commentaire, a.validateur, resolution_note=a.note)
+    elif a.action == "approuver":
+        res = WS.approve_version(Path(a.projet), a.version, a.validateur, commercial_delivery=a.commercial)
+    elif a.action == "livrer":
+        res = WS.create_delivery_bundle(Path(a.projet), a.version, dest_dir=Path(a.sortie) if a.sortie else None)
+    elif a.action == "etat":
+        res = WS.workspace_summary(Path(a.projet))
+    else:
+        return 2
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_studio(a: argparse.Namespace) -> int:
+    from . import studio as ST
+    roots = tuple(Path(r) for r in (a.dossier or []))
+    srv, url = ST.start_studio(port=a.port, open_browser=not a.sans_ouvrir, extra_roots=roots)
+    if a.json:
+        _print_result({"url": url, "host": "127.0.0.1", "port": srv.server_address[1]}, True)
+        if a.once:
+            srv.server_close()
+            return 0
+    else:
+        print(f"Video Agent OS Studio actif sur {url} (Ctrl+C pour quitter)")
+    if a.once:
+        srv.server_close()
+        return 0
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def _cmd_mcp_serveur(a: argparse.Namespace) -> int:
+    from . import mcp_server as MCP
+    return MCP.serve_stdio()
+
+
+def _cmd_agents(a: argparse.Namespace) -> int:
+    from . import agents as AG
+    if a.action == "audit":
+        res = AG.audit_skills_contracts()
+        _print_result(res, a.json)
+        return 0 if res["coherente"] else 2
+    if a.action == "parite":
+        res = AG.run_multiagent_parity_harness()
+        _print_result(res, a.json)
+        return 0 if res["reussis"] == res["total"] else 2
+    if a.action == "exporter":
+        dest = Path(a.dossier)
+        files: List[str] = []
+        if a.cible in ("codex", "tous"):
+            files.extend(AG.export_codex_adapter(dest, overwrite=a.ecraser))
+        if a.cible in ("opencode", "tous"):
+            files.extend(AG.export_opencode_adapter(dest, overwrite=a.ecraser))
+        _print_result({"fichiers": files, "cible": a.cible}, a.json)
+        return 0
+    return 2
+
+
+def _cmd_validation(a: argparse.Namespace) -> int:
+    from . import validation as VL
+    if a.action == "init":
+        res = VL.init_session(a.session)
+    elif a.action == "benchmark":
+        res = VL.record_benchmark_run(
+            a.session, a.workflow, a.mode,
+            a.preparation, a.generation, a.rendu, a.actif, a.attente, a.correction,
+            manipulations_count=a.manipulations, cout_eur=a.cout, notes=a.notes,
+        )
+    elif a.action == "comparer":
+        res = VL.compare_manual_vs_assisted(a.session)
+    elif a.action == "ux":
+        scores = {k: getattr(a, k) for k in VL.UX_CRITERIA if getattr(a, k) is not None}
+        res = VL.record_ux_feedback(
+            a.session, a.tache, scores, citation=a.citation, difficulte=a.difficulte,
+            gravite=a.gravite, preference_a_memoriser=a.preference,
+        )
+    elif a.action == "preferences":
+        res = VL.manage_preference(a.op, pref_id=a.id, new_content=a.texte)
+    elif a.action == "scorecard":
+        res = VL.compute_scorecard()
+    else:
+        return 2
+    _print_result(res, True if a.action == "scorecard" and a.json else a.json)
+    return 0
+
+
 def _cmd_emp(a: argparse.Namespace) -> int:
     from . import emp as EMP
     if a.action == "etat":
@@ -755,6 +1076,113 @@ def _cmd_fiabilite(a: argparse.Namespace) -> int:
         consent_verified=not a.sans_consentement,
     )
     _print_result(res, a.json)
+    return 0
+
+
+def _cmd_client(a: argparse.Namespace) -> int:
+    from . import workspace as WS
+    if a.action == "creer":
+        res = WS.register_client(a.client_id, a.nom, contact=a.contact, notes=a.notes)
+    elif a.action == "lister":
+        res = WS.load_clients()
+    elif a.action == "attacher":
+        res = WS.attach_project(Path(a.projet), a.client, objectif=a.objectif, livraison_prevue=a.livraison, notes_brief=a.notes)
+    elif a.action == "droits":
+        res = WS.set_asset_rights(Path(a.projet), a.media, a.licence, autorise_commercial=a.commercial, source=a.source)
+    elif a.action == "version":
+        qc_rep = json.loads(Path(a.qc_json).read_text(encoding="utf-8")) if a.qc_json else None
+        res = WS.register_version(Path(a.projet), Path(a.fichier), label=a.label, qc_report=qc_rep, notes=a.notes)
+    elif a.action == "commenter":
+        res = WS.add_comment(Path(a.projet), a.version, a.auteur, a.texte, timestamp_s=a.temps, scene=a.scene, frame=a.image, is_correction=not a.note)
+    elif a.action == "resoudre":
+        res = WS.resolve_comment(Path(a.projet), a.commentaire, a.validateur, resolution_note=a.note)
+    elif a.action == "approuver":
+        res = WS.approve_version(Path(a.projet), a.version, a.validateur, commercial_delivery=a.commercial)
+    elif a.action == "livrer":
+        res = WS.create_delivery_bundle(Path(a.projet), a.version, dest_dir=Path(a.sortie) if a.sortie else None)
+    elif a.action == "etat":
+        res = WS.workspace_summary(Path(a.projet))
+    else:
+        return 2
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_studio(a: argparse.Namespace) -> int:
+    from . import studio as ST
+    roots = tuple(Path(r) for r in (a.dossier or []))
+    srv, url = ST.start_studio(port=a.port, open_browser=not a.sans_ouvrir, extra_roots=roots)
+    if a.json:
+        _print_result({"url": url, "host": "127.0.0.1", "port": srv.server_address[1]}, True)
+        if a.once:
+            srv.server_close()
+            return 0
+    else:
+        print(f"Video Agent OS Studio actif sur {url} (Ctrl+C pour quitter)")
+    if a.once:
+        srv.server_close()
+        return 0
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def _cmd_mcp_serveur(a: argparse.Namespace) -> int:
+    from . import mcp_server as MCP
+    return MCP.serve_stdio()
+
+
+def _cmd_agents(a: argparse.Namespace) -> int:
+    from . import agents as AG
+    if a.action == "audit":
+        res = AG.audit_skills_contracts()
+        _print_result(res, a.json)
+        return 0 if res["coherente"] else 2
+    if a.action == "parite":
+        res = AG.run_multiagent_parity_harness()
+        _print_result(res, a.json)
+        return 0 if res["reussis"] == res["total"] else 2
+    if a.action == "exporter":
+        dest = Path(a.dossier)
+        files: List[str] = []
+        if a.cible in ("codex", "tous"):
+            files.extend(AG.export_codex_adapter(dest, overwrite=a.ecraser))
+        if a.cible in ("opencode", "tous"):
+            files.extend(AG.export_opencode_adapter(dest, overwrite=a.ecraser))
+        _print_result({"fichiers": files, "cible": a.cible}, a.json)
+        return 0
+    return 2
+
+
+def _cmd_validation(a: argparse.Namespace) -> int:
+    from . import validation as VL
+    if a.action == "init":
+        res = VL.init_session(a.session)
+    elif a.action == "benchmark":
+        res = VL.record_benchmark_run(
+            a.session, a.workflow, a.mode,
+            a.preparation, a.generation, a.rendu, a.actif, a.attente, a.correction,
+            manipulations_count=a.manipulations, cout_eur=a.cout, notes=a.notes,
+        )
+    elif a.action == "comparer":
+        res = VL.compare_manual_vs_assisted(a.session)
+    elif a.action == "ux":
+        scores = {k: getattr(a, k) for k in VL.UX_CRITERIA if getattr(a, k) is not None}
+        res = VL.record_ux_feedback(
+            a.session, a.tache, scores, citation=a.citation, difficulte=a.difficulte,
+            gravite=a.gravite, preference_a_memoriser=a.preference,
+        )
+    elif a.action == "preferences":
+        res = VL.manage_preference(a.op, pref_id=a.id, new_content=a.texte)
+    elif a.action == "scorecard":
+        res = VL.compute_scorecard()
+    else:
+        return 2
+    _print_result(res, True if a.action == "scorecard" and a.json else a.json)
     return 0
 
 
@@ -851,6 +1279,113 @@ def _cmd_corpus(a: argparse.Namespace) -> int:
     else:
         res = CP.run_corpus_evaluation(Path(a.manifeste), split=a.split, allow_tune=False)
     _print_result(res, a.json)
+    return 0
+
+
+def _cmd_client(a: argparse.Namespace) -> int:
+    from . import workspace as WS
+    if a.action == "creer":
+        res = WS.register_client(a.client_id, a.nom, contact=a.contact, notes=a.notes)
+    elif a.action == "lister":
+        res = WS.load_clients()
+    elif a.action == "attacher":
+        res = WS.attach_project(Path(a.projet), a.client, objectif=a.objectif, livraison_prevue=a.livraison, notes_brief=a.notes)
+    elif a.action == "droits":
+        res = WS.set_asset_rights(Path(a.projet), a.media, a.licence, autorise_commercial=a.commercial, source=a.source)
+    elif a.action == "version":
+        qc_rep = json.loads(Path(a.qc_json).read_text(encoding="utf-8")) if a.qc_json else None
+        res = WS.register_version(Path(a.projet), Path(a.fichier), label=a.label, qc_report=qc_rep, notes=a.notes)
+    elif a.action == "commenter":
+        res = WS.add_comment(Path(a.projet), a.version, a.auteur, a.texte, timestamp_s=a.temps, scene=a.scene, frame=a.image, is_correction=not a.note)
+    elif a.action == "resoudre":
+        res = WS.resolve_comment(Path(a.projet), a.commentaire, a.validateur, resolution_note=a.note)
+    elif a.action == "approuver":
+        res = WS.approve_version(Path(a.projet), a.version, a.validateur, commercial_delivery=a.commercial)
+    elif a.action == "livrer":
+        res = WS.create_delivery_bundle(Path(a.projet), a.version, dest_dir=Path(a.sortie) if a.sortie else None)
+    elif a.action == "etat":
+        res = WS.workspace_summary(Path(a.projet))
+    else:
+        return 2
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_studio(a: argparse.Namespace) -> int:
+    from . import studio as ST
+    roots = tuple(Path(r) for r in (a.dossier or []))
+    srv, url = ST.start_studio(port=a.port, open_browser=not a.sans_ouvrir, extra_roots=roots)
+    if a.json:
+        _print_result({"url": url, "host": "127.0.0.1", "port": srv.server_address[1]}, True)
+        if a.once:
+            srv.server_close()
+            return 0
+    else:
+        print(f"Video Agent OS Studio actif sur {url} (Ctrl+C pour quitter)")
+    if a.once:
+        srv.server_close()
+        return 0
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def _cmd_mcp_serveur(a: argparse.Namespace) -> int:
+    from . import mcp_server as MCP
+    return MCP.serve_stdio()
+
+
+def _cmd_agents(a: argparse.Namespace) -> int:
+    from . import agents as AG
+    if a.action == "audit":
+        res = AG.audit_skills_contracts()
+        _print_result(res, a.json)
+        return 0 if res["coherente"] else 2
+    if a.action == "parite":
+        res = AG.run_multiagent_parity_harness()
+        _print_result(res, a.json)
+        return 0 if res["reussis"] == res["total"] else 2
+    if a.action == "exporter":
+        dest = Path(a.dossier)
+        files: List[str] = []
+        if a.cible in ("codex", "tous"):
+            files.extend(AG.export_codex_adapter(dest, overwrite=a.ecraser))
+        if a.cible in ("opencode", "tous"):
+            files.extend(AG.export_opencode_adapter(dest, overwrite=a.ecraser))
+        _print_result({"fichiers": files, "cible": a.cible}, a.json)
+        return 0
+    return 2
+
+
+def _cmd_validation(a: argparse.Namespace) -> int:
+    from . import validation as VL
+    if a.action == "init":
+        res = VL.init_session(a.session)
+    elif a.action == "benchmark":
+        res = VL.record_benchmark_run(
+            a.session, a.workflow, a.mode,
+            a.preparation, a.generation, a.rendu, a.actif, a.attente, a.correction,
+            manipulations_count=a.manipulations, cout_eur=a.cout, notes=a.notes,
+        )
+    elif a.action == "comparer":
+        res = VL.compare_manual_vs_assisted(a.session)
+    elif a.action == "ux":
+        scores = {k: getattr(a, k) for k in VL.UX_CRITERIA if getattr(a, k) is not None}
+        res = VL.record_ux_feedback(
+            a.session, a.tache, scores, citation=a.citation, difficulte=a.difficulte,
+            gravite=a.gravite, preference_a_memoriser=a.preference,
+        )
+    elif a.action == "preferences":
+        res = VL.manage_preference(a.op, pref_id=a.id, new_content=a.texte)
+    elif a.action == "scorecard":
+        res = VL.compute_scorecard()
+    else:
+        return 2
+    _print_result(res, True if a.action == "scorecard" and a.json else a.json)
     return 0
 
 
@@ -954,6 +1489,113 @@ def _cmd_ameliorer(a: argparse.Namespace) -> int:
     else:
         return 2
     _print_result(res, a.json)
+    return 0
+
+
+def _cmd_client(a: argparse.Namespace) -> int:
+    from . import workspace as WS
+    if a.action == "creer":
+        res = WS.register_client(a.client_id, a.nom, contact=a.contact, notes=a.notes)
+    elif a.action == "lister":
+        res = WS.load_clients()
+    elif a.action == "attacher":
+        res = WS.attach_project(Path(a.projet), a.client, objectif=a.objectif, livraison_prevue=a.livraison, notes_brief=a.notes)
+    elif a.action == "droits":
+        res = WS.set_asset_rights(Path(a.projet), a.media, a.licence, autorise_commercial=a.commercial, source=a.source)
+    elif a.action == "version":
+        qc_rep = json.loads(Path(a.qc_json).read_text(encoding="utf-8")) if a.qc_json else None
+        res = WS.register_version(Path(a.projet), Path(a.fichier), label=a.label, qc_report=qc_rep, notes=a.notes)
+    elif a.action == "commenter":
+        res = WS.add_comment(Path(a.projet), a.version, a.auteur, a.texte, timestamp_s=a.temps, scene=a.scene, frame=a.image, is_correction=not a.note)
+    elif a.action == "resoudre":
+        res = WS.resolve_comment(Path(a.projet), a.commentaire, a.validateur, resolution_note=a.note)
+    elif a.action == "approuver":
+        res = WS.approve_version(Path(a.projet), a.version, a.validateur, commercial_delivery=a.commercial)
+    elif a.action == "livrer":
+        res = WS.create_delivery_bundle(Path(a.projet), a.version, dest_dir=Path(a.sortie) if a.sortie else None)
+    elif a.action == "etat":
+        res = WS.workspace_summary(Path(a.projet))
+    else:
+        return 2
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_studio(a: argparse.Namespace) -> int:
+    from . import studio as ST
+    roots = tuple(Path(r) for r in (a.dossier or []))
+    srv, url = ST.start_studio(port=a.port, open_browser=not a.sans_ouvrir, extra_roots=roots)
+    if a.json:
+        _print_result({"url": url, "host": "127.0.0.1", "port": srv.server_address[1]}, True)
+        if a.once:
+            srv.server_close()
+            return 0
+    else:
+        print(f"Video Agent OS Studio actif sur {url} (Ctrl+C pour quitter)")
+    if a.once:
+        srv.server_close()
+        return 0
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def _cmd_mcp_serveur(a: argparse.Namespace) -> int:
+    from . import mcp_server as MCP
+    return MCP.serve_stdio()
+
+
+def _cmd_agents(a: argparse.Namespace) -> int:
+    from . import agents as AG
+    if a.action == "audit":
+        res = AG.audit_skills_contracts()
+        _print_result(res, a.json)
+        return 0 if res["coherente"] else 2
+    if a.action == "parite":
+        res = AG.run_multiagent_parity_harness()
+        _print_result(res, a.json)
+        return 0 if res["reussis"] == res["total"] else 2
+    if a.action == "exporter":
+        dest = Path(a.dossier)
+        files: List[str] = []
+        if a.cible in ("codex", "tous"):
+            files.extend(AG.export_codex_adapter(dest, overwrite=a.ecraser))
+        if a.cible in ("opencode", "tous"):
+            files.extend(AG.export_opencode_adapter(dest, overwrite=a.ecraser))
+        _print_result({"fichiers": files, "cible": a.cible}, a.json)
+        return 0
+    return 2
+
+
+def _cmd_validation(a: argparse.Namespace) -> int:
+    from . import validation as VL
+    if a.action == "init":
+        res = VL.init_session(a.session)
+    elif a.action == "benchmark":
+        res = VL.record_benchmark_run(
+            a.session, a.workflow, a.mode,
+            a.preparation, a.generation, a.rendu, a.actif, a.attente, a.correction,
+            manipulations_count=a.manipulations, cout_eur=a.cout, notes=a.notes,
+        )
+    elif a.action == "comparer":
+        res = VL.compare_manual_vs_assisted(a.session)
+    elif a.action == "ux":
+        scores = {k: getattr(a, k) for k in VL.UX_CRITERIA if getattr(a, k) is not None}
+        res = VL.record_ux_feedback(
+            a.session, a.tache, scores, citation=a.citation, difficulte=a.difficulte,
+            gravite=a.gravite, preference_a_memoriser=a.preference,
+        )
+    elif a.action == "preferences":
+        res = VL.manage_preference(a.op, pref_id=a.id, new_content=a.texte)
+    elif a.action == "scorecard":
+        res = VL.compute_scorecard()
+    else:
+        return 2
+    _print_result(res, True if a.action == "scorecard" and a.json else a.json)
     return 0
 
 
@@ -1478,6 +2120,136 @@ def build_parser() -> argparse.ArgumentParser:
             yy.add_argument("--contraste", type=float, default=1.04)
             yy.add_argument("--sans-nettete", action="store_true")
     x.set_defaults(func=_cmd_ameliorer)
+
+    x = sp.add_parser("client", help="espace client local : briefs, droits, versions, retours horodatés, livraison")
+    clsp = x.add_subparsers(dest="action", required=True)
+    yy = clsp.add_parser("creer")
+    yy.add_argument("client_id")
+    yy.add_argument("--nom", required=True)
+    yy.add_argument("--contact", default="")
+    yy.add_argument("--notes", default="")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("lister")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("attacher")
+    yy.add_argument("projet")
+    yy.add_argument("--client", required=True)
+    yy.add_argument("--objectif", default="")
+    yy.add_argument("--livraison", default="")
+    yy.add_argument("--notes", default="")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("droits")
+    yy.add_argument("projet")
+    yy.add_argument("--media", required=True)
+    yy.add_argument("--licence", required=True)
+    yy.add_argument("--commercial", action="store_true")
+    yy.add_argument("--source", default="client")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("version")
+    yy.add_argument("projet")
+    yy.add_argument("--fichier", required=True)
+    yy.add_argument("--label")
+    yy.add_argument("--qc-json")
+    yy.add_argument("--notes", default="")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("commenter")
+    yy.add_argument("projet")
+    yy.add_argument("--version", required=True)
+    yy.add_argument("--auteur", default="client")
+    yy.add_argument("--texte", required=True)
+    yy.add_argument("--temps", type=float)
+    yy.add_argument("--scene")
+    yy.add_argument("--image", type=int)
+    yy.add_argument("--note", action="store_true")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("resoudre")
+    yy.add_argument("projet")
+    yy.add_argument("--commentaire", required=True)
+    yy.add_argument("--validateur", required=True)
+    yy.add_argument("--note", default="")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("approuver")
+    yy.add_argument("projet")
+    yy.add_argument("--version", required=True)
+    yy.add_argument("--validateur", required=True)
+    yy.add_argument("--commercial", action="store_true")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("livrer")
+    yy.add_argument("projet")
+    yy.add_argument("--version", required=True)
+    yy.add_argument("--sortie")
+    yy.add_argument("--json", action="store_true")
+    yy = clsp.add_parser("etat")
+    yy.add_argument("projet")
+    yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_client)
+
+    x = sp.add_parser("studio", help="studio web interactif local loopback 127.0.0.1 sécurisé")
+    x.add_argument("--port", type=int, default=0)
+    x.add_argument("--dossier", action="append", default=[])
+    x.add_argument("--sans-ouvrir", action="store_true")
+    x.add_argument("--once", action="store_true", help="vérifier le démarrage puis quitter")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_studio)
+
+    x = sp.add_parser("mcp-serveur", help="serveur MCP stdio JSON-RPC 2.0 étroit (7 outils métier)")
+    x.set_defaults(func=_cmd_mcp_serveur)
+
+    x = sp.add_parser("agents", help="compatibilité Claude Code, Codex et OpenCode")
+    agsp = x.add_subparsers(dest="action", required=True)
+    for name in ("audit", "parite"):
+        yy = agsp.add_parser(name)
+        yy.add_argument("--json", action="store_true")
+    yy = agsp.add_parser("exporter")
+    yy.add_argument("--cible", choices=["codex", "opencode", "tous"], default="tous")
+    yy.add_argument("--dossier", required=True)
+    yy.add_argument("--ecraser", action="store_true")
+    yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_agents)
+
+    x = sp.add_parser("validation", help="validation utilisateur avec Imran et scorecard produit")
+    vlsp = x.add_subparsers(dest="action", required=True)
+    yy = vlsp.add_parser("init")
+    yy.add_argument("session")
+    yy.add_argument("--json", action="store_true")
+    yy = vlsp.add_parser("benchmark")
+    yy.add_argument("session")
+    yy.add_argument("--workflow", required=True)
+    yy.add_argument("--mode", choices=["manuel", "assiste"], required=True)
+    yy.add_argument("--preparation", type=float, default=0.0)
+    yy.add_argument("--generation", type=float, default=0.0)
+    yy.add_argument("--rendu", type=float, default=0.0)
+    yy.add_argument("--actif", type=float, default=0.0)
+    yy.add_argument("--attente", type=float, default=0.0)
+    yy.add_argument("--correction", type=float, default=0.0)
+    yy.add_argument("--manipulations", type=int, default=0)
+    yy.add_argument("--cout", type=float, default=0.0)
+    yy.add_argument("--notes", default="")
+    yy.add_argument("--json", action="store_true")
+    yy = vlsp.add_parser("comparer")
+    yy.add_argument("session")
+    yy.add_argument("--json", action="store_true")
+    yy = vlsp.add_parser("ux")
+    yy.add_argument("session")
+    yy.add_argument("--tache", required=True)
+    yy.add_argument("--utilite", type=int)
+    yy.add_argument("--utilisabilite", type=int)
+    yy.add_argument("--comprehension", type=int)
+    yy.add_argument("--appetence", type=int)
+    yy.add_argument("--confiance", type=int)
+    yy.add_argument("--citation", default="")
+    yy.add_argument("--difficulte", default="")
+    yy.add_argument("--gravite", default="faible")
+    yy.add_argument("--preference")
+    yy.add_argument("--json", action="store_true")
+    yy = vlsp.add_parser("preferences")
+    yy.add_argument("op", choices=["lister", "modifier", "desactiver", "supprimer"])
+    yy.add_argument("--id", type=int)
+    yy.add_argument("--texte")
+    yy.add_argument("--json", action="store_true")
+    yy = vlsp.add_parser("scorecard")
+    yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_validation)
     return p
 
 

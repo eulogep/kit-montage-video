@@ -1,6 +1,6 @@
 # Sécurité
 
-État au 2026-12-09 (phase P5). Ce document distingue ce qui est **en place et testé** de ce qui est **à faire**.
+État au 2026-12-09 (phase P8, `3.0.0-p8`). Ce document distingue ce qui est **en place et testé** de ce qui reste **à tester**.
 
 ## Menaces et protections
 
@@ -40,6 +40,10 @@
 | Page du tableau de bord piégée par un nom de projet, un titre ou un retour (injection HTML/JS) | page statique sans aucun script (CSP `default-src 'none'`, ni `script-src`, ni formulaire, ni `base`), tout texte échappé, aucune ressource en ligne, `no-referrer` ; pas de serveur ni de port ouvert | testé (mutations détectées) |
 | Tableau de bord qui modifierait des projets | collecte en lecture seule (empreinte de tout l'espace avant/après), base de mémoire ouverte seulement si elle existe ; seules écritures : la page et `espaces.json` (remplacement atomique) | testé (mutations détectées) |
 | Inventaire des composants et provenance | SBOM CycloneDX 1.5 (`video-kit sbom --verifier`, 109 composants dont le verrou Python SHA-256) et inspection Homebrew en lecture seule (`--provenance` : version, tap, `poured_from_bottle`) | testé (mutations détectées) |
+| Fiabilité comportementale EAES V4.3 & jobs concurrents (`P6`) | Décisions déterministes `EXECUTE`/`CLARIFY`/`ESCALATE`/`DECLINE` (`25/25`), réservations budgétaires anti-dépassement concurrent, escalade après 3 échecs (`WAITING_APPROVAL`), neutralisation OCR/transcription (`sanitize_untrusted_text`) | testé (`test_p6.py` + mutations) |
+| Conformité licences & voix publiables (`P6`) | Retrait clean-room de `remotion-best-practices/rules/`, registre `compliance.py` (`bloquant_en_distribution = 0`), marquage voix `video-kit:voix:<id>:<statut>` bloqué jusque dans `a_publier.py`, clonage interdit sans preuve de consentement | testé (`test_p6.py` + mutations `M1`/`M3`/`M4`) |
+| Studio web local loopback & Espace client (`P8`) | Serveur `127.0.0.1` uniquement, jeton CSRF aléatoire `X-Video-Kit-Token`, validation stricte `Host`/`Origin`, streaming `Range` restreint aux médias des projets enregistrés (`403` sur path-traversal), approbation client bloquée sans résolution humaine / droits / QC PASS | testé HTTP réel + `test_p8.py` + mutations `M5`/`M6`/`M7` |
+| Serveur MCP étroit & Multi-agents (`P8`) | 7 outils métier étroits filtrés par `reliability.evaluate_request`, zéro outil shell ni écriture FS globale ; harnais de parité `8/8` sur le noyau | testé (`test_p8.py` + mutation `M8`) ; CLI externes `NOT_TESTED` |
 
 ## Instructions des skills et plugins tiers
 Les skills upstream ont été lues pour repérer : appels réseau, variables d'environnement, exécution de code.
@@ -50,7 +54,7 @@ contournement de permissions. Les plugins ECC (hooks actifs par défaut, 72 agen
 ## À faire
 - Docker optionnel pour ComfyUI et les modèles GPU (aucun Docker installé sur la machine de développement : non testé).
 - Attestations cryptographiques SLSA/Cosign des paquets Homebrew/winget (aujourd'hui : inspection locale des métadonnées Homebrew via `--provenance`, sans vérification de signature amont).
-- Décision du propriétaire sur la licence du dépôt et la redistribution de `remotion-best-practices` (signalées automatiquement par `video-kit sbom --verifier`).
+- Validation sur machines physiques Windows, DaVinci Resolve GUI, ComfyUI live, et session utilisateur réelle avec Imran (toutes ces absences sont explicitement tracées comme `NOT_TESTED` / `SIMULATED`).
 
 ## Signaler un problème
 Ouvrir une issue privée (« Security advisory ») sur le dépôt GitHub, sans publier de détail exploitable.
