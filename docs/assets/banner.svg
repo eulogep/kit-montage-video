@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
+  <title id="t">Kit montage vidéo pour Claude Code</title>
+  <desc id="d">Bannière : une timeline de montage, une onde sonore et une tête de lecture, avec le titre du kit.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070A18"/>
+      <stop offset=".55" stop-color="#140E2E"/>
+      <stop offset="1" stop-color="#26102A"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF5A36" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#FF5A36" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#6D5BFF" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#6D5BFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".55" stop-color="#FFD9CC"/>
+      <stop offset="1" stop-color="#FF8A5B"/>
+    </linearGradient>
+    <linearGradient id="wave" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="330" y2="0">
+      <stop offset="0" stop-color="#6D5BFF"/>
+      <stop offset=".5" stop-color="#C64BFF"/>
+      <stop offset="1" stop-color="#FF5A36"/>
+    </linearGradient>
+    <pattern id="sprockets" width="40" height="22" patternUnits="userSpaceOnUse">
+      <rect x="10" y="5" width="20" height="12" rx="3" fill="#070A18"/>
+    </pattern>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#FFFFFF" stroke-opacity=".035"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1280" height="420" rx="24"/></clipPath>
+  </defs>
+
+  <style>
+    .strip { animation: roll 6s linear infinite; }
+    .strip.rev { animation-direction: reverse; }
+    @keyframes roll { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+
+    .bar { transform-box: fill-box; transform-origin: center; animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+
+    .head { animation: sweep 7s cubic-bezier(.45,0,.55,1) infinite alternate; }
+    @keyframes sweep { from { transform: translateX(0); } to { transform: translateX(1000px); } }
+
+    .rec { animation: blink 1.2s steps(2, start) infinite; }
+    @keyframes blink { to { visibility: hidden; } }
+
+    .float { animation: float 9s ease-in-out infinite alternate; }
+    .float.b { animation-duration: 11s; animation-delay: -4s; }
+    @keyframes float { from { transform: translate(0,0); } to { transform: translate(40px,-20px); } }
+
+    .clip { animation: glow 3.5s ease-in-out infinite; }
+    @keyframes glow { 0%, 100% { opacity: .78; } 50% { opacity: 1; } }
+
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    .mono { font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .strip, .bar, .head, .rec, .float, .clip { animation: none; }
+    }
+  </style>
+
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="420" fill="url(#bg)"/>
+    <rect width="1280" height="420" fill="url(#grid)"/>
+    <circle class="float" cx="1050" cy="90" r="260" fill="url(#glowA)"/>
+    <circle class="float b" cx="200" cy="360" r="280" fill="url(#glowB)"/>
+
+    <!-- pellicule haute et basse -->
+    <g opacity=".9">
+      <rect y="0" width="1280" height="22" fill="#1E1A33"/>
+      <rect class="strip" y="0" width="1360" height="22" fill="url(#sprockets)"/>
+      <rect y="398" width="1280" height="22" fill="#1E1A33"/>
+      <rect class="strip rev" x="-40" y="398" width="1360" height="22" fill="url(#sprockets)"/>
+    </g>
+
+    <!-- pastille REC et timecode -->
+    <g transform="translate(64 62)">
+      <circle class="rec" cx="8" cy="8" r="7" fill="#FF3B30"/>
+      <text x="24" y="14" font-size="15" font-weight="700" fill="#FFFFFF" letter-spacing="2">REC</text>
+      <text class="mono" x="80" y="14" font-size="15" fill="#B9B4D6">00:00:27:02 · 1920×1080 · 30 i/s · −14 LUFS</text>
+    </g>
+
+    <!-- titre -->
+    <text x="64" y="160" font-size="68" font-weight="800" fill="url(#title)" letter-spacing="-1.5">Kit montage vidéo</text>
+    <text x="64" y="206" font-size="26" font-weight="500" fill="#D8D3F0">pour <tspan font-weight="800" fill="#FFFFFF">Claude Code</tspan> — tu demandes, Claude réalise, le kit vérifie.</text>
+
+    <!-- onde sonore -->
+    <g transform="translate(860 120)" fill="url(#wave)">
+      <rect class="bar" x="0"   y="20" width="8" height="80" rx="4" style="animation-delay:-.1s"/>
+      <rect class="bar" x="14"  y="5"  width="8" height="110" rx="4" style="animation-delay:-.5s"/>
+      <rect class="bar" x="28"  y="30" width="8" height="60" rx="4" style="animation-delay:-.9s"/>
+      <rect class="bar" x="42"  y="0"  width="8" height="120" rx="4" style="animation-delay:-.3s"/>
+      <rect class="bar" x="56"  y="15" width="8" height="90" rx="4" style="animation-delay:-1.2s"/>
+      <rect class="bar" x="70"  y="35" width="8" height="50" rx="4" style="animation-delay:-.7s"/>
+      <rect class="bar" x="84"  y="10" width="8" height="100" rx="4" style="animation-delay:-1.4s"/>
+      <rect class="bar" x="98"  y="25" width="8" height="70" rx="4" style="animation-delay:-.2s"/>
+      <rect class="bar" x="112" y="0"  width="8" height="120" rx="4" style="animation-delay:-1s"/>
+      <rect class="bar" x="126" y="20" width="8" height="80" rx="4" style="animation-delay:-.6s"/>
+      <rect class="bar" x="140" y="40" width="8" height="40" rx="4" style="animation-delay:-1.3s"/>
+      <rect class="bar" x="154" y="12" width="8" height="96" rx="4" style="animation-delay:-.4s"/>
+      <rect class="bar" x="168" y="28" width="8" height="64" rx="4" style="animation-delay:-.8s"/>
+      <rect class="bar" x="182" y="2"  width="8" height="116" rx="4" style="animation-delay:-1.5s"/>
+      <rect class="bar" x="196" y="22" width="8" height="76" rx="4" style="animation-delay:-.15s"/>
+      <rect class="bar" x="210" y="38" width="8" height="44" rx="4" style="animation-delay:-1.1s"/>
+      <rect class="bar" x="224" y="8"  width="8" height="104" rx="4" style="animation-delay:-.55s"/>
+      <rect class="bar" x="238" y="26" width="8" height="68" rx="4" style="animation-delay:-.95s"/>
+      <rect class="bar" x="252" y="16" width="8" height="88" rx="4" style="animation-delay:-.35s"/>
+      <rect class="bar" x="266" y="34" width="8" height="52" rx="4" style="animation-delay:-1.25s"/>
+      <rect class="bar" x="280" y="6"  width="8" height="108" rx="4" style="animation-delay:-.75s"/>
+      <rect class="bar" x="294" y="30" width="8" height="60" rx="4" style="animation-delay:-.25s"/>
+      <rect class="bar" x="308" y="18" width="8" height="84" rx="4" style="animation-delay:-1.05s"/>
+      <rect class="bar" x="322" y="36" width="8" height="48" rx="4" style="animation-delay:-.45s"/>
+    </g>
+
+    <!-- timeline : pistes et clips -->
+    <g transform="translate(64 262)">
+      <text class="mono" x="0" y="18" font-size="12" fill="#8E88B5">V1</text>
+      <text class="mono" x="0" y="54" font-size="12" fill="#8E88B5">A1</text>
+      <text class="mono" x="0" y="90" font-size="12" fill="#8E88B5">ST</text>
+
+      <g transform="translate(40 0)">
+        <rect width="1112" height="26" rx="6" fill="#FFFFFF" fill-opacity=".04"/>
+        <rect width="1112" height="26" y="36" rx="6" fill="#FFFFFF" fill-opacity=".04"/>
+        <rect width="1112" height="26" y="72" rx="6" fill="#FFFFFF" fill-opacity=".04"/>
+
+        <rect class="clip" x="0"   y="0" width="230" height="26" rx="6" fill="#FF5A36"/>
+        <rect class="clip" x="236" y="0" width="160" height="26" rx="6" fill="#FF8A5B" style="animation-delay:-.7s"/>
+        <rect class="clip" x="402" y="0" width="300" height="26" rx="6" fill="#C64BFF" style="animation-delay:-1.4s"/>
+        <rect class="clip" x="708" y="0" width="190" height="26" rx="6" fill="#6D5BFF" style="animation-delay:-2.1s"/>
+        <rect class="clip" x="904" y="0" width="208" height="26" rx="6" fill="#3FD0C9" style="animation-delay:-2.8s"/>
+
+        <rect x="0"   y="36" width="560" height="26" rx="6" fill="#3FD0C9" fill-opacity=".55"/>
+        <rect x="566" y="36" width="546" height="26" rx="6" fill="#3FD0C9" fill-opacity=".55"/>
+
+        <rect x="20"  y="78" width="170" height="14" rx="4" fill="#FFFFFF" fill-opacity=".28"/>
+        <rect x="236" y="78" width="140" height="14" rx="4" fill="#FFFFFF" fill-opacity=".28"/>
+        <rect x="420" y="78" width="210" height="14" rx="4" fill="#FFFFFF" fill-opacity=".28"/>
+        <rect x="708" y="78" width="160" height="14" rx="4" fill="#FFFFFF" fill-opacity=".28"/>
+        <rect x="930" y="78" width="150" height="14" rx="4" fill="#FFFFFF" fill-opacity=".28"/>
+
+        <g class="head">
+          <rect x="54" y="-14" width="2" height="118" fill="#FFFFFF"/>
+          <path d="M47 -22h16v8l-8 8l-8-8z" fill="#FFFFFF"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
