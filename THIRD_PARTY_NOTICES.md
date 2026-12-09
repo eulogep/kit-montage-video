@@ -32,5 +32,5 @@ installés (FFmpeg, Blender, Remotion…) sont listés dans `docs/LICENSE_AUDIT.
   de Remotion). Voir `docs/LICENSE_AUDIT.md`.
 
 ## Code propre au kit
-`skills/a-publier`, `skills/watch-video`, `tools/video_kit`, `bin/`, `install.sh`, `install.ps1`, `tests/`,
-`manifests/` : pas encore de licence (décision du propriétaire).
+`skills/a-publier`, `skills/watch-video`, `tools/video_kit`, `packaging/`, `bin/`, `install.sh`, `install.ps1`, `tests/`,
+`manifests/` : licence **MIT** (voir [LICENSE](LICENSE)).

@@ -23,10 +23,11 @@ def render_homebrew_formula(url: str, sha256: str, version: str = __version__) -
     ver = pep440_version(version)
     return f'''class VideoKit < Formula
   desc "Outillage local et réversible pour le montage vidéo avec Claude Code"
-  homepage "https://github.com/imraninho366/kit-montage-video"
+  homepage "https://github.com/eulogep/kit-montage-video"
   url "{url}"
   sha256 "{sha256.lower()}"
   version "{ver}"
+  license "MIT"
 
   depends_on "ffmpeg"
   depends_on "python@3.13"

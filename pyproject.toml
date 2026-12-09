@@ -8,6 +8,7 @@ name = "kit-montage-video"
 version = "2.4.0"
 description = "Outillage local, déterministe et réversible pour le montage vidéo avec Claude Code (installation, QC, timeline, audio, sous-titres, réalisateur, SBOM)."
 readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.9"
 dependencies = []
 
@@ -15,5 +16,5 @@ dependencies = []
 video-kit = "video_kit.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/imraninho366/kit-montage-video"
-Repository = "https://github.com/imraninho366/kit-montage-video"
+Homepage = "https://github.com/eulogep/kit-montage-video"
+Repository = "https://github.com/eulogep/kit-montage-video"

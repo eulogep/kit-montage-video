@@ -3,9 +3,9 @@
 Vérifié le 2026-12-08 (API GitHub, fichiers LICENSE, métadonnées PyPI/Homebrew). Ceci n'est pas un avis juridique.
 
 ## 1. Le dépôt lui-même
-**Aucune licence.** Le code local (`a-publier`, `watch-video`, `tools/video_kit`, `install.*`, `bin/`, `tests/`)
-reste donc sous droits réservés : personne ne peut légalement le réutiliser ou le modifier.
-**Décision du propriétaire requise** (MIT ou Apache-2.0 seraient compatibles avec les composants embarqués).
+**Licence MIT** ([LICENSE](../LICENSE), ajoutée le 2026-12-09). Couvre le code local du kit (`a-publier`,
+`watch-video`, `tools/video_kit`, `packaging/`, `install.*`, `bin/`, `tests/`, `manifests/`). Les composants tiers
+redistribués conservent leurs licences respectives (voir ci-dessous et `THIRD_PARTY_NOTICES.md`).
 
 ## 2. Composants redistribués dans le dépôt
 

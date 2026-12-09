@@ -2,7 +2,7 @@
 
 ## En bref
 ```bash
-git clone https://github.com/imraninho366/kit-montage-video.git ~/kit-montage-video
+git clone https://github.com/eulogep/kit-montage-video.git ~/kit-montage-video
 cd ~/kit-montage-video
 ./install.sh --dry-run          # voir ce qui sera installé, sans rien modifier
 ./install.sh                    # profil « complet » (comme avant)

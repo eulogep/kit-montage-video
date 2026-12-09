@@ -40,6 +40,7 @@ def _metadata_text(ver: str) -> str:
         f"Name: {PKG_NAME}",
         f"Version: {ver}",
         "Summary: Outillage local, déterministe et réversible pour le montage vidéo avec Claude Code.",
+        "License: MIT",
         "Requires-Python: >=3.9",
         "Description-Content-Type: text/markdown",
         "",
@@ -133,7 +134,7 @@ def build_sdist(sdist_directory: str, config_settings: Optional[Dict[str, str]] 
     tar_name = f"{DIST_NAME}-{ver}.tar.gz"
     tar_path = Path(sdist_directory) / tar_name
     prefix = f"{DIST_NAME}-{ver}"
-    include_files = ("pyproject.toml", "README.md", "CHANGELOG.md", "CLAUDE.md", "THIRD_PARTY_NOTICES.md",
+    include_files = ("LICENSE", "pyproject.toml", "README.md", "CHANGELOG.md", "CLAUDE.md", "THIRD_PARTY_NOTICES.md",
                      "install.sh", "install.ps1")
     include_dirs = ("bin", "tools", "manifests", "skills", "third_party", "packaging", "docs")
 

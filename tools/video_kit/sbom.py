@@ -308,6 +308,7 @@ def generate_sbom(profile: str = "complet", include_python_lock: bool = True,
                 "type": "application",
                 "name": "kit-montage-video",
                 "version": __version__,
+                "licenses": [{"license": {"id": "MIT"}}],
                 "properties": [
                     {"name": "video-kit:profile", "value": profile},
                     {"name": "video-kit:provenance_checked", "value": str(bool(prov["disponible"])).lower()},

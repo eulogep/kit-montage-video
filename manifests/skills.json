@@ -30,7 +30,7 @@
   "skills": {
     "a-publier": {
       "origin": "local",
-      "license": "à définir par le propriétaire du dépôt",
+      "license": "MIT",
       "role": "Dossier de publication ~/Downloads/A-PUBLIER (fiches chaîne/vidéo, fichiers rangés).",
       "triggers": ["crée ma chaîne", "prépare la publication", "dossier à publier"],
       "tools": ["python3", "ffprobe"],
@@ -43,7 +43,7 @@
     },
     "watch-video": {
       "origin": "local",
-      "license": "à définir par le propriétaire du dépôt",
+      "license": "MIT",
       "role": "Faire « voir » une vidéo à Claude : planches d'images + transcription alignée.",
       "triggers": ["/watch-video", "regarde cette vidéo", "juge mon montage"],
       "tools": ["ffmpeg", "ffprobe", "yt-dlp", "whisper-cli", "python3"],

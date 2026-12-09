@@ -6,7 +6,7 @@ Vous parlez à Claude en français, il utilise les outils du kit à votre place.
 ## 1. Installer (une fois)
 Ouvrez Claude Code et collez :
 ```
-Clone https://github.com/imraninho366/kit-montage-video dans ~/kit-montage-video, puis lance ./install.sh et dis-moi quand c'est fini.
+Clone https://github.com/eulogep/kit-montage-video dans ~/kit-montage-video, puis lance ./install.sh et dis-moi quand c'est fini.
 ```
 - Le Mac demande parfois votre mot de passe (pour Homebrew, l'installateur d'outils). C'est normal.
 - À la fin, le kit affiche un **bilan** : « installation terminée et vérifiée », ou la liste de ce qui manque.

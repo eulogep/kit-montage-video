@@ -11,13 +11,13 @@ Aucun compte GitHub n'est nécessaire : le dépôt est public.
 **Option 1 — en laissant Claude Code tout faire.** Ouvre Claude Code et colle :
 
 ```
-Clone https://github.com/imraninho366/kit-montage-video dans ~/kit-montage-video, puis lance ./install.sh et dis-moi quand c'est fini.
+Clone https://github.com/eulogep/kit-montage-video dans ~/kit-montage-video, puis lance ./install.sh et dis-moi quand c'est fini.
 ```
 
 **Option 2 — dans le Terminal :**
 
 ```bash
-git clone https://github.com/imraninho366/kit-montage-video.git ~/kit-montage-video && cd ~/kit-montage-video && ./install.sh
+git clone https://github.com/eulogep/kit-montage-video.git ~/kit-montage-video && cd ~/kit-montage-video && ./install.sh
 ```
 
 > Profils : `./install.sh --profil minimal|standard|montage|motion|audio|analyse|ia|complet` (défaut : `complet`).
@@ -31,13 +31,13 @@ git clone https://github.com/imraninho366/kit-montage-video.git ~/kit-montage-vi
 **Option 1 — avec Claude Code.** Ouvre Claude Code et colle :
 
 ```
-Clone https://github.com/imraninho366/kit-montage-video dans mon dossier utilisateur, puis lance install.ps1 avec PowerShell et dis-moi quand c'est fini.
+Clone https://github.com/eulogep/kit-montage-video dans mon dossier utilisateur, puis lance install.ps1 avec PowerShell et dis-moi quand c'est fini.
 ```
 
 **Option 2 — dans PowerShell :**
 
 ```powershell
-git clone https://github.com/imraninho366/kit-montage-video.git "$env:USERPROFILE\kit-montage-video"; cd "$env:USERPROFILE\kit-montage-video"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+git clone https://github.com/eulogep/kit-montage-video.git "$env:USERPROFILE\kit-montage-video"; cd "$env:USERPROFILE\kit-montage-video"; powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 > Pas de Git ? Bouton vert **Code → Download ZIP** sur GitHub, décompresse, puis clic droit sur `install.ps1` → **Exécuter avec PowerShell**.
@@ -182,4 +182,4 @@ Tu publies toi-même : rien n'est envoyé automatiquement sur YouTube ou TikTok.
 - ECC : [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)
 - Kokoro ONNX : [thewh1teagle/kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) · Supertonic : [supertone-inc/supertonic](https://github.com/supertone-inc/supertonic) (modèle sous licence OpenRAIL-M)
 
-Licences et mentions des composants tiers : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Ce dépôt n'a pas encore de licence propre (décision du propriétaire).
+Licences et mentions des composants tiers : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Code propre au kit sous licence **MIT** ([LICENSE](LICENSE)).

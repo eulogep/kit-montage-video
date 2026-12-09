@@ -7,7 +7,7 @@
 
 | Skill | Origine | Licence | Composant (profils) | Réseau | Coût |
 |---|---|---|---|---|---|
-| `a-publier` | locale | à définir par le propriétaire du dépôt | `skills-core` (minimal, standard, montage, motion, audio, analyse, ia, complet) | aucun | gratuit |
+| `a-publier` | locale | MIT | `skills-core` (minimal, standard, montage, motion, audio, analyse, ia, complet) | aucun | gratuit |
 | `hyperframes` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | npm ; note d'usage `events` (bloquée : télémétrie désactivée par le kit) | gratuit en local ; rendu cloud et médias HeyGen payants (crédits) |
 | `hyperframes-cli` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | npm ; rendu cloud optionnel ; `feedback` (bloqué : télémétrie désactivée) | gratuit en local ; cloud render payant (crédits HeyGen) |
 | `hyperframes-registry` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | registre HyperFrames | gratuit |
@@ -15,7 +15,7 @@
 | `remotion-best-practices` | upstream `remotion-skills` | NON DÉCLARÉE upstream — redistribution à valider | `skills-motion` (standard, motion, complet) | npm | Remotion License : licence entreprise au-delà de 3 salariés |
 | `reverse-any-video` | upstream `hyperframes` | Apache-2.0 (skill) ; fonction HyperFrames Pro | `skills-hyperframes-pro` (complet) | API HeyGen (vérification Pro), rendu cloud, re-tournage HeyGen des personnes | abonnement HyperFrames Pro + crédits HeyGen |
 | `style-sampling` | upstream `hyperframes` | Apache-2.0 (skill) ; modèles de style HyperFrames Pro | `skills-hyperframes-pro` (complet) | API HeyGen | abonnement HyperFrames Pro + crédits HeyGen |
-| `watch-video` | locale | à définir par le propriétaire du dépôt | `skills-core` (minimal, standard, montage, motion, audio, analyse, ia, complet) | plateforme vidéo si URL | gratuit |
+| `watch-video` | locale | MIT | `skills-core` (minimal, standard, montage, motion, audio, analyse, ia, complet) | plateforme vidéo si URL | gratuit |
 | `youtube-marketing` | upstream `youtube-marketing-skills` | MIT | `skills-marketing` (standard, complet) | API YouTube et DataForSEO si connectées | DataForSEO payant ; API YouTube gratuite avec quotas |
 
 ## Sources upstream

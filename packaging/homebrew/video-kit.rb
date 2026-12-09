@@ -1,14 +1,15 @@
-# Modèle de formule Homebrew pour un tap `imraninho366/homebrew-tap` (généré par `video-kit package --homebrew`).
+# Modèle de formule Homebrew pour un tap `eulogep/homebrew-tap` (généré par `video-kit package --homebrew`).
 # Avant publication sur un tap, remplacer `url` et `sha256` par l'archive de la release GitHub correspondante :
 #   bin/video-kit package --homebrew packaging/homebrew/video-kit.rb \
-#     --url https://github.com/imraninho366/kit-montage-video/archive/refs/tags/v2.4.0.tar.gz \
+#     --url https://github.com/eulogep/kit-montage-video/archive/refs/tags/v2.4.0.tar.gz \
 #     --sha256 <SHA256_DE_L_ARCHIVE>
 class VideoKit < Formula
   desc "Outillage local et réversible pour le montage vidéo avec Claude Code"
-  homepage "https://github.com/imraninho366/kit-montage-video"
-  url "https://github.com/imraninho366/kit-montage-video/archive/refs/tags/v2.4.0.tar.gz"
+  homepage "https://github.com/eulogep/kit-montage-video"
+  url "https://github.com/eulogep/kit-montage-video/archive/refs/tags/v2.4.0.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   version "2.4.0"
+  license "MIT"
 
   depends_on "ffmpeg"
   depends_on "python@3.13"
