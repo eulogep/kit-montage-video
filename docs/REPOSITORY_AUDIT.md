@@ -1,7 +1,7 @@
 # Audit des dépôts externes
 
 > Généré par `video-kit registry --write-docs` depuis `manifests/external-projects.json`.
-> Métadonnées via l'API GitHub (licence SPDX, étoiles, dernier push, archivage) le 2026-12-08 ; licences non standard lues dans le fichier LICENSE. Aucune performance n'est revendiquée sans mesure dans docs/BENCHMARKS.md.
+> Métadonnées via l'API GitHub (licence SPDX, étoiles, dernier push, archivage) le 2026-12-08/2026-12-09 ; licences non standard lues dans le fichier LICENSE. Aucune performance n'est revendiquée sans mesure dans docs/BENCHMARKS.md.
 
 Décisions possibles : Intégrer · Service indépendant · CLI/API · Application indépendante · Inspiration · Alternative · Rejeter.
 
@@ -37,6 +37,7 @@ Décisions possibles : Intégrer · Service indépendant · CLI/API · Applicati
 | [mifi/lossless-cut](https://github.com/mifi/lossless-cut) | GPL-2.0 | 46854 | 2026-12-07 | **Application indépendante** | application | GPL-2.0 : à recommander comme outil, pas à intégrer dans le code. |
 | [Zulko/moviepy](https://github.com/Zulko/moviepy) | MIT | 15281 | 2026-08-26 | **Conserver comme alternative** | bibliothèque | MIT. FFmpeg direct est plus rapide et déjà présent ; pas de valeur ajoutée suffisante. |
 | [mltframework/mlt](https://github.com/mltframework/mlt) | LGPL-2.1 | 1893 | 2026-12-07 | **Conserver comme alternative** | CLI melt | LGPL-2.1, moteur de Kdenlive : piste pour l'export vers Kdenlive (P4). |
+| [GStreamer/gstreamer](https://github.com/GStreamer/gstreamer) | LGPL-2.1 / NOASSERTION | 3388 | 2026-12-09 | **DEFER** | moteur multimédia alternatif | Redondant avec FFmpeg déjà maîtrisé et présent sur macOS/Linux/Windows. |
 
 ## Audio et transcription
 

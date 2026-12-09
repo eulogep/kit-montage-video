@@ -1,0 +1,231 @@
+{
+  "schema": 1,
+  "type": "P7BenchmarkReport",
+  "genere_le": "2026-12-09T18:15:20+00:00",
+  "kit_version": "2.7.0-p7",
+  "environnement": {
+    "os": "Darwin 25.2.0",
+    "machine": "arm64",
+    "python": "3.15.2",
+    "ram_gb": 16.0,
+    "ffmpeg": "ffmpeg version 9.0.1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "conditions": "médias synthétiques déterministes générés dans répertoire temporaire isolé ; 1 warmup + 3 répétitions sur upscale"
+  },
+  "beat_sync": {
+    "total_morceaux": 7,
+    "resultats": [
+      {
+        "morceau": "hip_hop_92",
+        "sha256": "644b8211d5e70040e374c5d933a2ec8f8c62650fbaeb8f5888bf6ec7d782c189",
+        "bpm_attendu": 92.0,
+        "bpm_legacy_naif": 91.12,
+        "erreur_bpm_legacy": 0.88,
+        "bpm_p7": 92.52,
+        "erreur_bpm_p7": 0.52,
+        "erreur_octave_p7": false,
+        "confiance_p7": 0.988,
+        "battements_f1": 1.0,
+        "battements_precision": 1.0,
+        "battements_rappel": 1.0,
+        "ecart_median_ms": 3.5,
+        "drops_detectes": 0,
+        "silences_detectes": 0,
+        "changements_tempo_detectes": 0,
+        "temps_legacy_s": 0.087,
+        "temps_p7_s": 0.102
+      },
+      {
+        "morceau": "pop_120",
+        "sha256": "c93f08c40036c4ac420a58583f147b36260f5e14b9bd8aa6408a6552789fbb4b",
+        "bpm_attendu": 120.0,
+        "bpm_legacy_naif": 120.27,
+        "erreur_bpm_legacy": 0.27,
+        "bpm_p7": 120.27,
+        "erreur_bpm_p7": 0.27,
+        "erreur_octave_p7": false,
+        "confiance_p7": 1.0,
+        "battements_f1": 1.0,
+        "battements_precision": 1.0,
+        "battements_rappel": 1.0,
+        "ecart_median_ms": 3.5,
+        "drops_detectes": 0,
+        "silences_detectes": 0,
+        "changements_tempo_detectes": 0,
+        "temps_legacy_s": 0.047,
+        "temps_p7_s": 0.099
+      },
+      {
+        "morceau": "electro_drop_128",
+        "sha256": "b46dff76a9c6447bc7c7c2ce43149162fde9b2220cd21116ba11578e5802cd14",
+        "bpm_attendu": 128.0,
+        "bpm_legacy_naif": 130.73,
+        "erreur_bpm_legacy": 2.73,
+        "bpm_p7": 127.95,
+        "erreur_bpm_p7": 0.05,
+        "erreur_octave_p7": false,
+        "confiance_p7": 1.0,
+        "battements_f1": 0.909,
+        "battements_precision": 0.833,
+        "battements_rappel": 1.0,
+        "ecart_median_ms": 2.5,
+        "drops_detectes": 1,
+        "silences_detectes": 0,
+        "changements_tempo_detectes": 0,
+        "temps_legacy_s": 0.048,
+        "temps_p7_s": 0.109
+      },
+      {
+        "morceau": "afro_108",
+        "sha256": "600ab99bf141eeefc9700c2775d35e9de246f338e0f64d9d33c480abdb9160ce",
+        "bpm_attendu": 108.0,
+        "bpm_legacy_naif": 214.77,
+        "erreur_bpm_legacy": 106.77,
+        "bpm_p7": 107.39,
+        "erreur_bpm_p7": 0.61,
+        "erreur_octave_p7": false,
+        "confiance_p7": 1.0,
+        "battements_f1": 0.971,
+        "battements_precision": 1.0,
+        "battements_rappel": 0.944,
+        "ecart_median_ms": 4.0,
+        "drops_detectes": 0,
+        "silences_detectes": 0,
+        "changements_tempo_detectes": 0,
+        "temps_legacy_s": 0.046,
+        "temps_p7_s": 0.099
+      },
+      {
+        "morceau": "instrumental_84",
+        "sha256": "65c0fde2db80d308e2cac03d2c1d2e80c39956ce7fbe7010a1fae5ab57719251",
+        "bpm_attendu": 84.0,
+        "bpm_legacy_naif": 83.52,
+        "erreur_bpm_legacy": 0.48,
+        "bpm_p7": 83.52,
+        "erreur_bpm_p7": 0.48,
+        "erreur_octave_p7": false,
+        "confiance_p7": 0.921,
+        "battements_f1": 0.963,
+        "battements_precision": 1.0,
+        "battements_rappel": 0.929,
+        "ecart_median_ms": 4.0,
+        "drops_detectes": 0,
+        "silences_detectes": 0,
+        "changements_tempo_detectes": 0,
+        "temps_legacy_s": 0.046,
+        "temps_p7_s": 0.1
+      },
+      {
+        "morceau": "acoustique_100",
+        "sha256": "3c8d955412d859f5dc926d7cd19e8787dd6fbb56c6a90be9180ff7e19edf7ba7",
+        "bpm_attendu": 100.0,
+        "bpm_legacy_naif": 100.23,
+        "erreur_bpm_legacy": 0.23,
+        "bpm_p7": 100.23,
+        "erreur_bpm_p7": 0.23,
+        "erreur_octave_p7": false,
+        "confiance_p7": 1.0,
+        "battements_f1": 1.0,
+        "battements_precision": 1.0,
+        "battements_rappel": 1.0,
+        "ecart_median_ms": 3.0,
+        "drops_detectes": 0,
+        "silences_detectes": 0,
+        "changements_tempo_detectes": 0,
+        "temps_legacy_s": 0.046,
+        "temps_p7_s": 0.1
+      },
+      {
+        "morceau": "tempo_variable_96_132",
+        "sha256": "4210dcb8924c1e04dcf9110f348f9b966e321801b3a21a0a9b5b446d74b2c321",
+        "bpm_attendu": null,
+        "bpm_legacy_naif": 130.73,
+        "erreur_bpm_legacy": null,
+        "bpm_p7": 130.73,
+        "erreur_bpm_p7": null,
+        "erreur_octave_p7": false,
+        "confiance_p7": 0.536,
+        "battements_f1": 0.697,
+        "battements_precision": 0.657,
+        "battements_rappel": 0.742,
+        "ecart_median_ms": 4.0,
+        "drops_detectes": 0,
+        "silences_detectes": 0,
+        "changements_tempo_detectes": 1,
+        "temps_legacy_s": 0.054,
+        "temps_p7_s": 0.131
+      }
+    ],
+    "limites": "Corpus musical synthétique (kick/hi-hat/nappe) ; ne remplace pas la validation sur enregistrements polyphoniques commerciaux."
+  },
+  "video_enhancement": {
+    "comparatif_verite_terrain": {
+      "master": "/var/folders/rt/_pvmycgj7wx9d_3ryvtgz7l80000gn/T/vk-bench-p7-ukvb6ngg/master_720p.mp4",
+      "entree_degradee": "/var/folders/rt/_pvmycgj7wx9d_3ryvtgz7l80000gn/T/vk-bench-p7-ukvb6ngg/degraded_360p.mp4",
+      "cible": "1280x720",
+      "note_methodologique": "Un rendu plus net visuellement peut obtenir un PSNR/SSIM inférieur s'il accentue ou hallucine des hautes fréquences.",
+      "comparaisons": [
+        {
+          "moteur": "baseline-bicubic",
+          "duree_s": 0.0,
+          "taille_octets": 658150,
+          "psnr": null,
+          "ssim": 0.945498,
+          "vmaf": 63.802,
+          "scintillement": 9e-05
+        },
+        {
+          "moteur": "ffmpeg-bicubic",
+          "duree_s": 0.374,
+          "taille_octets": 658150,
+          "psnr": null,
+          "ssim": 0.945498,
+          "vmaf": 63.802,
+          "scintillement": 9e-05
+        },
+        {
+          "moteur": "ffmpeg-lanczos-cas",
+          "duree_s": 0.551,
+          "taille_octets": 830214,
+          "psnr": null,
+          "ssim": 0.943905,
+          "vmaf": 66.07,
+          "scintillement": 9e-05
+        }
+      ]
+    },
+    "repetitions_lanczos_cas": {
+      "rc": 0,
+      "seconds": 0.6,
+      "stats": {
+        "n": 3,
+        "mediane": 0.6,
+        "moyenne": 0.615,
+        "ecart_type": 0.029,
+        "min": 0.596,
+        "max": 0.648,
+        "iqr": 0.052,
+        "cv_pct": 4.7,
+        "instable": false
+      },
+      "essais_s": [
+        0.6,
+        0.596,
+        0.648
+      ]
+    },
+    "limites": "Real-ESRGAN NCNN / RIFE NCNN non installés dans cet environnement (comparaison CPU FFmpeg uniquement)."
+  },
+  "reverse_engineering": {
+    "plans_reels": 3,
+    "plans_detectes": 3,
+    "bpm_reel": 120.0,
+    "bpm_detecte": 120.27,
+    "palette_extraite": [
+      "#DA2523",
+      "#0FB77E",
+      "#1B3888"
+    ],
+    "temps_analyse_s": 0.175,
+    "limites": "OCR non activé dans ce benchmark ; rétention/CTR strictement exclus."
+  }
+}

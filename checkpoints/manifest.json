@@ -82,6 +82,47 @@
       "risques": ["Divergence potentielle entre tests simulés et environnement client réel tant que L6/L7 non exécutés"],
       "prochaines_actions": ["Créer tag restore/pre-p7 et lancer P7 (Reverse Engineering, Beat Sync, Enhancement, Découverte)"],
       "procedure_restauration": "git checkout restore/pre-p6"
+    },
+    {
+      "id": "p7-ready",
+      "version": "2.7.0-p7",
+      "commit": "p7-creative-intelligence-ready",
+      "branche": "video-agent-os/p7-creative-intelligence",
+      "date": "2026-12-09T18:19:00+00:00",
+      "fonctionnalites_terminees": [
+        "Module 7 : Video Reverse Engineering (reverse.py — VideoAnalysis, CreativeRecipe, reconstruct_original, sanitize_untrusted_text)",
+        "Module 8 : Synchronisation musicale multi-bande (beatsync.py — enveloppe 3 bandes 100 Hz, anti-octave, Ellis DP, temps forts, changements de tempo, drops/ruptures, 7 styles éditoriaux)",
+        "Module 9 : Video Enhancement Engine (enhance.py — analyse, upscale/interpolation/stabilisation/restauration FFmpeg + adaptateurs NCNN, --extrait, scintillement temporel, comparatif VMAF/SSIM/PSNR)",
+        "Module 10 : Découverte GitHub actualisée (85 dépôts audités le 2026-12-09 dans manifests/external-projects.json + REPOSITORY_AUDIT.md)",
+        "Benchmarks P7 reproductibles (tools/dev/bench_p7.py -> docs/benchmarks/p7-creative-intelligence.json & evidence/benchmarks/)"
+      ],
+      "fonctionnalites_non_validees": [
+        "Beat Sync sur morceaux polyphoniques commerciaux autorisés (testé sur 7 genres synthétiques contrôlés)",
+        "Moteurs NCNN Real-ESRGAN/RIFE Vulkan (absents localement, adaptateurs CLI prêts)",
+        "Évaluation perceptive humaine d'Imran sur rendus P7"
+      ],
+      "tests_executes": [
+        "Python 3.15.2 unittest discover (192 tests)",
+        "Python 3.9.6 unittest discover (192 tests)",
+        "tools/dev/bench_p7.py (7 genres musicaux + enhancement dégradé + reverse 3 plans)"
+      ],
+      "resultats": {
+        "python_315": "192/192 OK (skipped=1)",
+        "python_39": "192/192 OK (skipped=1)",
+        "beatsync_afro_108": "107.39 BPM (err 0.61 vs erreur d'octave 214.77 BPM legacy ; F1 0.971)",
+        "enhance_vmaf": "lanczos-cas 66.07 VMAF vs bicubic 63.80 VMAF (CV 4.7%)"
+      },
+      "decisions_architecturales": [
+        "Algorithme Ellis DP + flux 3 bandes en Python stdlib zéro dépendance numpy/librosa",
+        "Fallback scdet chromatique sur _detect_scene_cuts pour vidéos à luminance proche",
+        "Respect strict des durées minimales par plan dans plan_musical_montage (incl. dernier plan)"
+      ],
+      "incidents": ["INC-007 résolu : Clip.transition_in dictionnaire structuré + troncature dernier plan dans beatsync"],
+      "hypotheses": ["Un filtrage éditorial évite le syndrome du montage épileptique sur chaque battement"],
+      "blocages": ["Absence locale de binaires NCNN Vulkan et de corpus musical commercial libre"],
+      "risques": ["Corpus musical synthétique plus propre que des mixages réels réverbérés"],
+      "prochaines_actions": ["Créer tag restore/pre-p8 et implémenter P8 (Workspace, Studio GUI, MCP/Agents, Validation Imran)"],
+      "procedure_restauration": "git checkout restore/pre-p7"
     }
   ]
 }

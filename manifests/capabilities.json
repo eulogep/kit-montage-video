@@ -2,7 +2,7 @@
   "schema": 1,
   "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
   "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
-  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom", "tableau-de-bord"],
+  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "retro-ingenierie-video", "reverse-video", "style-episode", "synchronisation-musicale", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "amelioration-video", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom", "tableau-de-bord"],
   "capabilities": {
     "projet": {
       "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
@@ -259,7 +259,31 @@
       "steps": ["video-kit tableau (résumé + page ; code 1 = au moins une action bloquante)",
                 "video-kit tableau --dossier <racine> la première fois, pour retrouver les projets et films existants",
                 "video-kit tableau --integrite avant une livraison (originaux vérifiés par SHA-256)"]
+    },
+    "retro-ingenierie-video": {
+      "title": "Rétro-ingénierie audiovisuelle (VideoAnalysis, CreativeRecipe, reconstruction originale)",
+      "keywords": ["retro-ingenierie", "recette creative", "decompter les plans", "reconstruire la structure", "video-kit analyser"],
+      "skills": ["watch-video"], "tools": ["video-kit analyser"], "components": ["ffmpeg"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["video-analysis.json", "creative-recipe.json", "dossier reconstruction"],
+      "confidence": "testé (P7 tests unitaires/intégration)",
+      "steps": ["video-kit analyser <video> --sortie analysis.json", "video-kit analyser recette analysis.json --cible storyboard|ffmpeg|hyperframes|remotion"]
+    },
+    "synchronisation-musicale": {
+      "title": "Synchronisation musicale multi-bande (BPM, battements, mesures, drops, 7 styles)",
+      "keywords": ["beatsync", "bpm", "battements", "temps forts", "goutte musicale", "drop musical", "video-kit rythme"],
+      "skills": [], "tools": ["video-kit rythme"], "components": ["ffmpeg"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["rythme.json", "timeline OTIO/EDL/FCPXML"],
+      "confidence": "mesuré sur 7 genres musicaux synthétiques contrôlés (docs/benchmarks/p7-creative-intelligence.json)",
+      "steps": ["video-kit rythme analyser <audio-ou-video>", "video-kit rythme monter <audio> --clips ... --style energique|cinematique|..."]
+    },
+    "amelioration-video": {
+      "title": "Amélioration vidéo contrôlée (upscale, interpolation, stabilisation, restauration)",
+      "keywords": ["upscale", "interpolation d'images", "interpoler", "stabiliser", "flou", "restaurer la video", "video-kit ameliorer"],
+      "skills": [], "tools": ["video-kit ameliorer"], "components": ["ffmpeg"],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichier amélioré + .provenance.json"],
+      "confidence": "mesuré sur masters dégradés (VMAF/SSIM/PSNR/scintillement dans docs/benchmarks/p7-creative-intelligence.json)",
+      "steps": ["video-kit ameliorer analyser <video>", "video-kit ameliorer upscale|interpoler|stabiliser|restaurer <src> --sortie <dst> [--extrait 3]"]
     }
   },
-  "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison", "realisateur", "generation-locale"]
+  "production": ["montage-ffmpeg", "amelioration-video", "synchronisation-musicale", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "retro-ingenierie-video", "reverse-video", "style-episode", "livraison", "realisateur", "generation-locale"]
 }

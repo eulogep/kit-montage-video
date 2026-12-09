@@ -880,6 +880,83 @@ def _cmd_resolve(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_analyser(a: argparse.Namespace) -> int:
+    from . import reverse as RV
+    src_p = Path(a.source)
+    if a.depuis_analyse or src_p.suffix.lower() == ".json":
+        analysis = json.loads(src_p.read_text(encoding="utf-8"))
+    else:
+        analysis = RV.analyze_video(str(src_p), scene_threshold=a.seuil, run_ocr=a.ocr)
+        if a.sortie:
+            Path(a.sortie).write_text(json.dumps(analysis, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out: Dict[str, Any] = {"analysis": analysis}
+    if a.recette or a.reconstruire:
+        recipe = RV.recipe_from_analysis(analysis, objective=a.objectif)
+        out["recipe"] = recipe
+        if a.recette:
+            Path(a.recette).write_text(json.dumps(recipe, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if a.reconstruire:
+            dest = Path(a.dossier or (src_p.parent / f"reconstruction-{a.reconstruire}"))
+            out["reconstruction"] = RV.reconstruct_original(recipe, dest, target=a.reconstruire, media_sources=a.media or None)
+    _print_result(out if (a.recette or a.reconstruire) else analysis, a.json)
+    return 0
+
+
+def _cmd_rythme(a: argparse.Namespace) -> int:
+    from . import beatsync as BS
+    from . import timeline as TL
+    from . import workflows as WF
+    if a.action == "analyser":
+        res = BS.analyze_music(a.source, prior_bpm=a.prior_bpm)
+        if a.sortie:
+            Path(a.sortie).write_text(json.dumps(res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        _print_result(res, a.json)
+        return 0
+    if a.action == "styles":
+        _print_result({"styles": BS.MONTAGE_STYLES}, a.json)
+        return 0
+    if a.action == "monter":
+        analysis = BS.analyze_music(a.musique)
+        clips_spec = []
+        for idx, c in enumerate(a.clips):
+            inf = TL.media_info(c)
+            clips_spec.append({"media": c, "duration_s": inf.get("duration") or 10.0, "nom": Path(c).name, "importance": "haute" if idx == 0 and a.proteger_premier else "normale"})
+        plan = BS.plan_musical_montage(analysis, clips_spec, style=a.style, fps=a.fps, total_duration=a.duree)
+        base = Path(a.sortie)
+        base.parent.mkdir(parents=True, exist_ok=True)
+        files = WF.export_all(plan["timeline"], base)
+        out = {
+            "style": plan["style"],
+            "bpm": analysis.get("bpm"),
+            "plans": plan["plans"],
+            "statistiques": plan["statistiques"],
+            "fichiers": files,
+        }
+        _print_result(out, a.json)
+        return 0
+    return 0
+
+
+def _cmd_ameliorer(a: argparse.Namespace) -> int:
+    from . import enhance as EN
+    if a.action == "analyser":
+        res = EN.analyze_for_enhancement(a.source)
+    elif a.action == "comparer":
+        res = EN.compare_enhancements(a.source, a.master, Path(a.dossier))
+    elif a.action == "upscale":
+        res = EN.upscale(a.source, a.sortie, factor=a.facteur, engine=a.moteur, preview_seconds=a.extrait, overwrite=a.ecraser)
+    elif a.action == "interpoler":
+        res = EN.interpolate(a.source, a.sortie, target_fps=a.fps, preview_seconds=a.extrait, overwrite=a.ecraser)
+    elif a.action == "stabiliser":
+        res = EN.stabilize(a.source, a.sortie, preview_seconds=a.extrait, overwrite=a.ecraser)
+    elif a.action == "restaurer":
+        res = EN.restore(a.source, a.sortie, denoise=a.debruitage, exposure=a.exposition, contrast=a.contraste, sharpen=not a.sans_nettete, preview_seconds=a.extrait, overwrite=a.ecraser)
+    else:
+        return 2
+    _print_result(res, a.json)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="video-kit", description="Kit montage vidéo : installation, diagnostic, contrôle qualité.")
     p.add_argument("--version", action="version", version=f"video-kit {__version__}")
@@ -1338,6 +1415,69 @@ def build_parser() -> argparse.ArgumentParser:
     yy.add_argument("--nom-projet", default="VideoKitImport")
     yy.add_argument("--sortie")
     x.set_defaults(func=_cmd_resolve)
+
+    x = sp.add_parser("analyser", help="rétro-ingénierie vidéo → CreativeRecipe → reconstruction originale")
+    x.add_argument("source", help="vidéo à analyser ou fichier VideoAnalysis .json")
+    x.add_argument("--depuis-analyse", action="store_true")
+    x.add_argument("--seuil", type=float, default=0.28)
+    x.add_argument("--ocr", action="store_true")
+    x.add_argument("--sortie", help="sauvegarder VideoAnalysis JSON")
+    x.add_argument("--recette", help="produire et sauvegarder CreativeRecipe JSON")
+    x.add_argument("--objectif", default="nouvelle_production")
+    x.add_argument("--reconstruire", choices=["storyboard", "ffmpeg", "hyperframes", "remotion"])
+    x.add_argument("--dossier", help="dossier cible de reconstruction")
+    x.add_argument("--media", action="append", default=[])
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_analyser)
+
+    x = sp.add_parser("rythme", help="synchronisation musicale multi-bande (BPM, temps forts, drops, 7 styles)")
+    rysp = x.add_subparsers(dest="action", required=True)
+    yy = rysp.add_parser("analyser")
+    yy.add_argument("source")
+    yy.add_argument("--prior-bpm", type=float, default=118.0)
+    yy.add_argument("--sortie")
+    yy.add_argument("--json", action="store_true")
+    yy = rysp.add_parser("styles")
+    yy.add_argument("--json", action="store_true")
+    yy = rysp.add_parser("monter")
+    yy.add_argument("musique")
+    yy.add_argument("--clips", nargs="+", required=True)
+    yy.add_argument("--style", default="energique")
+    yy.add_argument("--fps", type=float, default=25.0)
+    yy.add_argument("--duree", type=float)
+    yy.add_argument("--proteger-premier", action="store_true")
+    yy.add_argument("--sortie", required=True, help="préfixe de sortie timeline/OTIO/EDL/FCPXML")
+    yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_rythme)
+
+    x = sp.add_parser("ameliorer", help="amélioration vidéo contrôlée (upscale, interpolation, stabilisation, restauration)")
+    emsp = x.add_subparsers(dest="action", required=True)
+    yy = emsp.add_parser("analyser")
+    yy.add_argument("source")
+    yy.add_argument("--json", action="store_true")
+    yy = emsp.add_parser("comparer")
+    yy.add_argument("source")
+    yy.add_argument("--master", required=True)
+    yy.add_argument("--dossier", required=True)
+    yy.add_argument("--json", action="store_true")
+    for name in ("upscale", "interpoler", "stabiliser", "restaurer"):
+        yy = emsp.add_parser(name)
+        yy.add_argument("source")
+        yy.add_argument("--sortie", required=True)
+        yy.add_argument("--extrait", type=float, help="prévisualisation courte sur N secondes")
+        yy.add_argument("--ecraser", action="store_true")
+        yy.add_argument("--json", action="store_true")
+        if name == "upscale":
+            yy.add_argument("--facteur", type=int, default=2)
+            yy.add_argument("--moteur", default="auto")
+        elif name == "interpoler":
+            yy.add_argument("--fps", type=float, default=60.0)
+        elif name == "restaurer":
+            yy.add_argument("--debruitage", default="hqdn3d", choices=["hqdn3d", "nlmeans"])
+            yy.add_argument("--exposition", type=float, default=0.0)
+            yy.add_argument("--contraste", type=float, default=1.04)
+            yy.add_argument("--sans-nettete", action="store_true")
+    x.set_defaults(func=_cmd_ameliorer)
     return p
 
 
