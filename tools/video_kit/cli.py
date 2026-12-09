@@ -79,6 +79,11 @@ def _cmd_rollback(a: argparse.Namespace) -> int:
     return rollback(a.transaction, dry_run=a.dry_run)
 
 
+def _cmd_creatif(a: argparse.Namespace) -> int:
+    from .creative import command
+    return command(a)
+
+
 def _cmd_uninstall(a: argparse.Namespace) -> int:
     from .installer import uninstall
     if not a.dry_run and not a.oui:
@@ -2339,6 +2344,18 @@ def build_parser() -> argparse.ArgumentParser:
     yy = vlsp.add_parser("scorecard")
     yy.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_validation)
+
+    # ---- Références créatives (pilote P7, PR #1) ----
+    x = sp.add_parser("creatif", help="références créatives locales en lecture seule (droits tiers non vérifiés)")
+    csp = x.add_subparsers(dest="action", required=True)
+    csp.add_parser("stats")
+    yy = csp.add_parser("chercher")
+    yy.add_argument("--categorie", choices=["motion", "3d", "explainer", "interactive"])
+    yy.add_argument("--tag", action="append", default=[])
+    yy.add_argument("--limite", type=int, default=10)
+    yy.add_argument("--complet", action="store_true", help="exclure les prompts signalés partiels")
+    yy.add_argument("--recreation", action="store_true", help="seulement les références avec une recréation")
+    x.set_defaults(func=_cmd_creatif)
     return p
 
 

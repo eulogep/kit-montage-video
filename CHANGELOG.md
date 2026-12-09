@@ -2,6 +2,12 @@
 
 ## 3.2.0-p9.1 — 2026-12-09 (branche `video-agent-os/p9-consolidation`, tag avant : `restore/pre-p9-consolidation`)
 
+### Intégré
+- **Bibliothèque de références créatives** (PR #1, pilote P7, `video-kit creatif stats|chercher`) : catalogue local en
+  lecture seule de 703 références (motion 369, 3D 117, explainer 116, interactive 101 ; 207 prompts signalés partiels,
+  418 recréations), métadonnées seulement, droits tiers `unknown`. Revue avant fusion : 0 écart avec l'amont épinglé,
+  licence MIT conservée, branche v2.5.0 réconciliée sans écraser P6–P9 (voir `docs/CREATIVE_LIBRARY.md`).
+
 ### Corrigé (Windows — 19 échecs du CI depuis P8)
 - **Encodage** : lectures/écritures de texte et sorties de sous-processus en UTF-8 explicite (`doctor`, `installer`,
   `core.run`, `bench`, Piper, `a-publier`, `watch-video`) ; sous Windows, la valeur par défaut cp1252 produisait du

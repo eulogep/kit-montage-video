@@ -41,3 +41,12 @@ installés (FFmpeg, Blender, Remotion, Piper, Kokoro…) sont détaillés dans `
 `skills/a-publier`, `skills/watch-video`, `skills/remotion-best-practices`, `tools/video_kit`, `tools/dev`,
 `packaging/`, `bin/`, `install.sh`, `install.ps1`, `tests/`, `manifests/`, `memory/`, `checkpoints/`, `evidence/`,
 `evolution/` : licence **MIT** (voir [LICENSE](LICENSE)).
+
+## Catalogue de références créatives (pilote P7, PR #1)
+- Fichier : `manifests/creative-references.json` (métadonnées seulement : identifiant, catégorie, tags, liens,
+  indicateurs « partiel » et « recréation »).
+- Dérivé de https://github.com/yihui-dev/awesome-opus5-5-videos (`data/videos.json`, commit
+  92aee2f586ac0715cb3cbcb6384834f98a33383d du 2026-10-13). Licence **MIT** — avis conservé dans
+  `third_party/licenses/awesome-opus5-5-videos-LICENSE.txt`.
+- Aucun prompt, média ni code des créations référencées n'est redistribué ; leurs droits restent **inconnus**
+  (`rights: unknown`) : une référence n'autorise aucune réutilisation.
