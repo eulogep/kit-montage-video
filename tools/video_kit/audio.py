@@ -147,8 +147,9 @@ def duck(voice: str, music: str, dst: Path, music_gain_db: float = -6.0, thresho
         dur = float(out.strip())
     except ValueError:
         raise ValueError(f"durée de la voix illisible : {voice}")
-    flt = (f"[1:a]aresample=48000,aformat=channel_layouts=stereo,atrim=end={dur:.3f},volume={music_gain_db}dB[m];"
-           f"[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[v][key];"
+    flt = (f"[1:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=N/SR/TB,atrim=end={dur:.3f},"
+           f"volume={music_gain_db}dB[m];"
+           f"[0:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=N/SR/TB,asplit=2[v][key];"
            f"[m][key]sidechaincompress=threshold={threshold}:ratio={ratio}:attack={attack_ms}:release={release_ms}"
            f"{',asplit=2[md][mo]' if music_out else '[md]'};"
            f"[v][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[out]")

@@ -19,9 +19,9 @@ total=0; passed=0; failed=0; tolerated=0
 while IFS= read -r f; do
   rel="${f#"$KIT"/}"
   out="$(cd "$KIT" && node --test "$rel" 2>&1)"
-  p=$(grep -E '^ℹ pass ' <<<"$out" | awk '{print $3}'); p=${p:-0}
-  n=$(grep -E '^ℹ fail ' <<<"$out" | awk '{print $3}'); n=${n:-0}
-  t=$(grep -E '^ℹ tests ' <<<"$out" | awk '{print $3}'); t=${t:-0}
+  p=$(grep -E '^(ℹ|#) pass ' <<<"$out" | awk '{print $3}'); p=${p:-0}
+  n=$(grep -E '^(ℹ|#) fail ' <<<"$out" | awk '{print $3}'); n=${n:-0}
+  t=$(grep -E '^(ℹ|#) tests ' <<<"$out" | awk '{print $3}'); t=${t:-0}
   total=$((total + t)); passed=$((passed + p)); failed=$((failed + n))
   max=$("$PY" -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get(sys.argv[2],{}).get('max_fail',0))" "$KIT/tests/known-failures.json" "$rel")
   if (( n > max )); then

@@ -366,7 +366,7 @@ class TestAudio(SandboxCase):
         A.duck(str(d / "salves.wav"), str(music), self.tmp / "mix.wav", music_out=self.tmp / "mo.wav")
         speech = A.level_in(str(self.tmp / "mo.wav"), [(3.2, 4.0)])
         pause = A.level_in(str(self.tmp / "mo.wav"), [(4.8, 5.4)])
-        self.assertGreater(pause - speech, 6.0)
+        self.assertGreater(pause - speech, 6.0, f"pause={pause}, speech={speech}")
         self.assertAlmostEqual(media_info(str(self.tmp / "mix.wav"))["duration"], 7.0, delta=0.05)
 
 
