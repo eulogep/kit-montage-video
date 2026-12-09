@@ -40,6 +40,9 @@ Le dépôt contient les tags de restauration vérifiés :
 - `git checkout restore/pre-p9-consolidation` (état `3.2.0-p9` @ `fc137e4`, avant les correctifs Windows et la PR #1)
 - Retirer seulement la bibliothèque de références créatives : `git revert -m 1 2f2c265` (aucune donnée utilisateur ;
   aucun autre module n'en dépend).
+- `git checkout restore/pre-p9-2` (état `3.2.0-p9.1` @ `b28c056`, avant ADN vocal, routeur, QC des images figées,
+  recettes et `qwen3-tts-mlx`). Les ADN vocaux et références des personnages sont dans `projets/` (non versionné) :
+  un retour arrière du code ne les touche pas.
 
 Tous ces retours se font sur une branche (`git switch -c retour <tag>`), jamais par `push --force` sur `main`.
 

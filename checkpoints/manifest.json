@@ -257,6 +257,60 @@
         "QC images figées contextuel"
       ],
       "procedure_restauration": "git checkout restore/pre-p9-consolidation"
+    },
+    {
+      "id": "p9-2-voix-qc",
+      "version": "3.2.0-p9.2",
+      "commit": "4e8353e (+ checkpoint)",
+      "branche": "video-agent-os/p9-2-voix-qc",
+      "date": "2026-12-09T23:59:00+00:00",
+      "fonctionnalites_terminees": [
+        "ADN vocal par personnage + routeur de voix avec repli (jamais de substitution silencieuse en publication)",
+        "QC images figées en contexte : plan fixe voulu, animation subtile, défaut de rendu, image figée",
+        "14 recettes créatives originales + creatif suggerer (NON_VALIDE)",
+        "Fournisseur vocal local qwen3-tts-mlx (REA-011) et banc vocal FR mesuré",
+        "Proposition P10 (docs/P10_PROPOSITION.md)"
+      ],
+      "fonctionnalites_non_validees": [
+        "Écoute humaine à l'aveugle des voix (page prête dans le projet privé)",
+        "Chatterbox et VoxCPM2 (téléchargement trop lent)",
+        "Bénéfice créatif des recettes",
+        "Visèmes / phonèmes pour la synchronisation labiale (étudié, non implémenté)"
+      ],
+      "tests_executes": [
+        "tests/run_all.sh Python 3.12 (247 tests) + Node 498",
+        "registry, sbom --verifier, conformite --verifier, emp verifier, fiabilite --evaluer",
+        "Banc vocal : 3 moteurs x 12 phrases, Whisper large-v3-turbo local"
+      ],
+      "resultats": {
+        "run_all": "247/247 OK (skipped=4) ; Node 455/498, 39 échecs amont connus",
+        "fiabilite": "25/25",
+        "wer_whisper": "say 0,082 ; kokoro 0,081 ; qwen3-clone 0,051"
+      },
+      "decisions_architecturales": [
+        "Moteur vocal MLX en sous-processus isolé (aucune dépendance lourde dans le kit)",
+        "Données des personnages (ADN, références) uniquement dans projets/ (privé)",
+        "Une voix d'une personne réelle exige une preuve de consentement ; une voix conçue le déclare"
+      ],
+      "incidents": [
+        "Whisper mlx-community sans tokenizer : tokenizer chargé séparément depuis openai/whisper-large-v3-turbo (MIT)"
+      ],
+      "hypotheses": [
+        "Le WER Whisper est un indicateur d'intelligibilité, pas de qualité perçue"
+      ],
+      "blocages": [
+        "Compte ElevenLabs bloqué (paiement) : aucune dépense",
+        "Validation humaine des voix avant toute publication"
+      ],
+      "risques": [
+        "qwen3-tts-mlx ≈ 1,6 × temps réel et ≈ 3 Go de RAM ; Apple Silicon seulement",
+        "line_hash du Studio n'inclut pas encore l'empreinte de voix (P10.0)"
+      ],
+      "prochaines_actions": [
+        "Écoute humaine à l'aveugle puis validation de l'ADN vocal de chaque personnage",
+        "P10.0 : empreinte de voix dans les clés de réplique, un seul chargement du modèle par film"
+      ],
+      "procedure_restauration": "git checkout restore/pre-p9-2 (ou git revert des commits p9.2)"
     }
   ]
 }
