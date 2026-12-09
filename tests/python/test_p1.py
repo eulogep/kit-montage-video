@@ -325,8 +325,10 @@ class TestProject(SandboxCase):
 
 
 def extract_from_git(commit, rel, dest):
-    data = subprocess.run(["git", "-C", str(KIT), "archive", "--format=tar", commit, rel], capture_output=True,
-                          check=True).stdout
+    # core.autocrlf=false : sous Windows, git archive convertirait sinon en CRLF les anciens commits (sans
+    # .gitattributes) et la copie ne ressemblerait plus à celle publiée par l'ancien installeur.
+    data = subprocess.run(["git", "-c", "core.autocrlf=false", "-C", str(KIT), "archive", "--format=tar", commit, rel],
+                          capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as t:
         t.extractall(dest)
     return Path(dest) / rel
