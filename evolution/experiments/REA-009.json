@@ -1,0 +1,17 @@
+{
+  "id": "REA-009",
+  "phase": "P9.1 consolidation",
+  "date": "2026-12-09",
+  "probleme_observe": "Job Windows du CI en échec depuis P8 (8f68555, fc137e4) : 19 tests (11 échecs, 8 erreurs) sur 209.",
+  "preuve": "Journaux des runs 48389696388 et 48400005055 (Windows) : UnicodeDecodeError cp1252, stdout None, texte « dÃ©pense », SHA-256 différents (CRLF), WinError 193 (install.sh), filtre vidstab cassé par « C: », code 1 au lieu de 2 (NUL vu comme terminal), chemins POSIX relatifs au lecteur.",
+  "hypothese": "Les causes sont des défauts réels de portabilité (encodage implicite, fins de ligne, chemins dans un graphe ffmpeg, EOF sur stdin) plus des tests supposant Unix ; les corriger un par un, sans PYTHONUTF8 global, rend le CI Windows représentatif.",
+  "solution_proposee": "UTF-8 explicite (prod + tests), .gitattributes eol=lf, nom relatif + cwd pour vidstab, _ask() traite EOF comme refus, skipIf documentés pour profil shell / install.sh (toujours exécutés sous macOS/Linux), git archive avec core.autocrlf=false dans le test de migration.",
+  "risques": "Masquer un défaut Windows en ignorant un test (mitigé : seuls les tests de fonctionnalités volontairement absentes sous Windows sont ignorés, avec raison ; 3 tests ajoutés dont 1 propre à Windows).",
+  "baseline": "Windows : 11 échecs + 8 erreurs / 209 ; macOS/Linux verts.",
+  "methode_test": "CI GitHub Actions 3 OS (runs 48402832141 puis 48403745538) ; Python 3.9.6 et 3.12 locaux ; tests/run_all.sh.",
+  "critere_acceptation": "CI vert sur les 3 OS, aucun test existant affaibli hors skip documenté, 0 régression macOS/Linux.",
+  "resultat": "VALIDE : run 48402832141 = 2 échecs restants (git archive CRLF dans le test) ; run 48403745538 (bf54dfc) = macOS, Ubuntu et Windows success. Local 216/216 (3 ignorés).",
+  "rejete": "PYTHONUTF8=1 dans le CI : rejeté, il aurait masqué les défauts d'encodage du code livré (a_publier, core.run).",
+  "decision": "ADOPT.",
+  "rollback": "git checkout restore/pre-p9-consolidation"
+}

@@ -36,6 +36,12 @@ Le dépôt contient les tags de restauration vérifiés :
 - `git checkout restore/pre-p6` (état `2.5.0-p5` sur `main` @ `f70b434`)
 - `git checkout restore/pre-p7` (état `2.6.0-p6` fin de P6)
 - `git checkout restore/pre-p8` (état `2.7.0-p7` fin de P7)
+- `git checkout restore/pre-p9` (état `3.1.0-p8` @ `8f68555`, avant l'animation de personnages)
+- `git checkout restore/pre-p9-consolidation` (état `3.2.0-p9` @ `fc137e4`, avant les correctifs Windows et la PR #1)
+- Retirer seulement la bibliothèque de références créatives : `git revert -m 1 2f2c265` (aucune donnée utilisateur ;
+  aucun autre module n'en dépend).
+
+Tous ces retours se font sur une branche (`git switch -c retour <tag>`), jamais par `push --force` sur `main`.
 
 ## Mémoire, marques, projets
 - `video-kit memoire reinitialiser` déplace `memory.db` et `config.json` dans `backups/memoire-<date>/` ; les recopier

@@ -206,6 +206,57 @@
       "risques": ["Le modèle whisper Homebrew for-tests-ggml-tiny.bin (575 Ko) ne contient pas les poids lexicaux réels"],
       "prochaines_actions": ["Réaliser la session pilote L7 avec Imran (video-kit studio + GUIDE_IMRAN.md)"],
       "procedure_restauration": "git checkout restore/pre-p8-1"
+    },
+    {
+      "id": "p9-1-consolidation",
+      "version": "3.2.0-p9.1",
+      "commit": "bf54dfc (+ checkpoint)",
+      "branche": "video-agent-os/p9-consolidation",
+      "date": "2026-12-09T22:30:00+00:00",
+      "fonctionnalites_terminees": [
+        "P9 animation de personnages (fc137e4) conservée",
+        "CI Windows réparé : 19 → 0 échec (REA-009)",
+        "PR #1 bibliothèque de références créatives fusionnée après revue (REA-010)"
+      ],
+      "fonctionnalites_non_validees": [
+        "Écoute humaine des voix (L7)",
+        "Bénéfice créatif de la bibliothèque",
+        "Windows physique (seulement runner CI)",
+        "Voix publiables locales pour les personnages (banc en cours)"
+      ],
+      "tests_executes": [
+        "Python 3.9.6 unittest discover (216 tests)",
+        "tests/run_all.sh Python 3.12 (216 + Node 498)",
+        "CI GitHub Actions run 48403745538 (macOS, Ubuntu, Windows)"
+      ],
+      "resultats": {
+        "python_39": "216/216 OK (skipped=3)",
+        "run_all": "OK (Node 455/498, 39 échecs amont connus)",
+        "ci_48403745538": "success x3"
+      },
+      "decisions_architecturales": [
+        "Encodage UTF-8 explicite plutôt que PYTHONUTF8 global",
+        "Fins de ligne LF imposées par .gitattributes",
+        "Catalogue créatif en lecture seule, hors planificateur tant que le bénéfice n'est pas prouvé"
+      ],
+      "incidents": [
+        "CI non vérifié après le push 8f68555 (Windows rouge découvert ensuite) : vérification désormais systématique"
+      ],
+      "hypotheses": [
+        "Une voix conçue localement (Qwen3-TTS VoiceDesign, Apache-2.0) puis clonée pour chaque réplique peut remplacer ElevenLabs pour les personnages"
+      ],
+      "blocages": [
+        "Compte ElevenLabs bloqué (paiement) : aucune dépense, aucune relance"
+      ],
+      "risques": [
+        "Une copie de skill extraite en CRLF par un ancien installeur sous Windows est conservée comme « modifiée » (comportement prudent, non destructif)"
+      ],
+      "prochaines_actions": [
+        "Banc vocal FR local + page d'écoute à l'aveugle",
+        "ADN vocal par personnage + routeur de voix avec repli",
+        "QC images figées contextuel"
+      ],
+      "procedure_restauration": "git checkout restore/pre-p9-consolidation"
     }
   ]
 }

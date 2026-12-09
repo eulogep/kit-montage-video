@@ -1,0 +1,16 @@
+{
+  "id": "REA-010",
+  "phase": "P9.1 consolidation",
+  "date": "2026-12-09",
+  "probleme_observe": "PR #1 (pilote P7 Creative Intelligence Library, 0ef38b0) ouverte depuis une base v2.5.0 (f70b434) alors que main est en 3.2.0-p9.",
+  "preuve": "git merge-base = restore/pre-p6 ; 7 fichiers, seul cli.py et THIRD_PARTY_NOTICES.md en conflit ; CI de la PR vert (runs 48378456115, 48378442590).",
+  "hypothese": "Une fusion revue (pas aveugle) peut intégrer le catalogue sans toucher P6–P9 si les chiffres et la licence sont vérifiés indépendamment.",
+  "solution_proposee": "Recomparer les 703 entrées au data/videos.json amont au commit épinglé, comparer la licence MIT, résoudre les conflits en gardant P6–P9 et rattacher `creatif` au CLI 3.2 avec import paresseux.",
+  "risques": "Redistribuer des prompts ou médias tiers (vérifié : aucun champ prompt, aucun média) ; droits des créations inconnus (rights=unknown, aucune réutilisation autorisée).",
+  "baseline": "Catalogue absent de main.",
+  "methode_test": "Script de comparaison champ par champ, diff de licence, test_creative.py (4 tests), suite complète, CI 3 OS.",
+  "critere_acceptation": "0 écart avec l'amont, licence identique, CI vert, P6–P9 intacts.",
+  "resultat": "VALIDE : 703/703 identiques (207 partielles, 418 recréations), licence identique, 216 tests locaux OK, CI 3 OS success (48403745538). Bénéfice créatif NON mesuré.",
+  "decision": "ADOPT (catalogue en lecture seule) ; intégration au planificateur seulement après preuve de bénéfice.",
+  "rollback": "git revert -m 1 2f2c265 (ou git checkout restore/pre-p9-consolidation)"
+}
