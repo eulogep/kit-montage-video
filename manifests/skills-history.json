@@ -140,6 +140,10 @@
    {
     "hash": "54e668977f81e2b8170f501aef4e2cc059d4ce4cda1e58b8d245831a80d235fb",
     "commit": "82d6083"
+   },
+   {
+    "hash": "1b8ecf324137fdf76b90f8bd69ddcb3d989f6a49da1784a5b83699441ba40074",
+    "commit": "bbf19c8"
    }
   ],
   "a-publier": [
@@ -162,6 +166,10 @@
    {
     "hash": "59569a95d849b61fc32c8aec2454d94a619c45a8ed738d24127a13364b1707d1",
     "commit": "1ed0fa7"
+   },
+   {
+    "hash": "5332f35479144e490d4583f16e62f09beae34e77bb16055a9b10c546e7aef6d7",
+    "commit": "bbf19c8"
    }
   ],
   "reverse-any-video": [
