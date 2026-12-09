@@ -1,0 +1,16 @@
+{
+  "id": "REA-012",
+  "phase": "P10.0 voix par ADN",
+  "date": "2026-12-10",
+  "probleme_observe": "animation voix appelait synthesize réplique par réplique (qwen3-tts-mlx rechargeait le modèle à chaque réplique) ; line_hash ne couvrait que locuteur + texte (une voix changée n'invalidait rien) ; les ADN vocaux n'étaient pas branchés sur l'animation.",
+  "preuve": "Lecture de animation.voice et line_hash (P9.2) ; risque consigné dans le checkpoint p9-2-voix-qc.",
+  "hypothese": "Router chaque personnage par son ADN, grouper les répliques non cachées par référence et inclure l'identité de voix dans la clé de réplique donne un film parlé cohérent, reprenable, sans substitution silencieuse.",
+  "solution_proposee": "animation voix --adn --usage ; voices.synthesize_batch ; cle_voix = line_cache_key(texte, identité, vitesse, lexique) ; péremption si l'identité sort de l'ADN (ou n'est plus celle validée en publication) ; reference_sha256 obligatoire pour une voix clonée.",
+  "risques": "Projets voisés avant P10.0 : pas de cle_voix, donc tout est refait une fois (aucune donnée perdue). Les métadonnées <ref>.json rangées avec les ADN étaient lues comme des ADN : corrigé (filtre par schéma).",
+  "baseline": "P9.2 : 1 chargement du modèle par réplique ; aucune reprise sur changement de voix.",
+  "methode_test": "test_p10_voix (10 tests, synthèse simulée, toutes plateformes) ; 8 mutations ; suite complète ; film réel « Confirmation Bias » (48 répliques, 3 personnages) voisé par qwen3-tts-mlx puis rendu avec --qc ; Whisper sur 6 répliques.",
+  "critere_acceptation": "Un chargement par voix de référence ; reprise totale sans changement ; publication refusée sans validation ; QC conforme ; tests verts sur 3 OS.",
+  "resultat": "VALIDE techniquement : 48 répliques (223,3 s de voix) en 505,7 s avec 3 chargements, RSS max 2,76 Go ; relance : 48 reprises, 0 synthèse, 1,35 s ; rendu 247,3 s CONFORME (-14,1 LUFS, -1,4 dBTP, aucune image bloquée) ; WER Whisper 0,01 sur 6 répliques ; 8/8 mutations tuées. Qualité perçue NON validée (écoute humaine en attente).",
+  "decision": "ADOPT ; la vidéo reste une maquette tant que chaque voix n'est pas validée à l'écoute.",
+  "rollback": "git checkout restore/pre-p10-0 (ou git revert des commits P10.0) ; les ADN privés ne sont pas touchés."
+}

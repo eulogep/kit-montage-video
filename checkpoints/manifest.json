@@ -311,6 +311,57 @@
         "P10.0 : empreinte de voix dans les clés de réplique, un seul chargement du modèle par film"
       ],
       "procedure_restauration": "git checkout restore/pre-p9-2 (ou git revert des commits p9.2)"
+    },
+    {
+      "id": "p10-0-voix-adn",
+      "version": "3.3.0-p10.0",
+      "commit": "3f557a6 (+ note de rendu et checkpoint)",
+      "branche": "video-agent-os/p10-0-voix-adn",
+      "date": "2026-12-10T01:00:00+00:00",
+      "fonctionnalites_terminees": [
+        "animation voix --adn --usage : voix de chaque personnage par le routeur de son ADN vocal",
+        "Un chargement du modèle par voix de référence et par film ; reprise des répliques inchangées",
+        "Clé par réplique incluant l'identité de voix ; péremption si la voix change ou n'est plus validée",
+        "Note de rendu exacte (droits vs validation à l'écoute)"
+      ],
+      "fonctionnalites_non_validees": [
+        "Écoute humaine des voix Mindo, Dr. Cortex, Milo (anglais) et validation des ADN",
+        "Visèmes / phonèmes (synchronisation labiale toujours au volume)"
+      ],
+      "tests_executes": [
+        "tests/run_all.sh (256 tests) + Python 3.9.6 (tests P9/P10)",
+        "8 mutations sur les garde-fous P10.0",
+        "Film réel Confirmation Bias voisé (qwen3-tts-mlx) puis rendu --qc ; Whisper sur 6 répliques"
+      ],
+      "resultats": {
+        "run_all": "256/256 OK (skipped=4) ; Node 455/498, 39 échecs amont connus",
+        "voix_reelle": "48 répliques, 223,3 s de voix en 505,7 s, 3 chargements, RSS max 2,76 Go ; relance 1,35 s (48 reprises)",
+        "rendu": "247,3 s CONFORME, -14,1 LUFS, -1,4 dBTP",
+        "wer_whisper_en": "0,01 (6 répliques)"
+      },
+      "decisions_architecturales": [
+        "Les ADN, références et voix des personnages restent dans projets/ (privé) ; le kit ne contient que le moteur",
+        "Une voix clonée est identifiée par le SHA-256 de sa référence déclaré dans l'ADN"
+      ],
+      "incidents": [
+        "Message de rendu trompeur (« ex. say ») pour une voix publiable non encore validée : corrigé",
+        "load_cast lisait les métadonnées <ref>.json comme des ADN : corrigé"
+      ],
+      "hypotheses": [
+        "Des voix conçues en anglais (VoiceDesign) conviennent mieux au film anglais que les références françaises"
+      ],
+      "blocages": [
+        "Validation humaine des voix avant toute publication",
+        "Compte ElevenLabs toujours bloqué (aucune dépense)"
+      ],
+      "risques": [
+        "≈ 2,3 × le temps réel pour voiser un film sur M1 (8 min 26 pour 3 min 43 de voix)"
+      ],
+      "prochaines_actions": [
+        "Écouter la copie voisée par Qwen3 et valider (ou refaire) chaque voix dans son ADN",
+        "P10.1 : production.json + production etat|suivant|valider"
+      ],
+      "procedure_restauration": "git checkout restore/pre-p10-0"
     }
   ]
 }

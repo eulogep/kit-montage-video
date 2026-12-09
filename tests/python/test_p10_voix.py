@@ -173,6 +173,14 @@ class AdnVoiceTests(SandboxCase):
         with self.assertRaisesRegex(AN.AnimationError, "AUCUNE_VOIX"):     # `say` n'est jamais publiable
             self._voice(usage="publication")
 
+    def test_render_note_names_the_real_reason(self):
+        self._voice()
+        v = AN.load(self.root)["voix"]
+        self.assertIn("valider chaque voix", AN._render_note(True, v))           # droits ok, écoute manquante
+        self.assertIn("non publiable", AN._render_note(True, {**v, "adn": None, "droits": {"say/x": {
+            "publiable": False}}}))
+        self.assertIsNone(AN._render_note(True, {**v, "publiable": True}))
+
     def test_cli_returns_3_when_voice_not_validated(self):
         code = main(["animation", "voix", str(self.root), "--adn", str(self.adn), "--usage", "publication",
                      "--json"])

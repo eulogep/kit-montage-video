@@ -43,6 +43,7 @@ Le dépôt contient les tags de restauration vérifiés :
 - `git checkout restore/pre-p9-2` (état `3.2.0-p9.1` @ `b28c056`, avant ADN vocal, routeur, QC des images figées,
   recettes et `qwen3-tts-mlx`). Les ADN vocaux et références des personnages sont dans `projets/` (non versionné) :
   un retour arrière du code ne les touche pas.
+- `git checkout restore/pre-p10-0` (état `3.2.0-p9.2` @ `6e674b9`, avant les voix par ADN dans `animation voix`).
 
 Tous ces retours se font sur une branche (`git switch -c retour <tag>`), jamais par `push --force` sur `main`.
 

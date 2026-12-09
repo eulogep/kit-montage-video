@@ -537,6 +537,17 @@ def _studio_index(data: Dict[str, Any]) -> Path:
     return idx
 
 
+def _render_note(has_voice: bool, v: Dict[str, Any]) -> Optional[str]:
+    """Pourquoi un rendu n'est pas publiable, en termes exacts (droits de la voix ou validation à l'écoute)."""
+    if has_voice and v.get("publiable"):
+        return None
+    rights_ok = bool(v.get("droits")) and all(r.get("publiable") is True for r in v["droits"].values())
+    if has_voice and v.get("adn") and rights_ok:
+        return ("MAQUETTE : voix des ADN vocaux en usage maquette — faire écouter puis valider chaque voix, et "
+                "relancer `animation voix --usage publication` avant publication")
+    return "MAQUETTE : voix absente ou non publiable (ex. `say`, usage personnel) — remplacer avant publication"
+
+
 def render(root: Path, preview: bool = False, scenes: Sequence[int] = (), mute: bool = False,
            normalize: bool = True) -> Dict[str, Any]:
     """Aperçu (PNG + planche) ou vidéo. La vidéo est parlée si la voix off existe (bouches synchronisées par le
@@ -602,8 +613,7 @@ def render(root: Path, preview: bool = False, scenes: Sequence[int] = (), mute: 
         "voix": bool(has_voice), "moteur_voix": v.get("moteur") if has_voice else None,
         "droits_voix": v.get("droits") if has_voice else None,
         "publiable": bool(has_voice and v.get("publiable")),
-        "note": None if (has_voice and v.get("publiable")) else
-        "MAQUETTE : voix absente ou non publiable (ex. `say`, usage personnel) — remplacer avant publication",
+        "note": _render_note(has_voice, v),
         "sonie": loud,
     }
     atomic_write(Path(str(final) + ".provenance.json"), json.dumps(prov, indent=2, ensure_ascii=False) + "\n")
