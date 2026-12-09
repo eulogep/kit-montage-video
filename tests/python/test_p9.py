@@ -69,6 +69,20 @@ class BuildTests(SandboxCase):
         self.assertIn("[DR. CORTEX] Six seven eight.", a["script"])
         self.assertEqual(p["scenes"][1]["duration"], 3.0)
 
+    def test_qc_context_marks_speech_and_documented_fixed_shots(self):
+        root = self.tmp / "anim"
+        AN.create(root, "X")
+        sb = json.loads(json.dumps(SB))
+        sb["scenes"][1]["plan_fixe"] = "carton titre"
+        _write_sb(root, sb)
+        ctx = AN.qc_context(root)
+        d1 = AN.build_project(sb)["project"]["scenes"][0]["duration"]
+        self.assertEqual(ctx["plans_fixes"], [{"debut": d1, "fin": d1 + 3.0, "raison": "carton titre"}])
+        self.assertEqual([m["raison"] for m in ctx["mouvement_attendu"]],
+                         ["scène 1 : MINDO parle", "scène 3 : DR. CORTEX parle"])  # pas la carte ON SCREEN
+        self.assertAlmostEqual(ctx["mouvement_attendu"][0]["debut"], 0.3)
+        self.assertEqual(AN.qc_context(root, mute=True)["mouvement_attendu"], [], "rendu muet : bouches immobiles")
+
     def test_invalid_storyboard_is_refused_with_scene_number(self):
         bad = json.loads(json.dumps(SB))
         bad["scenes"][2]["chars"][0]["expression"] = "furious"

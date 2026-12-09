@@ -159,7 +159,7 @@ def _cmd_animation(a: argparse.Namespace) -> int:
         res = AN.render(root, mute=a.muet)
         if a.qc and not a.json:
             from .qc import run_qc
-            rep = run_qc(Path(res["fichier"]), {"preset": "youtube"})
+            rep = run_qc(Path(res["fichier"]), {"preset": "youtube", **AN.qc_context(root, mute=a.muet)})
             _print_result(res, False)
             print(rep.to_text())
             return rep.exit_code
@@ -1320,6 +1320,40 @@ def _cmd_voix(a: argparse.Namespace) -> int:
         res = V.run_benchmark(a.moteur, lang=a.langue, max_items=a.max_enonces)
         _print_result(res, True if a.json else False)
         return 0
+    from . import voice_dna as D
+    if a.action == "adn":
+        target = Path(a.chemin)
+        files = sorted(p for p in target.glob("*.json") if not p.name.startswith("._")) if target.is_dir() else [target]
+        bad = 0
+        for f in files:
+            errs = D.validate(json.loads(f.read_text(encoding="utf-8")))
+            bad += bool(errs)
+            print(f"{'✗' if errs else '✓'} {f.name}" + (" : " + "; ".join(errs) if errs else ""))
+        return 1 if bad else 0
+    if a.action == "choisir":
+        from .memory import Memory
+        with Memory() as mem:
+            reste = mem.budget_status()["reste"]
+        res = D.route(D.load(Path(a.adn)), a.usage, budget_restant=reste, confirme_distant=a.confirmer)
+        if a.json:
+            _print_result(res, True)
+        else:
+            c = res["choix"] or {}
+            print(f"{res['personnage']} [{res['usage']}] {res['statut']} : {res['message']}")
+            if c:
+                print(f"  → {c['provider_id']} {c.get('voix') or ''} (empreinte {c['empreinte']})")
+            for r in res["rejets"]:
+                print(f"  ✗ {r['provider_id']} : {r['raison']} — {r['detail']}")
+        return {"OK": 0, "REPLI_AUTOMATIQUE": 0, "VALIDATION_REQUISE": 3, "AUCUNE_VOIX": 1}[res["statut"]]
+    if a.action == "echec":
+        if a.effacer:
+            print("état effacé" if D.clear_failure(a.fournisseur) else "aucun échec enregistré")
+            return 0
+        if not a.message:
+            raise ValueError("--message (texte de l'erreur observée) ou --effacer")
+        e = D.record_failure(a.fournisseur, a.message)
+        print(f"{a.fournisseur} : {e['code']} ({D.ECHECS[e['code']]}) — écarté par le routeur pendant 24 h")
+        return 0
     return 0
 
 
@@ -2088,6 +2122,17 @@ def build_parser() -> argparse.ArgumentParser:
     yy.add_argument("--langue")
     yy.add_argument("--max-enonces", type=int, default=5)
     yy.add_argument("--json", action="store_true")
+    yy = vsp.add_parser("adn", help="vérifier l'ADN vocal d'un personnage (fichier) ou d'une distribution (dossier)")
+    yy.add_argument("chemin")
+    yy = vsp.add_parser("choisir", help="routeur : voix d'un personnage selon l'usage, avec repli expliqué")
+    yy.add_argument("adn", help="fichier ADN vocal (video-kit-voice-dna/1)")
+    yy.add_argument("--usage", choices=["maquette", "publication"], default="maquette")
+    yy.add_argument("--confirmer", action="store_true", help="autoriser un fournisseur distant (payant)")
+    yy.add_argument("--json", action="store_true")
+    yy = vsp.add_parser("echec", help="noter (ou effacer) un échec observé d'un fournisseur : compte bloqué, quota…")
+    yy.add_argument("fournisseur")
+    yy.add_argument("--message")
+    yy.add_argument("--effacer", action="store_true")
     x.set_defaults(func=_cmd_voix)
 
     x = sp.add_parser("corpus", help="corpus de médias réels autorisés et évaluation vérité terrain")

@@ -44,6 +44,11 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
   storyboard → une voix par réplique (durées calées dessus) → vidéo parlée, bouches synchronisées, −14 LUFS, provenance.
   `say` = maquette non publiable ; `--dossier-audio` pour une voix enregistrée ou ElevenLabs (payant : accord + budget).
   Chaînes et médias dans `projets/` (jamais versionnés). What Mind Shows : `projets/what-mind-shows/`.
+- `voix choisir <adn.json> --usage maquette|publication` : routeur de voix d'un personnage (ADN vocal dans le
+  projet privé, `voix adn <dossier>` pour le vérifier) ; code 3 = la voix n'est pas celle validée : la faire écouter
+  et valider, ne jamais la publier en silence. `voix echec <fournisseur> --message …` note un compte bloqué ou un quota.
+- QC : documenter les plans fixes voulus (`"plan_fixe": "raison"` dans le storyboard, `plans_fixes` dans un brief) ;
+  « image bloquée (défaut de rendu) » est critique, « images figées » est une alerte à expliquer.
 - `generer serveur|lancer` (ComfyUI) : local gratuit ; serveur distant seulement avec l'accord explicite de
   l'utilisateur (`--confirmer`), un coût estimé et un budget suffisant. Code 4 = refus, rien n'a été envoyé.
 Les versions sont épinglées dans `manifests/components.json` : ne jamais remplacer une version par `@latest`.

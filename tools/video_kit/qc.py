@@ -18,7 +18,7 @@ import os
 import re
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .core import now_iso, run, trusted_which
 
@@ -187,7 +187,7 @@ def analyse_signal(path: Path, has_video: bool, has_audio: bool) -> Dict[str, An
     else:
         cmd += ["-vn"]
     if has_audio:
-        cmd += ["-af", "ebur128=peak=true"]
+        cmd += ["-af", "ebur128=peak=true,silencedetect=n=-45dB:d=0.4"]
     else:
         cmd += ["-an"]
     cmd += ["-f", "null", "-"]
@@ -202,6 +202,9 @@ def analyse_signal(path: Path, has_video: bool, has_audio: bool) -> Dict[str, An
     starts = [float(x) for x in re.findall(r"lavfi\.freezedetect\.freeze_start: ([\d.]+)", out)]
     ends = [float(x) for x in re.findall(r"lavfi\.freezedetect\.freeze_end: ([\d.]+)", out)]
     res["freeze"] = list(zip(starts, ends + [None] * (len(starts) - len(ends))))
+    s_starts = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", out)]
+    s_ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", out)]
+    res["silence"] = list(zip(s_starts, s_ends + [None] * (len(s_starts) - len(s_ends))))
     summary = out[out.rfind("Summary:"):] if "Summary:" in out else ""
     m = re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", summary)
     res["integrated_lufs"] = (None if not m else (float("-inf") if m.group(1) == "-inf" else float(m.group(1))))
@@ -210,6 +213,78 @@ def analyse_signal(path: Path, has_video: bool, has_audio: bool) -> Dict[str, An
     m = re.search(r"LRA:\s+([\d.]+) LU", summary)
     res["lra"] = float(m.group(1)) if m else None
     return res
+
+
+def _overlap(a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    return max(0.0, min(a[1], b[1]) - max(a[0], b[0]))
+
+
+def _ranges(brief: Dict[str, Any], key: str) -> List[Tuple[float, float, str]]:
+    out = []
+    for r in brief.get(key) or []:
+        if isinstance(r, dict):
+            out.append((float(r["debut"]), float(r["fin"]), str(r.get("raison") or "")))
+        else:
+            out.append((float(r[0]), float(r[1]), str(r[2]) if len(r) > 2 else ""))
+    return out
+
+
+def segment_motion(path: Path, start: float, end: float) -> Optional[int]:
+    """Nombre d'images du segment où une zone change nettement (écart max d'un pixel ≥ 32/255 avec l'image
+    précédente). Le bruit de compression d'une image réellement figée reste sous ce seuil ; un clignement, une
+    respiration ou une bouche qui bouge le dépasse localement, même sous le seuil global de freezedetect.
+    (signalstats YDIF n'est pas utilisé : valeurs aberrantes observées avec ffmpeg 9.0.1.)"""
+    dur = max(0.1, end - start)
+    rc, out = run(["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(path),
+                   "-vf", "tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YMAX",
+                   "-an", "-f", "null", "-"], timeout=600)
+    vals = [int(x) for x in re.findall(r"lavfi\.signalstats\.YMAX=(\d+)", out)]
+    if rc != 0 or not vals:
+        return None
+    return sum(1 for v in vals[2:] if v >= MOTION_PIXEL_DELTA)  # 2 premières : transition de recherche
+
+
+MOTION_PIXEL_DELTA = 32
+SUBTLE_MOTION_FRAMES = 2
+
+
+def classify_freezes(frozen: List[Tuple[float, float]], duration: float, brief: Dict[str, Any],
+                     silences: List[Tuple[float, float]], has_audio: bool,
+                     motion: Callable[[float, float], Optional[int]]) -> List[Dict[str, Any]]:
+    """Classe chaque image figée ≥ 3 s :
+    - plan_fixe_voulu : couvert à ≥ 80 % par un plan fixe documenté (`plans_fixes` du brief / storyboard) ;
+    - animation_subtile : des zones changent localement (≥ 2 images), sous le seuil global de freezedetect ;
+    - defaut_rendu : images identiques là où le storyboard attend du mouvement (`mouvement_attendu`, ex. personnage
+      qui parle) ou image bloquée jusqu'à la fin alors que le son continue ;
+    - image_figee : images identiques, non documentées (à vérifier)."""
+    fixed = _ranges(brief, "plans_fixes")
+    moving = _ranges(brief, "mouvement_attendu")
+    out = []
+    for s, e in frozen:
+        seg = (s, e)
+        length = e - s
+        doc = next((r for r in fixed if _overlap(seg, r[:2]) >= 0.8 * length), None)
+        if doc:
+            out.append({"debut": s, "fin": e, "classe": "plan_fixe_voulu", "detail": doc[2] or "plan fixe documenté"})
+            continue
+        changes = motion(s, e)
+        if changes is not None and changes >= SUBTLE_MOTION_FRAMES:
+            out.append({"debut": s, "fin": e, "classe": "animation_subtile", "images_changeantes": changes,
+                        "detail": f"mouvement local faible ({changes} images changent)"})
+            continue
+        silent = sum(_overlap(seg, z) for z in silences)
+        sound = has_audio and silent < 0.5 * length
+        expected = next((r for r in moving if _overlap(seg, r[:2]) >= min(1.0, 0.5 * length)), None)
+        if expected:
+            out.append({"debut": s, "fin": e, "classe": "defaut_rendu",
+                        "detail": "mouvement attendu" + (f" : {expected[2]}" if expected[2] else "")})
+        elif sound and s >= 1.0 and e >= duration - 0.25 and length >= 0.25 * duration:
+            out.append({"debut": s, "fin": e, "classe": "defaut_rendu",
+                        "detail": "image bloquée jusqu'à la fin alors que le son continue"})
+        else:
+            out.append({"debut": s, "fin": e, "classe": "image_figee",
+                        "detail": "images identiques" + (", son présent" if sound else ", silence")})
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -432,9 +507,25 @@ def run_qc(
         frozen = [(s, e if e is not None else duration) for s, e in sig["freeze"]]
         m["freeze_segments"] = frozen
         long_freeze = [(s, e) for s, e in frozen if e - s >= 3.0]
-        rep.add("images figées", not long_freeze, WARNING,
-                "aucune ≥ 3 s" if not long_freeze else
-                ", ".join(f"{s:.1f}–{e:.1f} s" for s, e in long_freeze[:5]) + " (normal pour un plan fixe voulu)")
+        silences = [(s, e if e is not None else duration) for s, e in sig.get("silence", [])]
+        classes = classify_freezes(long_freeze, duration, brief, silences, a is not None,
+                                   lambda s, e: segment_motion(path, s, e))
+        m["freeze_classes"] = classes
+        undoc = [c for c in classes if c["classe"] == "image_figee"]
+        defects = [c for c in classes if c["classe"] == "defaut_rendu"]
+        kept = [c for c in classes if c["classe"] in ("plan_fixe_voulu", "animation_subtile")]
+
+        def _fmt(cs: List[Dict[str, Any]]) -> str:
+            return ", ".join(f"{c['debut']:.1f}–{c['fin']:.1f} s ({c['detail']})" for c in cs[:5])
+
+        rep.add("images figées", not undoc, WARNING,
+                ("aucune ≥ 3 s" if not long_freeze else "aucune non expliquée") if not undoc else
+                _fmt(undoc) + " — plan fixe voulu ? le documenter (`plans_fixes`), sinon corriger",
+                measured=len(undoc))
+        rep.add("image bloquée (défaut de rendu)", not defects, CRITICAL,
+                "aucune" if not defects else _fmt(defects), measured=len(defects))
+        if kept:
+            rep.add("images fixes expliquées", True, INFO, _fmt(kept))
     if a is not None:
         lufs, tp = sig["integrated_lufs"], sig["true_peak_dbtp"]
         m["integrated_lufs"], m["true_peak_dbtp"], m["lra"] = lufs, tp, sig["lra"]

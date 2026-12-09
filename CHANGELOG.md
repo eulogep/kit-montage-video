@@ -1,5 +1,30 @@
 # Journal des modifications
 
+## 3.2.0-p9.2 — 2026-12-09 (branche `video-agent-os/p9-2-voix-qc`)
+
+### Ajouté
+- **ADN vocal des personnages** (`tools/video_kit/voice_dna.py`, schéma `video-kit-voice-dna/1`) : identité persistante
+  (langue, description, ton, énergie, vitesse, prononciation, émotions, fournisseur préféré et alternatives, modèle,
+  provenance, droits, consentement, échantillons validés). Le kit ne contient que le moteur ; les fichiers des
+  personnages restent dans le projet privé. Une voix clonée d'une personne réelle exige une preuve de consentement.
+- **Routeur de voix avec repli** (`video-kit voix choisir|adn|echec`) : détecte langue non prise en charge, licence
+  incompatible, compte bloqué, crédit épuisé, budget insuffisant, service distant non autorisé, modèle absent, erreur
+  réseau (échecs observés mémorisés 24 h). Maquette : repli automatique signalé. Publication : une voix dont
+  l'empreinte diffère de celle validée n'est **jamais** substituée en silence (`VALIDATION_REQUISE`, code 3).
+  Clé de cache par réplique (texte + empreinte de voix + vitesse + lexique).
+- **QC des images figées en contexte** : chaque image figée ≥ 3 s est classée plan fixe voulu (documenté :
+  `plans_fixes`), animation subtile (changements locaux mesurés par différence d'images, sous le seuil global de
+  freezedetect), défaut de rendu (images identiques là où un personnage parle — `mouvement_attendu` — ou image
+  bloquée jusqu'à la fin alors que le son continue : **critique**) ou image figée non expliquée (alerte).
+  `video-kit animation rendre --qc` transmet ce contexte depuis le storyboard (`"plan_fixe": "raison"`).
+  Sur la vidéo réelle « biais de confirmation » : 26 segments signalés « figés » par freezedetect, tous reconnus
+  comme animation subtile (bouches, yeux, bras), vérifié à l'image.
+
+### Preuves
+- `tests/python/test_voice_dna.py` (14 tests, 6/6 mutations tuées après retrait d'une branche morte),
+  `tests/python/test_qc_freeze.py` (9 tests dont 5 sur vidéos ffmpeg réelles, 7/7 mutations tuées),
+  `test_p9` + 1 test (`qc_context`). Suite : 240 tests OK (3 ignorés).
+
 ## 3.2.0-p9.1 — 2026-12-09 (branche `video-agent-os/p9-consolidation`, tag avant : `restore/pre-p9-consolidation`)
 
 ### Intégré

@@ -464,6 +464,29 @@ def render(root: Path, preview: bool = False, scenes: Sequence[int] = (), mute: 
     return prov
 
 
+def qc_context(root: Path, mute: bool = False) -> Dict[str, Any]:
+    """Contexte du contrôle qualité tiré du storyboard : plans fixes voulus (`"plan_fixe": "raison"` dans une
+    scène) et intervalles où un personnage parle (sa bouche doit bouger : image identique = défaut de rendu)."""
+    root = Path(root).expanduser().resolve()
+    sb = load_storyboard(root)
+    vd = _valid_voice_durations(load(root), sb)
+    proj = build_project(sb, vd["durees"])["project"]
+    fixed: List[Dict[str, Any]] = []
+    moving: List[Dict[str, Any]] = []
+    t = 0.0
+    for i, (s, ps) in enumerate(zip(sb["scenes"], proj["scenes"]), 1):
+        a, b = t, t + float(ps["duration"])
+        why = s.get("plan_fixe")
+        if why:
+            fixed.append({"debut": a, "fin": b, "raison": why if isinstance(why, str) else f"scène {i} : plan fixe voulu"})
+        speaker = (s.get("speaker") or "").strip().upper()
+        if (not mute and s.get("line") and speaker not in SILENT_SPEAKERS
+                and any(c.get("speaking") for c in ps["characters"]) and b - a > 1.0):
+            moving.append({"debut": a + 0.3, "fin": b - 0.3, "raison": f"scène {i} : {speaker} parle"})
+        t = b
+    return {"plans_fixes": fixed, "mouvement_attendu": moving}
+
+
 def status(root: Path) -> Dict[str, Any]:
     root = Path(root).expanduser().resolve()
     data = load(root)
