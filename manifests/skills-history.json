@@ -112,6 +112,10 @@
    {
     "hash": "dfe6733397cc23d75522e633c425dca1faf1d5cbd60ccd5866829fd20631d6e2",
     "commit": "82d6083"
+   },
+   {
+    "hash": "25fda3b32c075ebd52fd11d2987086720c8a77c47f57ff947e4110e5217c6f26",
+    "commit": "24c870a"
    }
   ],
   "watch-video": [
@@ -138,6 +142,10 @@
    {
     "hash": "95dc2bcc4da5ddbe5034a3c28c1eee4499b5b72755b04bcaf9618a01e91a9952",
     "commit": "15f4200"
+   },
+   {
+    "hash": "dccd759c08f9b43511baab9fc40f3e0ac3c501742bfb0989d0efb4eb3a69cb20",
+    "commit": "24c870a"
    }
   ],
   "youtube-marketing": [
@@ -178,6 +186,10 @@
    {
     "hash": "cbb2f0d49280f5604d5b13c6c41dfb61f376fd70ac9f56b5b60e5255b40a78c9",
     "commit": "15f4200"
+   },
+   {
+    "hash": "0600adf757989b885982c34e178e4853c53a05c3070bf949b9e18d87c8a0c4fe",
+    "commit": "24c870a"
    }
   ],
   "reverse-any-video": [
