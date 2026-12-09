@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from video_kit import agents, dashboard, mcp_server, studio, validation, workspace  # noqa: E402
+from video_kit import agents, colors, dashboard, mcp_server, studio, validation, workspace  # noqa: E402
 from video_kit.core import Paths, trusted_which  # noqa: E402
 from video_kit.project import Project  # noqa: E402
 
@@ -172,6 +172,82 @@ class TestP8StudioLoopback(unittest.TestCase):
         self.assertIn("default-src 'none'", dash_src)
         self.assertNotIn("<script", dash_src.lower())
 
+    def test_studio_wcag_aa_undo_redo_and_full_routes(self) -> None:
+        # 1. Audit mathématique WCAG AA des deux thèmes dark et light sur le CSS généré
+        html_src = studio._render_studio_html("tok-test")
+        for theme, pal in studio.STUDIO_THEME_PALETTES.items():
+            for hex_v in pal.values():
+                self.assertIn(hex_v, html_src)
+            for fg_k, bg_k in (("fg", "bg"), ("fg", "surface"), ("muted", "surface"), ("btn_fg", "accent"), ("ok", "surface"), ("err", "surface")):
+                r = colors.contrast_ratio(colors.hex_to_rgb(pal[fg_k]), colors.hex_to_rgb(pal[bg_k]))
+                self.assertGreaterEqual(r, 4.5, f"{theme} {fg_k}/{bg_k}={r:.2f}")
+
+        # 2. Cycle create -> import -> proxy -> clean-audio -> enhance-preview -> qc -> undo/redo
+        with tempfile.TemporaryDirectory(prefix="vk-p8-full-") as td:
+            d = Path(td)
+            paths = Paths(home=d / "home")
+            rush = d / "sample.mp4"
+            _make_sample_video(rush)
+            proj_dir = d / "nouveau_projet"
+
+            srv, url = studio.start_studio(port=0, open_browser=False, paths=paths, extra_roots=(d,))
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                def _post(ep, payload):
+                    req = urllib.request.Request(
+                        url + ep,
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers={"Content-Type": "application/json", "X-Video-Kit-Token": srv.token},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=60) as resp:
+                        return json.loads(resp.read().decode("utf-8"))
+
+                # Création hors racines autorisées refusée (403)
+                req_bad = urllib.request.Request(
+                    url + "api/projects/create",
+                    data=json.dumps({"dossier": "/tmp/hors-racine-vk", "nom": "Hack"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "X-Video-Kit-Token": srv.token},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx_bad:
+                    urllib.request.urlopen(req_bad, timeout=5)
+                ctx_bad.exception.close()
+                self.assertEqual(ctx_bad.exception.code, 403)
+
+                # Création et import dans racine autorisée
+                _post("api/projects/create", {"dossier": str(proj_dir), "nom": "Studio Full"})
+                imp = _post("api/projects/import", {"project": str(proj_dir), "source": str(rush)})
+                media_abs = str((proj_dir / imp["chemin"]).resolve())
+
+                # Accès /api/workspace avec projet hors périmètre -> 403
+                with self.assertRaises(urllib.error.HTTPError) as ctx_ws:
+                    urllib.request.urlopen(url + "api/workspace?project=" + urllib.parse.quote("/tmp/autre"), timeout=5)
+                ctx_ws.exception.close()
+                self.assertEqual(ctx_ws.exception.code, 403)
+
+                prx = _post("api/actions/proxy", {"project": str(proj_dir), "media": media_abs})
+                self.assertTrue(Path(prx["proxy"]).is_file())
+                cln = _post("api/actions/clean-audio", {"project": str(proj_dir), "media": media_abs})
+                self.assertTrue(Path(cln["sortie"]).is_file())
+                enh = _post("api/actions/enhance-preview", {"project": str(proj_dir), "media": media_abs, "extrait_s": 1.0})
+                self.assertTrue(Path(enh["sortie"]).is_file())
+                qcr = _post("api/actions/qc", {"media": media_abs, "preset": "youtube"})
+                self.assertIn("verdict", qcr)
+
+                _post("api/actions/silences", {"project": str(proj_dir), "media": media_abs})
+                tl_files = list((proj_dir / "silver").glob("*.timeline.json"))
+                self.assertEqual(len(tl_files), 1)
+                undo_r = _post("api/workspace/undo", {"project": str(proj_dir)})
+                self.assertEqual(undo_r["redo_disponibles"], 1)
+                self.assertEqual(list((proj_dir / "silver").glob("*.timeline.json")), [])
+                redo_r = _post("api/workspace/redo", {"project": str(proj_dir)})
+                self.assertEqual(len(list((proj_dir / "silver").glob("*.timeline.json"))), 1)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
 
 class TestP8MCPAndAgents(unittest.TestCase):
     def test_mcp_narrow_tools_and_multiagent_parity(self) -> None:
@@ -197,6 +273,13 @@ class TestP8MCPAndAgents(unittest.TestCase):
             mcp_block_data = json.loads(mcp_block["content"][0]["text"])
             self.assertTrue(mcp_block_data["bloque"])
             self.assertIsNone(mcp_block_data["plan"])
+
+            # Outil MCP run_qc_check sur média réel
+            vid = Path(td) / "qc_mcp.mp4"
+            _make_sample_video(vid)
+            qc_res = mcp_server.call_tool("run_qc_check", {"file_path": str(vid), "brief": "youtube"}, paths=paths)
+            self.assertFalse(qc_res["isError"])
+            self.assertIn("verdict", json.loads(qc_res["content"][0]["text"]))
 
             parity = agents.run_multiagent_parity_harness(paths=paths)
             self.assertEqual(parity["reussis"], parity["total"])

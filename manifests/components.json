@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "kit_version": "3.0.0-p8",
+  "kit_version": "3.1.0-p8",
   "verified_on": "2026-12-09",
   "allowed_download_domains": [
     "huggingface.co",

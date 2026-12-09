@@ -1,0 +1,392 @@
+{
+  "schema": 1,
+  "type": "P6RealCorpusAndVoicesBenchmark",
+  "genere_le": "2026-12-09T19:24:31+00:00",
+  "kit_version": "3.1.0-p8",
+  "environnement": {
+    "os": "Darwin 25.2.0",
+    "machine": "arm64",
+    "python": "3.15.2",
+    "ram_gb": 16.0
+  },
+  "enregistrement_reel_jfk": {
+    "disponible": true,
+    "source": "/opt/homebrew/share/whisper.cpp/jfk.wav",
+    "sha256_source": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "modele_whisper": "for-tests-ggml-tiny.bin",
+    "taille_modele_octets": 575451,
+    "note_modele": "for-tests-ggml-tiny.bin (575 Ko) fourni par Homebrew est un stub CI sans poids lexicaux complets (0 mot transcrit tant qu'un vrai modèle ~/.claude/models/ggml-base.bin n'est pas installé).",
+    "mots_transcrits": 0,
+    "transcription": "",
+    "wer": 1.0,
+    "cer": 1.0,
+    "silences_detectes": 0,
+    "normalisation_lufs_apres": -14.1,
+    "ducking_sfx": {
+      "teste": true,
+      "sfx_source": "chime.mp3",
+      "licence_sfx": "Pixabay Content License (CONDITIONAL)",
+      "mesure_finale": {
+        "lufs": -13.6,
+        "lra": 3.9,
+        "true_peak": -3.5
+      }
+    }
+  },
+  "voice_studio": {
+    "statut": "VERIFIED",
+    "provider_id": "say",
+    "echantillons": 10,
+    "latence_mediane_s": 0.838,
+    "ecoute_humaine_imran": "NOT_TESTED (métrique automatique != qualité artistique ; écoute comparative requise)",
+    "resultats": [
+      {
+        "id": "fr-01",
+        "lang": "fr",
+        "categorie": "phrase_courte",
+        "audio_duree_s": 2.192,
+        "latence_s": 0.838,
+        "rtf": 0.382,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-02",
+        "lang": "fr",
+        "categorie": "texte_long",
+        "audio_duree_s": 12.71,
+        "latence_s": 3.236,
+        "rtf": 0.255,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-03",
+        "lang": "fr",
+        "categorie": "noms_propres",
+        "audio_duree_s": 4.118,
+        "latence_s": 0.837,
+        "rtf": 0.203,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-04",
+        "lang": "fr",
+        "categorie": "nombres",
+        "audio_duree_s": 6.114,
+        "latence_s": 0.824,
+        "rtf": 0.135,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-05",
+        "lang": "fr",
+        "categorie": "dates",
+        "audio_duree_s": 4.905,
+        "latence_s": 1.875,
+        "rtf": 0.382,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-06",
+        "lang": "fr",
+        "categorie": "termes_techniques",
+        "audio_duree_s": 7.345,
+        "latence_s": 1.603,
+        "rtf": 0.218,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-07",
+        "lang": "fr",
+        "categorie": "publicite",
+        "audio_duree_s": 4.293,
+        "latence_s": 0.799,
+        "rtf": 0.186,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-08",
+        "lang": "fr",
+        "categorie": "narration_documentaire",
+        "audio_duree_s": 4.95,
+        "latence_s": 0.813,
+        "rtf": 0.164,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-09",
+        "lang": "fr",
+        "categorie": "contenu_educatif",
+        "audio_duree_s": 4.258,
+        "latence_s": 0.811,
+        "rtf": 0.19,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      },
+      {
+        "id": "fr-10",
+        "lang": "fr",
+        "categorie": "expression_emotionnelle",
+        "audio_duree_s": 5.456,
+        "latence_s": 1.754,
+        "rtf": 0.321,
+        "derive_duree_s": 0.0,
+        "commercial_status": "RESTRICTED"
+      }
+    ],
+    "blocage_commercial_verifie": true,
+    "fournisseurs_locaux_kokoro_piper": {
+      "kokoro-onnx": {
+        "provider_id": "kokoro-onnx",
+        "languages": [
+          "en",
+          "fr"
+        ],
+        "voices": [
+          {
+            "id": "af_heart",
+            "lang": "en",
+            "license": "Apache-2.0",
+            "commercial_status": "VERIFIED"
+          },
+          {
+            "id": "am_adam",
+            "lang": "en",
+            "license": "Apache-2.0",
+            "commercial_status": "VERIFIED"
+          },
+          {
+            "id": "bf_emma",
+            "lang": "en",
+            "license": "Apache-2.0",
+            "commercial_status": "VERIFIED"
+          },
+          {
+            "id": "ff_siwis",
+            "lang": "fr",
+            "license": "CC-BY-4.0 (SIWIS dataset)",
+            "commercial_status": "CONDITIONAL"
+          }
+        ],
+        "model_version": "kokoro-v1.0.onnx",
+        "license": "MIT (runtime) + Apache-2.0 (poids v1.0) ; ff_siwis CC-BY-4.0",
+        "commercial_status": "CONDITIONAL",
+        "publishable": true,
+        "local_or_remote": "local",
+        "hardware_requirements": "CPU/ONNX Runtime, ~350 Mo RAM + 354 Mo poids (venv ~/.claude/video-venv)",
+        "supported_controls": [
+          "vitesse",
+          "pauses_naturelles",
+          "paragraphes",
+          "lexique_prononciation"
+        ],
+        "cost": "0 EUR (local gratuit)",
+        "latency": "non mesuré localement (poids kokoro-v1.0.onnx non téléchargés)",
+        "quality_evidence": "L2/L4 sur ce poste (installé dans requirements.lock, poids absents)",
+        "consent_requirements": "Voix synthétiques pré-entraînées (non clonage) ; mention SIWIS CC-BY-4.0 pour ff_siwis",
+        "disponible": false,
+        "disponibilite_detail": "venv vidéo ou poids kokoro-v1.0.onnx absents"
+      },
+      "piper": {
+        "provider_id": "piper",
+        "languages": [
+          "fr",
+          "en"
+        ],
+        "voices": [
+          {
+            "id": "fr_FR-upmc-medium",
+            "lang": "fr",
+            "license": "MIT",
+            "commercial_status": "VERIFIED"
+          },
+          {
+            "id": "fr_FR-siwis-medium",
+            "lang": "fr",
+            "license": "CC-BY-4.0",
+            "commercial_status": "CONDITIONAL"
+          },
+          {
+            "id": "en_US-lessac-medium",
+            "lang": "en",
+            "license": "MIT",
+            "commercial_status": "VERIFIED"
+          }
+        ],
+        "model_version": "piper1-gpl",
+        "license": "GPL-3.0 (binaire CLI en sous-processus isolé) + MIT/CC-BY-4.0 par modèle vocal",
+        "commercial_status": "CONDITIONAL",
+        "publishable": true,
+        "local_or_remote": "local",
+        "hardware_requirements": "CPU uniquement, ~200 Mo RAM, ~60 Mo par modèle ONNX",
+        "supported_controls": [
+          "vitesse",
+          "pauses_naturelles",
+          "paragraphes",
+          "lexique_prononciation"
+        ],
+        "cost": "0 EUR (local gratuit)",
+        "latency": "non mesuré localement (piper absent de la machine)",
+        "quality_evidence": "L2/L4 via adaptateur sous-processus isolé",
+        "consent_requirements": "Voix pré-entraînées ; vérifier l'attribution si voix CC-BY",
+        "disponible": false,
+        "disponibilite_detail": "piper absent (installation locale requise)"
+      },
+      "espeak-ng": {
+        "provider_id": "espeak-ng",
+        "languages": [
+          "fr",
+          "en"
+        ],
+        "voices": [
+          "fr",
+          "en"
+        ],
+        "model_version": "system-cli",
+        "license": "GPL-3.0-or-later (binaire CLI en sous-processus isolé)",
+        "commercial_status": "VERIFIED",
+        "publishable": true,
+        "local_or_remote": "local",
+        "hardware_requirements": "CPU minimal (< 20 Mo RAM)",
+        "supported_controls": [
+          "vitesse",
+          "pauses_naturelles",
+          "paragraphes",
+          "lexique_prononciation"
+        ],
+        "cost": "0 EUR (local gratuit)",
+        "latency": "très faible (< 0,05 s/phrase) — binaire absent ici",
+        "quality_evidence": "Qualité robotique adaptée à l'accessibilité/maquette rapide, non recommandée en narration premium",
+        "consent_requirements": "aucun (synthèse par formants)",
+        "disponible": false,
+        "disponibilite_detail": "espeak-ng absent (installer via brew/apt)"
+      }
+    }
+  },
+  "corpus_multi_categories": {
+    "verification_manifeste": {
+      "ok": true,
+      "erreurs": [],
+      "alertes": [],
+      "total": 8,
+      "calibration": 3,
+      "validation": 5,
+      "categories_couvertes": [
+        "4k",
+        "anglais",
+        "bruitee",
+        "cadence_variable",
+        "faible_luminosite",
+        "francais",
+        "interview_face_camera",
+        "podcast",
+        "publicite",
+        "short",
+        "smartphone"
+      ],
+      "categories_manquantes": [
+        "clip_musical",
+        "evenementiel",
+        "multi_intervenants",
+        "multicamera",
+        "youtube_longue"
+      ]
+    },
+    "evaluation_validation": {
+      "manifeste": "/private/var/folders/rt/_pvmycgj7wx9d_3ryvtgz7l80000gn/T/vk-bench-p6-real-aq7ftbo7/corpus-manifest.json",
+      "split": "validation",
+      "echantillons": 5,
+      "tous_originaux_intacts": true,
+      "resultats": [
+        {
+          "identifiant": "v04",
+          "split": "validation",
+          "original_intact": true,
+          "precision_silences": 1.0,
+          "rappel_silences": 1.0,
+          "f1_silences": 1.0,
+          "silences_narratifs_preserves_pct": 100.0,
+          "parole_utile_perdue_s": 0.0,
+          "parole_utile_perdue_pct": 0.0,
+          "decalage_sous_titres_mediane_ms": null,
+          "decalage_sous_titres_p95_ms": null,
+          "wer": null,
+          "cer": null,
+          "tolerance_s": 0.15
+        },
+        {
+          "identifiant": "v05",
+          "split": "validation",
+          "original_intact": true,
+          "precision_silences": 1.0,
+          "rappel_silences": 1.0,
+          "f1_silences": 1.0,
+          "silences_narratifs_preserves_pct": 100.0,
+          "parole_utile_perdue_s": 0.0,
+          "parole_utile_perdue_pct": 0.0,
+          "decalage_sous_titres_mediane_ms": null,
+          "decalage_sous_titres_p95_ms": null,
+          "wer": null,
+          "cer": null,
+          "tolerance_s": 0.15
+        },
+        {
+          "identifiant": "v06",
+          "split": "validation",
+          "original_intact": true,
+          "precision_silences": 1.0,
+          "rappel_silences": 1.0,
+          "f1_silences": 1.0,
+          "silences_narratifs_preserves_pct": 100.0,
+          "parole_utile_perdue_s": 0.0,
+          "parole_utile_perdue_pct": 0.0,
+          "decalage_sous_titres_mediane_ms": null,
+          "decalage_sous_titres_p95_ms": null,
+          "wer": null,
+          "cer": null,
+          "tolerance_s": 0.15
+        },
+        {
+          "identifiant": "v07",
+          "split": "validation",
+          "original_intact": true,
+          "precision_silences": 1.0,
+          "rappel_silences": 1.0,
+          "f1_silences": 1.0,
+          "silences_narratifs_preserves_pct": 100.0,
+          "parole_utile_perdue_s": 0.0,
+          "parole_utile_perdue_pct": 0.0,
+          "decalage_sous_titres_mediane_ms": null,
+          "decalage_sous_titres_p95_ms": null,
+          "wer": null,
+          "cer": null,
+          "tolerance_s": 0.15
+        },
+        {
+          "identifiant": "v08",
+          "split": "validation",
+          "original_intact": true,
+          "precision_silences": 1.0,
+          "rappel_silences": 1.0,
+          "f1_silences": 1.0,
+          "silences_narratifs_preserves_pct": 100.0,
+          "parole_utile_perdue_s": 0.0,
+          "parole_utile_perdue_pct": 0.0,
+          "decalage_sous_titres_mediane_ms": null,
+          "decalage_sous_titres_p95_ms": null,
+          "wer": null,
+          "cer": null,
+          "tolerance_s": 0.15
+        }
+      ]
+    },
+    "tuning_sur_validation_bloque": true
+  }
+}

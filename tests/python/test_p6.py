@@ -294,6 +294,43 @@ class ResolveAndComfyAndQCTests(SandboxCase):
         rev = qc.record_human_evaluation(v_plain, {"rythme": 4, "narration": 5}, "Imran", "clair")
         self.assertTrue(rev.is_file())
 
+    @needs_ffmpeg
+    def test_nle_roundtrip_otio_edl_fcpxml_mlt_and_rendered_conform(self):
+        # 1. _atempo_chain et normalisation duration_frames -> frames
+        self.assertEqual(timeline.Timeline._atempo_chain(4.0), ",atempo=2.0000,atempo=2.0000")
+        self.assertEqual(timeline.Timeline._atempo_chain(0.25), ",atempo=0.5000,atempo=0.5000")
+        c_df = timeline.Clip("/tmp/a.mp4", 0, 25, transition_in={"type": "crossfade", "duration_frames": 10})
+        self.assertEqual(c_df.transition_in["frames"], 10)
+
+        # 2. Round-trip multi-pistes + Gap.1 OTIO/EDL/FCPXML/MLT
+        tl = timeline.Timeline(
+            "roundtrip", Fraction(30000, 1001), 1920, 1080,
+            [timeline.Clip("/tmp/v1.mp4", 10, 40, has_audio=False, has_video=True),
+             timeline.Clip("/tmp/v2.mp4", 0, 30, speed=2.0, transition_in={"type": "SMPTE_Dissolve", "frames": 12})],
+            start_tc_frames=108000, drop_frame=True,
+            audio_tracks=[[timeline.Clip("/tmp/bgm.wav", 0, 30, has_audio=True, has_video=False)]],
+        )
+        rt_otio = timeline.Timeline.from_otio(tl.to_otio())
+        self.assertEqual(len(rt_otio.clips), 2)
+        self.assertFalse(rt_otio.clips[0].has_audio)
+        self.assertEqual(len(rt_otio.audio_tracks), 1)
+        rt_fcpx = timeline.Timeline.from_fcpxml(tl.to_fcpxml())
+        self.assertEqual(len(rt_fcpx.clips), 2)
+        self.assertEqual(len(rt_fcpx.audio_tracks), 1)
+        self.assertTrue(rt_fcpx.drop_frame)
+        rt_edl = timeline.Timeline.from_edl(tl.to_edl(), rate=tl.rate)
+        self.assertEqual(len(rt_edl.clips), 2)
+        self.assertAlmostEqual(rt_edl.clips[1].speed, 2.0, places=2)
+        self.assertTrue(resolve.validate_mlt(tl.to_mlt())["ok"])
+
+        # 3. Suite spé + rendus conformes FFmpeg (L5)
+        spec_suite = resolve.verify_conformance_suite()
+        self.assertEqual(spec_suite["reussis_spec"], 13)
+        conf_rep = resolve.verify_rendered_conform(self.tmp / "nle-conform.json")
+        self.assertTrue(conf_rep["ok"], conf_rep)
+        self.assertEqual(conf_rep["reussis"], 6)
+        self.assertEqual(conf_rep["import_gui_resolve"], "NOT_TESTED")
+
     def test_p6_cli_smoke(self):
         for args in (
             ("emp", "verifier", "--json"),

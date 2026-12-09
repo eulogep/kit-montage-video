@@ -1,4 +1,4 @@
-# Phase P8 — Professional Studio (`3.0.0-p8`)
+# Phase P8 — Professional Studio (`3.0.0-p8` → `3.1.0-p8`)
 
 Regroupe les modules 11 à 14 livrés sur `video-agent-os/p8-professional-studio`.
 
@@ -10,8 +10,9 @@ Regroupe les modules 11 à 14 livrés sur `video-agent-os/p8-professional-studio
 3. **Studio centré workflows agentiques** (graphes de nœuds et logs techniques) : puissant pour un développeur, trop complexe et jargonnant pour Imran.
 
 ### Choix retenu
-Architecture **hybride Intention → Plan EAES → Prévisualisation vidéo + Retours horodatés → QC**, servie en HTTP local `127.0.0.1` uniquement sans dépendance externe (`dashboard.py` P5 conservé 100 % statique/sans JS). Libellés métier accessibles (*« Couper les silences »*, *« Contrôle qualité »*), thème sombre/clair WCAG AA, `prefers-reduced-motion`, raccourcis clavier (`Espace`/`J`/`K`/`L`, `M`, `/`).
-- **Sécurité vérifiée** : liaison loopback, vérification stricte `Host`/`Origin`, jeton CSRF aléatoire `X-Video-Kit-Token` sur tous les `POST`, streaming `Range` (`206`) limité strictement aux médias des projets enregistrés (anti path-traversal `403`).
+Architecture **hybride Intention → Plan EAES → Prévisualisation vidéo + Actions 1 clic + Retours horodatés → QC → Livraison**, servie en HTTP local `127.0.0.1` uniquement sans dépendance externe (`dashboard.py` P5 conservé 100 % statique/sans JS). Libellés métier accessibles (*« Couper les silences »*, *« Nettoyer le son »*, *« Aperçu amélioration 3 s »*, *« Contrôle qualité »*), Undo/Redo éditorial (`silver/.studio-history/`), thème sombre/clair WCAG AA (`14/14` couples ≥ 4,5:1 vérifiés), `prefers-reduced-motion`, raccourcis clavier (`Espace`/`J`/`K`/`L`, `M`, `/`, `Ctrl+Z`).
+- **Preuves visuelles & workflow E2E (`L6` technique)** : `tools/dev/bench_p8_studio.py` exécute le parcours 10 étapes par requêtes HTTP loopback (`10/10 OK` en `1,013 s`, `docs/benchmarks/p8-studio-workflow.json`) et génère 3 captures Chrome headless (`evidence/visual-reviews/studio-dark-1440x900.png`, `studio-light-1440x900.png`, `studio-tablet-768x1024.png`).
+- **Sécurité vérifiée** : liaison loopback, vérification stricte `Host`/`Origin`, jeton CSRF aléatoire `X-Video-Kit-Token` sur tous les `POST`, création/import et streaming `Range` (`206`) limités strictement aux dossiers autorisés (`403` sur path-traversal / hors-racine).
 
 ## 2. Espace client local (`tools/video_kit/workspace.py`, `video-kit client`)
 - Extension rétrocompatible de `project.json["espace_client"]` et registre local `~/.claude/video-kit/clients.json`.

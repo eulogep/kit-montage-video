@@ -1,0 +1,16 @@
+{
+  "id": "REA-008",
+  "phase": "P6.2-P6.3 / P8.2-ext",
+  "date": "2026-12-09",
+  "probleme_observe": "Lors du pilotage 10 étapes réel du Studio, `studio.py` et `mcp_server.py` passaient une chaîne (`\"youtube\"`) à `qc.run_qc(brief=...)` au lieu de `{\"preset\": ...}` et omettaient `.to_dict()`, provoquant HTTP 400 sur `/api/actions/qc` ; de plus, aucun benchmark corpus vocal réel local ni aucune capture visuelle Chrome du Studio n'étaient encore enregistrés.",
+  "preuve": "Échec HTTP 400 reproduit à l'étape S09 de `tools/dev/bench_p8_studio.py`.",
+  "hypothese": "Corriger l'adaptation `brief={\"preset\": ...}` + `.to_dict()`, ajouter le parcours complet 10 étapes (import, proxy, nettoyage son, silences, Undo/Redo, aperçu 3 s, cycle client, livraison) audité WCAG AA + captures Chrome, et benchmarker les sources vocales locales autorisées (`jfk.wav` + `sfx` Pixabay + 10 énoncés FR/EN `say` + corpus 8 vidéos) produit des preuves L5/L6 vérifiables.",
+  "solution_proposee": "Extensions `studio.py` (WCAG AA `STUDIO_THEME_PALETTES`, Undo/Redo, routes complètes), correctif `mcp_server.py`, `tools/dev/bench_p8_studio.py` et `tools/dev/bench_p6_real_corpus.py`.",
+  "risques": "Dépendances externes (`kokoro-onnx` poids, `piper`, `Imran`) absentes localement — strictement marquées `NOT_TESTED`.",
+  "baseline": "Routes partielles Studio, HTTP 400 sur QC API, aucune capture Chrome.",
+  "methode_test": "`bench_p8_studio.py`, `bench_p6_real_corpus.py`, `test_p8.py` et captures `evidence/visual-reviews/`.",
+  "critere_acceptation": "10/10 étapes Studio HTTP (0 erreur), 14/14 contrastes WCAG AA >= 4,5:1, 3 captures Chrome validées visuellement, 5/5 vidéos validation corpus intactes à 0 % de perte de parole utile.",
+  "resultat": "VALIDE (L5/L6 technique) : 10/10 étapes en 1,013 s, 3 captures Chrome (`dark`/`light`/`tablette`), corpus `validation` 5/5 F1=1,0 et 0 % perte de parole.",
+  "decision": "ADOPT.",
+  "rollback": "git checkout restore/pre-p8-1"
+}

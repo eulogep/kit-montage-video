@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "mis_a_jour": "2026-12-09T18:48:00+00:00",
+  "mis_a_jour": "2026-12-09T19:24:00+00:00",
   "connaissances": [
     {
       "id": "K-001",
@@ -96,9 +96,37 @@
       "confiance": "haute",
       "statut_validation": "VERIFIED",
       "niveau_preuve": "L5",
-      "version_concernee": "3.0.0-p8",
+      "version_concernee": "3.1.0-p8",
       "conditions_validite": "CLI externes claude/codex/opencode et session humaine Imran encore NOT_TESTED.",
       "preuves": ["evidence/tests/mutations-p6-p8.json", "tests/python/test_p8.py"]
+    },
+    {
+      "id": "K-008",
+      "categorie": "fait_verifie",
+      "titre": "Conformité NLE Multi-Formats L5 et relecture indépendante OTIO/EDL/FCPXML/MLT",
+      "resume": "Timeline.from_otio (Gap.1 + audio_tracks), from_edl, from_fcpxml (HTMLParser pur) et to_mlt (Kdenlive) réussissent 13/13 aller-retours, et Timeline.render() avec _atempo_chain + amix conditionnel réussit 6/6 rendus conformes FFmpeg à ±1 image (import GUI Resolve/Kdenlive NOT_TESTED).",
+      "source": "tools/video_kit/resolve.py",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
+      "version_concernee": "3.1.0-p8",
+      "conditions_validite": "Validé sur médias FFmpeg locaux ; import GUI Resolve/Kdenlive non testé faute de logiciel installé.",
+      "preuves": ["evidence/compatibility/nle-conform-l5.json", "evolution/experiments/REA-007.json"]
+    },
+    {
+      "id": "K-009",
+      "categorie": "fait_verifie",
+      "titre": "Parcours Studio 10 étapes WCAG AA, captures Chrome et corpus réel jfk.wav / 8 vidéos",
+      "resume": "Studio 10/10 étapes HTTP OK (1,013 s) après correctif qc.run_qc(brief={'preset':...})+.to_dict(), 14/14 couples WCAG AA >= 4,5:1, 3 captures Chrome PNG ; corpus jfk.wav -14,1 LUFS + ducking Pixabay -13,6 LUFS + 10 énoncés say + 5 vidéos validation F1=1,0 et 0 % perte de parole.",
+      "source": "tools/dev/bench_p8_studio.py, tools/dev/bench_p6_real_corpus.py",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L6",
+      "version_concernee": "3.1.0-p8",
+      "conditions_validite": "Preuve technique L6 / Chrome headless ; écoute humaine et validation UX d'Imran restent NOT_TESTED (L7).",
+      "preuves": ["evidence/benchmarks/p8-studio-workflow.json", "evidence/benchmarks/p6-real-corpus-and-voices.json", "evidence/visual-reviews/studio-dark-1440x900.png"]
     }
   ]
 }

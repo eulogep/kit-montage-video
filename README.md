@@ -5,8 +5,8 @@
 <br>
 
 [![CI](https://github.com/eulogep/kit-montage-video/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eulogep/kit-montage-video/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-3.0.0-FF5A36?style=flat-square)
-![Tests Python](https://img.shields.io/badge/tests_Python-196%2F196-3FD0C9?style=flat-square)
+![Version](https://img.shields.io/badge/version-3.1.0-FF5A36?style=flat-square)
+![Tests Python](https://img.shields.io/badge/tests_Python-198%2F198-3FD0C9?style=flat-square)
 ![Budget par défaut](https://img.shields.io/badge/budget_par_d%C3%A9faut-0_%E2%82%AC-6D5BFF?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-C64BFF?style=flat-square)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-FFFFFF?style=flat-square)](LICENSE)

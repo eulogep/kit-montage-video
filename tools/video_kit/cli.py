@@ -1398,8 +1398,12 @@ def _cmd_resolve(a: argparse.Namespace) -> int:
         else:
             print(f"Interopérabilité Resolve ({res['niveau_preuve_global']}) : {res['reussis_spec']}/{res['total_cas']} cas conformes spec")
             for c in res["cas"]:
-                print(f"  {c['id']} {c['cas']:<44} OTIO={'✓' if c['otio_ok'] else '✗'} EDL={'✓' if c['edl_ok'] else '✗'} FCPXML={'✓' if c['fcpxml_ok'] else '✗'} [{c['import_resolve_reel']}]")
+                print(f"  {c['id']} {c['cas']:<44} OTIO={'✓' if c['otio_ok'] else '✗'} EDL={'✓' if c['edl_ok'] else '✗'} FCPXML={'✓' if c['fcpxml_ok'] else '✗'} MLT={'✓' if c.get('mlt_ok') else '✗'} [{c['import_resolve_reel']}]")
         return 0 if res["reussis_spec"] == res["total_cas"] else 2
+    if a.action == "conformer":
+        res = R.verify_rendered_conform(Path(a.sortie) if a.sortie else None)
+        _print_result(res, True if a.json else False)
+        return 0 if res["ok"] else 2
     if a.action == "matrice":
         rows = R.compatibility_matrix()
         _print_result({"matrice": rows}, True if a.json else False)
@@ -2052,6 +2056,9 @@ def build_parser() -> argparse.ArgumentParser:
     for name in ("verifier", "matrice"):
         yy = rvsp.add_parser(name)
         yy.add_argument("--json", action="store_true")
+    yy = rvsp.add_parser("conformer")
+    yy.add_argument("--sortie")
+    yy.add_argument("--json", action="store_true")
     yy = rvsp.add_parser("script-import")
     yy.add_argument("timeline")
     yy.add_argument("--nom-projet", default="VideoKitImport")

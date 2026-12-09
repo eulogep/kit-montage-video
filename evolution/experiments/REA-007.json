@@ -1,0 +1,16 @@
+{
+  "id": "REA-007",
+  "phase": "P6.5 / P8.1-ext",
+  "date": "2026-12-09",
+  "probleme_observe": "Dans `3.0.0-p8`, l'interopérabilité NLE restait cantonnée aux exports OTIO sans round-trip complet des `Gap.1`/`audio_tracks`, sans relecteurs indépendants FCPXML/EDL, sans export `.mlt` Kdenlive, et `Timeline.render()` ne gérait ni `audio_tracks` ni les vitesses > 2x ou < 0.5x (`atempo` FFmpeg).",
+  "preuve": "Inspection de `tools/video_kit/timeline.py` et `resolve.py`.",
+  "hypothese": "Implémenter `from_otio()` complet, `from_edl()`, `from_fcpxml()` en Python pur (`HTMLParser`), `to_mlt()`, `_atempo_chain()` et le mixage `amix` conditionnel des pistes audio élève la conformité NLE de L4 à L5 tout en préservant les timelines mono-piste P2.",
+  "solution_proposee": "Extensions dans `timeline.py`, `workflows.py` (`include_mlt=False` par défaut), `beatsync.py` (`frames` normalisé) et `resolve.verify_rendered_conform()` (`video-kit resolve conformer`).",
+  "risques": "Alourdir ou modifier le niveau sonore des timelines 1 piste si `amix` était activé par défaut (mitigé : conditionné à `bool(self.audio_tracks)`).",
+  "baseline": "11/13 à 13/13 spec L4 sans preuve de rendu conforme multi-pistes/vitesse extrême.",
+  "methode_test": "`test_p2.py`, `test_p6.py` (`test_nle_roundtrip_otio_edl_fcpxml_mlt_and_rendered_conform`), `video-kit resolve verifier` et `resolve conformer`.",
+  "critere_acceptation": "13/13 round-trip OTIO/EDL/FCPXML/MLT, 6/6 rendus conformes FFmpeg à ±1 image (avec audio A2 audible sur C04 et vitesse 4x sur C06), 0 régression P2.",
+  "resultat": "VALIDE (L5) : 13/13 spec + 6/6 rendus conformes (`evidence/compatibility/nle-conform-l5.json`) ; import GUI Resolve/Kdenlive honnêtement laissé en `NOT_TESTED`.",
+  "decision": "ADOPT.",
+  "rollback": "git checkout restore/pre-p8-1"
+}

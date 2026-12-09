@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "type": "NLEConformReport",
+  "date": "2026-12-09T19:17:57+00:00",
+  "niveau_preuve": "L5 (rendus FFmpeg conformes vérifiés ; import GUI Resolve/Kdenlive NOT_TESTED)",
+  "import_gui_resolve": "NOT_TESTED",
+  "import_gui_kdenlive": "NOT_TESTED",
+  "total": 6,
+  "reussis": 6,
+  "ok": true,
+  "cas": [
+    {
+      "id": "C01",
+      "cas": "Découpes + chemins espaces/Unicode",
+      "render_ok": true,
+      "duree_attendue_s": 2.0,
+      "duree_obtenue_s": 2.0,
+      "duree_conforme": true,
+      "lufs_obtenu": -21.8,
+      "audio_conforme": true,
+      "mlt_ok": true,
+      "ok": true,
+      "erreur": null
+    },
+    {
+      "id": "C02",
+      "cas": "Multi-pistes V1+A1+A2 (mix audio séparé)",
+      "render_ok": true,
+      "duree_attendue_s": 1.5,
+      "duree_obtenue_s": 1.5,
+      "duree_conforme": true,
+      "lufs_obtenu": -18.5,
+      "audio_conforme": true,
+      "mlt_ok": true,
+      "ok": true,
+      "erreur": null
+    },
+    {
+      "id": "C03",
+      "cas": "Cadence fractionnaire 30000/1001 DF + round-trip OTIO",
+      "render_ok": true,
+      "duree_attendue_s": 1.502,
+      "duree_obtenue_s": 1.502,
+      "duree_conforme": true,
+      "lufs_obtenu": -21.7,
+      "audio_conforme": true,
+      "mlt_ok": true,
+      "ok": true,
+      "erreur": null
+    },
+    {
+      "id": "C04",
+      "cas": "Vidéo muette + audio séparé A2 (son audible requis)",
+      "render_ok": true,
+      "duree_attendue_s": 1.5,
+      "duree_obtenue_s": 1.5,
+      "duree_conforme": true,
+      "lufs_obtenu": -21.3,
+      "audio_conforme": true,
+      "mlt_ok": true,
+      "ok": true,
+      "erreur": null
+    },
+    {
+      "id": "C05",
+      "cas": "Résolutions mixtes (4K + 360p) + timecode 01:00:00:00",
+      "render_ok": true,
+      "duree_attendue_s": 1.5,
+      "duree_obtenue_s": 1.5,
+      "duree_conforme": true,
+      "lufs_obtenu": -23.0,
+      "audio_conforme": true,
+      "mlt_ok": true,
+      "ok": true,
+      "erreur": null
+    },
+    {
+      "id": "C06",
+      "cas": "Vitesse 4.0x (`atempo` chaîné 2.0x2.0)",
+      "render_ok": true,
+      "duree_attendue_s": 0.667,
+      "duree_obtenue_s": 0.667,
+      "duree_conforme": true,
+      "lufs_obtenu": -21.8,
+      "audio_conforme": true,
+      "mlt_ok": true,
+      "ok": true,
+      "erreur": null
+    }
+  ]
+}

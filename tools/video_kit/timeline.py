@@ -14,6 +14,7 @@ import os
 import re
 import xml.etree.ElementTree as ET
 from fractions import Fraction
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import quote, unquote, urlparse
@@ -93,7 +94,13 @@ class Clip:
         self.has_audio, self.has_video = bool(has_audio), bool(has_video)
         self.media_tc_start = int(media_tc_start)
         self.speed = float(speed)
-        self.transition_in = dict(transition_in) if transition_in else None
+        if transition_in:
+            tr = dict(transition_in)
+            if "frames" not in tr and "duration_frames" in tr:
+                tr["frames"] = int(tr["duration_frames"])
+            self.transition_in: Optional[Dict[str, Any]] = tr
+        else:
+            self.transition_in = None
         self.media_width = int(media_width) if media_width else None
         self.media_height = int(media_height) if media_height else None
 
@@ -354,13 +361,16 @@ class Timeline:
         """Relit une timeline OTIO (y compris URIs Windows `file:///C:/...`, transitions, vitesses)."""
         if data.get("OTIO_SCHEMA", "").split(".")[0] != "Timeline":
             raise ValueError("ce fichier n'est pas une timeline OTIO")
-        tracks = [t for t in data["tracks"]["children"] if t.get("kind") == "Video"]
-        if not tracks:
+        v_tracks = [t for t in data["tracks"]["children"] if t.get("kind") == "Video"]
+        a_tracks = [t for t in data["tracks"]["children"] if t.get("kind") == "Audio"]
+        if not v_tracks:
             raise ValueError("aucune piste vidéo")
+        a1_children = list(a_tracks[0].get("children") or []) if a_tracks else []
         rate = None
         clips: List[Clip] = []
         pending_transition: Optional[Dict[str, Any]] = None
-        for item in tracks[0]["children"]:
+        clip_pos = 0
+        for item in v_tracks[0]["children"]:
             schema = item["OTIO_SCHEMA"].split(".")[0]
             if schema == "Transition":
                 in_f = round((item.get("in_offset") or {}).get("value", 6))
@@ -368,6 +378,23 @@ class Timeline:
                 pending_transition = {"type": item.get("transition_type", "SMPTE_Dissolve"), "frames": in_f + out_f}
                 continue
             sr = item.get("source_range")
+            if schema == "Gap":
+                # Piste V1 muette à cet emplacement ; s'il existe un clip audio en A1, le préserver
+                if clip_pos < len(a1_children) and a1_children[clip_pos].get("OTIO_SCHEMA", "").startswith("Clip"):
+                    ac = a1_children[clip_pos]
+                    asr = ac.get("source_range")
+                    if asr:
+                        r = parse_rate(asr["duration"]["rate"])
+                        rate = rate or r
+                        refs = ac.get("media_references") or {"DEFAULT_MEDIA": ac.get("media_reference")}
+                        ref = refs[ac.get("active_media_reference_key", "DEFAULT_MEDIA")]
+                        a_start = round(asr["start_time"]["value"])
+                        a_dur = round(asr["duration"]["value"])
+                        clips.append(Clip(uri_to_path(ref["target_url"]), a_start, a_start + a_dur, ac.get("name"),
+                                          has_audio=True, has_video=False))
+                clip_pos += 1
+                pending_transition = None
+                continue
             if schema != "Clip" or not sr:
                 raise ValueError(f"élément non pris en charge dans la piste : {item['OTIO_SCHEMA']}")
             r = parse_rate(sr["duration"]["rate"])
@@ -378,15 +405,39 @@ class Timeline:
             ref = refs[item.get("active_media_reference_key", "DEFAULT_MEDIA")]
             media = uri_to_path(ref["target_url"])
             start, dur = round(sr["start_time"]["value"]), round(sr["duration"]["value"])
+            has_audio = True
+            if clip_pos < len(a1_children) and a1_children[clip_pos].get("OTIO_SCHEMA", "").startswith("Gap"):
+                has_audio = False
             speed = 1.0
             for eff in item.get("effects") or []:
                 if eff.get("effect_name") == "LinearTimeWarp" and eff.get("time_scalar"):
                     speed = float(eff["time_scalar"])
-            clips.append(Clip(media, start, start + dur, item.get("name"), speed=speed, transition_in=pending_transition))
+            clips.append(Clip(media, start, start + dur, item.get("name"),
+                              has_audio=has_audio, has_video=True, speed=speed, transition_in=pending_transition))
             pending_transition = None
+            clip_pos += 1
+
+        extra_audio: List[List[Clip]] = []
+        for tr in a_tracks[1:]:
+            tr_clips: List[Clip] = []
+            for item in tr.get("children") or []:
+                if not item.get("OTIO_SCHEMA", "").startswith("Clip"):
+                    continue
+                sr = item.get("source_range")
+                if not sr:
+                    continue
+                refs = item.get("media_references") or {"DEFAULT_MEDIA": item.get("media_reference")}
+                ref = refs[item.get("active_media_reference_key", "DEFAULT_MEDIA")]
+                start, dur = round(sr["start_time"]["value"]), round(sr["duration"]["value"])
+                tr_clips.append(Clip(uri_to_path(ref["target_url"]), start, start + dur, item.get("name"),
+                                     has_audio=True, has_video=False))
+            if tr_clips:
+                extra_audio.append(tr_clips)
+
         gs = data.get("global_start_time")
         start_tc = round(gs["value"]) if isinstance(gs, dict) and gs.get("value") is not None else 0
-        return cls(data.get("name", "timeline"), rate or 30, width, height, clips, start_tc_frames=start_tc)
+        return cls(data.get("name", "timeline"), rate or 30, width, height, clips,
+                   start_tc_frames=start_tc, audio_tracks=extra_audio)
 
     # ------------------------------------------------------------------ EDL CMX 3600
     def _tc(self, frames: int) -> str:
@@ -497,17 +548,263 @@ class Timeline:
         ET.indent(root) if hasattr(ET, "indent") else None
         return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n' + ET.tostring(root, encoding="unicode") + "\n"
 
+    # ------------------------------------------------------------------ relecteurs EDL & FCPXML + export MLT
+    @classmethod
+    def from_edl(cls, edl_text: str, rate: Any = 30, width: int = 1920, height: int = 1080) -> "Timeline":
+        """Relit une EDL CMX 3600 générée par le kit (y compris DROP FRAME, transitions D, vitesses M2, URI)."""
+        r = parse_rate(rate)
+        fps = max(1, int(round(float(r))))
+
+        def _parse_tc(tc: str) -> int:
+            hh, mm, ss, ff = [int(x) for x in tc.replace(";", ":").split(":")]
+            return ((hh * 3600) + (mm * 60) + ss) * fps + ff
+
+        title = "timeline"
+        drop_frame = False
+        events: List[Dict[str, Any]] = []
+        for raw in edl_text.splitlines():
+            line = raw.strip()
+            if line.startswith("TITLE:"):
+                title = line[6:].strip() or title
+            elif line.startswith("FCM:"):
+                drop_frame = "DROP FRAME" in line and "NON-DROP" not in line
+            else:
+                m = re.match(
+                    r"^(\d{3})\s+(\S+)\s+(\S+)\s+([CD](?:\s+\d{3})?)\s+"
+                    r"(\d{2}:\d{2}:\d{2}[:;]\d{2})\s+(\d{2}:\d{2}:\d{2}[:;]\d{2})\s+"
+                    r"(\d{2}:\d{2}:\d{2}[:;]\d{2})\s+(\d{2}:\d{2}:\d{2}[:;]\d{2})$",
+                    line,
+                )
+                if m:
+                    tr_raw = m.group(4).strip()
+                    tr = None
+                    if tr_raw.startswith("D"):
+                        tr = {"type": "SMPTE_Dissolve", "frames": int(tr_raw.split()[-1])}
+                    events.append({
+                        "reel": m.group(2),
+                        "chan": m.group(3),
+                        "transition": tr,
+                        "src_in": _parse_tc(m.group(5)),
+                        "src_out": _parse_tc(m.group(6)),
+                        "rec_in": _parse_tc(m.group(7)),
+                        "rec_out": _parse_tc(m.group(8)),
+                        "speed": 1.0,
+                        "media": m.group(2),
+                        "name": m.group(2),
+                    })
+                elif events and line.startswith("M2"):
+                    toks = line.split()
+                    if len(toks) >= 3:
+                        try:
+                            events[-1]["speed"] = max(0.01, float(toks[2]) / float(r))
+                        except ValueError:
+                            pass
+                elif events and line.startswith("* FROM CLIP NAME:"):
+                    events[-1]["name"] = line.split(":", 1)[1].strip()
+                elif events and line.startswith("* FROM CLIP:"):
+                    events[-1]["media"] = uri_to_path(line.split(":", 1)[1].strip())
+
+        if not events:
+            raise ValueError("aucun évènement lisible dans l'EDL")
+        start_tc = events[0]["rec_in"]
+        clips: List[Clip] = []
+        for ev in events:
+            ch = ev["chan"]
+            clips.append(Clip(
+                ev["media"], ev["src_in"], ev["src_out"], name=ev["name"],
+                has_audio=("B" in ch or "A" in ch), has_video=("B" in ch or "V" in ch),
+                speed=ev["speed"], transition_in=ev["transition"],
+            ))
+        return cls(title, r, width, height, clips, start_tc_frames=start_tc, drop_frame=drop_frame)
+
+    @classmethod
+    def from_fcpxml(cls, xml_text: str) -> "Timeline":
+        """Relit un FCPXML 1.8 en Python pur (`HTMLParser`, indépendant de `pyexpat`)."""
+        class _FcpxmlReader(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__(convert_charrefs=True)
+                self.formats: Dict[str, Dict[str, str]] = {}
+                self.assets: Dict[str, Dict[str, str]] = {}
+                self.seq: Dict[str, str] = {}
+                self.project_name = "timeline"
+                self.main_items: List[Dict[str, Any]] = []
+                self.lane_clips: Dict[str, List[Dict[str, Any]]] = {}
+                self._cur_main: Optional[Dict[str, Any]] = None
+                self._depth = 0
+                self._clip_depth = -1
+
+            def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+                self._depth += 1
+                a = {k.lower(): (v or "") for k, v in attrs}
+                if tag == "format" and a.get("id"):
+                    self.formats[a["id"]] = a
+                elif tag == "asset" and a.get("id"):
+                    self.assets[a["id"]] = a
+                elif tag == "project" and a.get("name"):
+                    self.project_name = a["name"]
+                elif tag == "sequence":
+                    self.seq = a
+                elif tag == "transition":
+                    self.main_items.append({"tag": "transition", "attrs": a})
+                elif tag == "asset-clip":
+                    item = {"tag": "asset-clip", "attrs": a, "timepts": []}
+                    lane = a.get("lane")
+                    if lane:
+                        self.lane_clips.setdefault(lane, []).append(item)
+                    else:
+                        self.main_items.append(item)
+                        self._cur_main = item
+                        self._clip_depth = self._depth
+                elif tag == "timept" and self._cur_main is not None:
+                    self._cur_main["timepts"].append(a)
+
+            def handle_startendtag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+                self.handle_starttag(tag, attrs)
+                self.handle_endtag(tag)
+
+            def handle_endtag(self, tag: str) -> None:
+                if self._depth == self._clip_depth:
+                    self._cur_main = None
+                    self._clip_depth = -1
+                self._depth = max(0, self._depth - 1)
+
+        rd = _FcpxmlReader()
+        rd.feed(xml_text)
+        rd.close()
+        if not rd.seq or not rd.formats:
+            raise ValueError("FCPXML invalide : <sequence> ou <format> manquant")
+
+        fmt0 = rd.formats.get(rd.seq.get("format", "r0")) or next(iter(rd.formats.values()))
+        fd_str = (fmt0.get("frameduration") or "1/30s").rstrip("s")
+        rate = parse_rate(1) / parse_rate(fd_str)
+        width = int(fmt0.get("width") or 1920)
+        height = int(fmt0.get("height") or 1080)
+
+        def _to_frames(val: str) -> int:
+            s = (val or "0s").rstrip("s")
+            frac = parse_rate(s) if "/" in s else Fraction(float(s)).limit_denominator(100000)
+            return int(round(frac * rate))
+
+        def _build_clip(attrs: Dict[str, str], timepts: Sequence[Dict[str, str]], tr_in: Optional[Dict[str, Any]]) -> Clip:
+            ref = rd.assets.get(attrs.get("ref", ""))
+            if not ref:
+                raise ValueError(f"asset manquant : {attrs.get('ref')}")
+            media = uri_to_path(ref.get("src", ""))
+            tc_start = _to_frames(ref.get("start", "0s"))
+            start_f = max(0, _to_frames(attrs.get("start", "0s")) - tc_start)
+            dur_f = max(1, _to_frames(attrs.get("duration", "1s")))
+            speed = 1.0
+            if len(timepts) >= 2:
+                t0 = _to_frames(timepts[0].get("time", "0s"))
+                t1 = _to_frames(timepts[-1].get("time", "1s"))
+                v0 = _to_frames(timepts[0].get("value", "0s"))
+                v1 = _to_frames(timepts[-1].get("value", "1s"))
+                if t1 > t0 and v1 > v0:
+                    speed = (v1 - v0) / float(t1 - t0)
+            src_frames = max(1, int(round(dur_f * speed)))
+            af = rd.formats.get(attrs.get("format") or ref.get("format") or "", {})
+            mw = int(af["width"]) if af.get("width") else None
+            mh = int(af["height"]) if af.get("height") else None
+            return Clip(
+                media, start_f, start_f + src_frames,
+                name=attrs.get("name") or ref.get("name"),
+                has_audio=(ref.get("hasaudio", "1") == "1"),
+                has_video=(ref.get("hasvideo", "1") == "1"),
+                media_tc_start=tc_start, speed=speed, transition_in=tr_in,
+                media_width=mw, media_height=mh,
+            )
+
+        clips: List[Clip] = []
+        pending_tr: Optional[Dict[str, Any]] = None
+        for item in rd.main_items:
+            if item["tag"] == "transition":
+                pending_tr = {"type": "SMPTE_Dissolve", "frames": max(1, _to_frames(item["attrs"].get("duration", "12/30s")))}
+                continue
+            clips.append(_build_clip(item["attrs"], item["timepts"], pending_tr))
+            pending_tr = None
+
+        extra_audio: List[List[Clip]] = []
+        for lane in sorted(rd.lane_clips):
+            extra_audio.append([_build_clip(it["attrs"], it["timepts"], None) for it in rd.lane_clips[lane]])
+
+        start_tc = _to_frames(rd.seq.get("tcstart", "0s"))
+        drop_df = rd.seq.get("tcformat", "NDF").upper() == "DF"
+        return cls(rd.project_name, rate, width, height, clips, start_tc_frames=start_tc, drop_frame=drop_df, audio_tracks=extra_audio)
+
+    def to_mlt(self, media_durations: Optional[Dict[str, float]] = None) -> str:
+        """Exporte la timeline au format XML MLT 7.0 (compatible Kdenlive / Shotcut / melt)."""
+        media_durations = media_durations or {}
+        root = ET.Element("mlt", LC_NUMERIC="C", version="7.0.0", title=self.name)
+        ET.SubElement(
+            root, "profile",
+            description="video-kit",
+            width=str(self.width), height=str(self.height),
+            progressive="1", sample_aspect_num="1", sample_aspect_den="1",
+            display_aspect_num=str(self.width), display_aspect_den=str(self.height),
+            frame_rate_num=str(self.rate.numerator), frame_rate_den=str(self.rate.denominator),
+        )
+        all_clips = list(self.clips) + [c for tr in self.audio_tracks for c in tr]
+        producers: Dict[str, str] = {}
+        for c in all_clips:
+            if c.media in producers:
+                continue
+            pid = f"producer{len(producers)}"
+            producers[c.media] = pid
+            pr = ET.SubElement(root, "producer", id=pid)
+            ET.SubElement(pr, "property", name="resource").text = c.media
+            dur_s = media_durations.get(c.media)
+            if dur_s:
+                ET.SubElement(pr, "property", name="length").text = str(max(1, self.frames(dur_s)))
+
+        pl_v1 = ET.SubElement(root, "playlist", id="playlist_v1")
+        for c in self.clips:
+            ET.SubElement(pl_v1, "entry", producer=producers[c.media],
+                          **{"in": str(c.src_in), "out": str(max(c.src_in, c.src_out - 1))})
+
+        track_ids = ["playlist_v1"]
+        for idx, extra_tr in enumerate(self.audio_tracks, 2):
+            pid = f"playlist_a{idx}"
+            pl = ET.SubElement(root, "playlist", id=pid)
+            for c in extra_tr:
+                ET.SubElement(pl, "entry", producer=producers[c.media],
+                              **{"in": str(c.src_in), "out": str(max(c.src_in, c.src_out - 1))})
+            track_ids.append(pid)
+
+        tractor = ET.SubElement(root, "tractor", id="tractor0")
+        for tid in track_ids:
+            ET.SubElement(tractor, "track", producer=tid)
+        ET.indent(root) if hasattr(ET, "indent") else None
+        return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+
     # ------------------------------------------------------------------ rendu (conform)
+    @staticmethod
+    def _atempo_chain(speed: float) -> str:
+        """Chaîne de filtres FFmpeg `atempo` valides [0.5, 2.0] pour toute vitesse > 0."""
+        s = float(speed)
+        if abs(s - 1.0) <= 1e-4:
+            return ""
+        factors: List[float] = []
+        while s > 2.0:
+            factors.append(2.0)
+            s /= 2.0
+        while s < 0.5:
+            factors.append(0.5)
+            s /= 0.5
+        factors.append(s)
+        return "".join(f",atempo={f:.4f}" for f in factors)
+
     def render(self, out: Path, crf: int = 18, preset: str = "medium", timeout: int = 7200) -> Tuple[int, str]:
         """Rend la timeline : chaque plan est découpé à l'image près, mis au format de la timeline, puis concaténé.
+        Prend en charge les vitesses > 2x / < 0.5x et les pistes audio additionnelles (`self.audio_tracks`).
         Sortie H.264 + AAC 48 kHz. Les sources ne sont jamais modifiées."""
         if not self.clips:
             raise ValueError("timeline vide")
         if not trusted_which("ffmpeg"):
             raise FileNotFoundError("ffmpeg introuvable")
+        all_media = list(self.clips) + [c for tr in self.audio_tracks for c in tr]
         inputs: List[str] = []
         idx: Dict[str, int] = {}
-        for c in self.clips:
+        for c in all_media:
             if c.media not in idx:
                 idx[c.media] = len(idx)
                 inputs += ["-i", c.media]
@@ -527,14 +824,41 @@ class Timeline:
                 parts.append(f"color=c=black:s={self.width}x{self.height}:r={rate},format=yuv420p,"
                              f"trim=end_frame={c.frames}[v{n}]")
             if c.has_audio:
-                atempo = f",atempo={max(0.5, min(2.0, c.speed)):.4f}" if abs(c.speed - 1.0) > 1e-4 else ""
+                atempo = self._atempo_chain(c.speed)
                 parts.append(f"[{i}:a]atrim=start={float(a):.6f}:end={float(b):.6f},asetpts=PTS-STARTPTS{atempo},"
                              f"aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur={dur:.6f},"
                              f"atrim=end={dur:.6f}[a{n}]")
             else:
                 parts.append(f"anullsrc=r=48000:cl=stereo,atrim=end={dur:.6f}[a{n}]")
             labels.append(f"[v{n}][a{n}]")
-        parts.append("".join(labels) + f"concat=n={len(self.clips)}:v=1:a=1[v][a]")
+        main_a_label = "[a]" if not self.audio_tracks else "[amain]"
+        parts.append("".join(labels) + f"concat=n={len(self.clips)}:v=1:a=1[v]{main_a_label}")
+
+        if self.audio_tracks:
+            tot_dur = float(self.seconds(self.duration_frames))
+            mix_labels = ["[amain]"]
+            for t_idx, tr in enumerate(self.audio_tracks, 1):
+                if not tr:
+                    continue
+                t_segs = []
+                for c_idx, ac in enumerate(tr):
+                    mi = idx[ac.media]
+                    aa, ab = self.seconds(ac.src_in), self.seconds(ac.src_out)
+                    adur = float(ab - aa) / ac.speed
+                    atempo = self._atempo_chain(ac.speed)
+                    lbl = f"[xa{t_idx}_{c_idx}]"
+                    parts.append(f"[{mi}:a]atrim=start={float(aa):.6f}:end={float(ab):.6f},asetpts=PTS-STARTPTS{atempo},"
+                                 f"aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur={adur:.6f},"
+                                 f"atrim=end={adur:.6f}{lbl}")
+                    t_segs.append(lbl)
+                tr_out = f"[ax{t_idx}]"
+                parts.append("".join(t_segs) + f"concat=n={len(t_segs)}:v=0:a=1,apad=whole_dur={tot_dur:.6f},atrim=end={tot_dur:.6f}{tr_out}")
+                mix_labels.append(tr_out)
+            if len(mix_labels) > 1:
+                parts.append("".join(mix_labels) + f"amix=inputs={len(mix_labels)}:duration=first:normalize=0[a]")
+            else:
+                parts.append("[amain]acopy[a]")
+
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *inputs, "-filter_complex", ";".join(parts),
                "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
                "-pix_fmt", "yuv420p", "-r", rate, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]

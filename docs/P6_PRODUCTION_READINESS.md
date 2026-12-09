@@ -15,12 +15,13 @@ Regroupe les modules 1 à 6 livrés sur `video-agent-os/p6-production-readiness`
 
 ## 3. Corpus médias réels & QC étendu (`tools/video_kit/corpus.py`, `tools/video_kit/qc.py`)
 - Manifestes SHA-256 séparant explicitement `calibration` et `validation` afin de ne pas sur-ajuster les paramètres sur le jeu de test.
+- Benchmark réel local reproduit (`docs/benchmarks/p6-real-corpus-and-voices.json`, `tools/dev/bench_p6_real_corpus.py`) : voix humaine domaine public `jfk.wav` normalisée à `-14,1 LUFS` + ducking réel sur SFX Pixabay (`chime.mp3`, `-13,6 LUFS`), `10` énoncés FR/EN Voice Studio `say` (latence médiane `0,929 s`, blocage commercial vérifié), et `8` vidéos multi-catégories (`5` en `validation` : `F1 silences = 1,0`, `0 %` parole perdue, originaux intacts). Note : le stub Homebrew `for-tests-ggml-tiny.bin` (575 Ko) ne transcrit aucun mot sans poids `~/.claude/models/`.
 - `qc.py` étendu avec contrôles structurés (`PASS`, `WARNING`, `FAIL`, `NOT_APPLICABLE`, `NOT_TESTED` — jamais assimilé à `PASS`), `--commercial` et dérogations horodatées explicites (`--derogation`).
 
-## 4. Compatibilité Windows & DaVinci Resolve (`install.ps1`, `.github/workflows/ci.yml`, `resolve.py`, `timeline.py`)
-- `core.py` étendu pour la RAM Windows (`GlobalMemoryStatusEx`) et terminaison d'arbre (`taskkill /F /T /PID`) ; `timeline.py` supporte `file:///C:/...` et UNC, timecodes non nuls, vitesse et relocalisation.
-- Suite de conformité syntaxique OTIO / EDL / FCPXML (11 cas dans `resolve.py`, parseur XML `HTMLParser` tolérant l'environnement Python 3.15).
-- **Limites honnêtes** : CI Windows configurée mais exécution Windows physique et import direct dans DaVinci Resolve GUI restent `NOT_TESTED` (`L4`).
+## 4. Compatibilité Windows & DaVinci Resolve / Kdenlive (`install.ps1`, `.github/workflows/ci.yml`, `resolve.py`, `timeline.py`)
+- `core.py` étendu pour la RAM Windows (`GlobalMemoryStatusEx`) et terminaison d'arbre (`taskkill /F /T /PID`) ; `timeline.py` supporte `file:///C:/...` et UNC, timecodes non nuls, vitesses extrêmes (`_atempo_chain`), pistes audio multiples (`amix` conditionnel), round-trip `from_otio`/`from_edl`/`from_fcpxml` (`HTMLParser`) et export `to_mlt()`.
+- Suite de conformité `resolve.py` (`13/13` spec + `6/6` rendus conformes FFmpeg L5 via `video-kit resolve conformer` → `evidence/compatibility/nle-conform-l5.json`).
+- **Limites honnêtes** : CI Windows configurée mais exécution Windows physique et import GUI dans DaVinci Resolve / Kdenlive restent `NOT_TESTED` (`L4/L5`).
 
 ## 5. ComfyUI durci (`tools/video_kit/generation.py`, `manifests/comfyui-workflows.json`)
 - Registre de workflows (`txt2img`, `img2img`, `broll`, `thumbnail`, `img2vid`), empreinte SHA-256 du graphe, pré-vérification RAM/budget, file `/queue`, annulation `/interrupt` et cache opt-in (`--cache`).

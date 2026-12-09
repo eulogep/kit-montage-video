@@ -73,6 +73,20 @@ MUTATIONS: List[Dict[str, str]] = [
         "new": 'if False and dec["decision"] in ("DECLINE", "ESCALATE"):',
         "test": "test_p8.py",
     },
+    {
+        "id": "M9_studio_allow_outside_project",
+        "file": "tools/video_kit/studio.py",
+        "old": 'if not p_res or not (p_res / "project.json").exists():',
+        "new": 'if False and p_res:',
+        "test": "test_p8.py",
+    },
+    {
+        "id": "M10_corpus_allow_tune_on_validation",
+        "file": "tools/video_kit/corpus.py",
+        "old": 'if split == "validation" and allow_tune:',
+        "new": 'if False and allow_tune:',
+        "test": "test_p6.py",
+    },
 ]
 
 

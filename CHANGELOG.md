@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## 3.1.0-p8 — 2026-12-09 (approfondissement sur `video-agent-os/p8-professional-studio`, tag `restore/pre-p8-1`)
+
+### Ajouté & Corrigé
+- **Interopérabilité Multi-NLE `L5`** (`timeline.py`, `resolve.py`, `workflows.py`, `beatsync.py`, `cli.py`) :
+  - `Timeline.from_otio()` complet (`Gap.1` V1/A1 et `audio_tracks`), `Timeline.from_edl()`, `Timeline.from_fcpxml()` en Python pur (`HTMLParser`, zéro dépendance `pyexpat`), et export `Timeline.to_mlt()` (XML MLT 7.0 Kdenlive, `include_mlt=False` par défaut dans `workflows.export_all`).
+  - `_atempo_chain()` décomposant toute vitesse extrême (`4.0x`, `0.25x`) en facteurs FFmpeg `[0,5 ; 2,0]`, mixage audio conditionnel (`amix` uniquement si `audio_tracks` non vide) et normalisation `transition_in.frames`.
+  - **`video-kit resolve conformer`** (`evidence/compatibility/nle-conform-l5.json`) : 13/13 round-trip spec + **6/6 rendus FFmpeg conformes L5** (chemins espaces/Unicode, V1+A1+A2, `29,97` DF, vidéo muette + audio A2 audible, 4K+360p + TC `01:00:00:00`, vitesse `4x`). Import GUI Resolve/Kdenlive strictement laissé en `NOT_TESTED`.
+- **Studio interactif 10 étapes, WCAG AA, Undo/Redo & Captures Chrome** (`studio.py`, `mcp_server.py`, `tools/dev/bench_p8_studio.py`) :
+  - Correctif critique `qc.run_qc(brief={"preset": ...})` + `.to_dict()` dans `studio.py` (`/api/actions/qc`) et `mcp_server.py` (`run_qc_check`).
+  - Routes sécurisées `/api/projects/create|import`, `/api/actions/proxy|clean-audio|enhance-preview|beatsync`, `/api/workspace/version|resolve|rights|approve|deliver`, `/api/workspace/undo|redo`.
+  - Contraste **WCAG AA ≥ 4,5:1 vérifié (`14/14` couples)** sur `STUDIO_THEME_PALETTES` (`dark` & `light`), 3 captures Chrome réelles dans `evidence/visual-reviews/`, et benchmark 10 étapes `10/10 OK (1,013 s)` dans `docs/benchmarks/p8-studio-workflow.json`.
+- **Corpus audio/vidéo local & Voice Studio** (`tools/dev/bench_p6_real_corpus.py`, `docs/benchmarks/p6-real-corpus-and-voices.json`) :
+  - Mesures sur voix humaine `jfk.wav` (`-14,1 LUFS`), ducking réel SFX Pixabay `chime.mp3` (`-13,6 LUFS`), `10` énoncés FR/EN Voice Studio `say` (latence médiane `0,929 s`, blocage commercial `True`), et `8` vidéos (`5` validation à `F1 silences = 1,0`, `0 %` perte de parole utile, `tous_originaux_intacts = True`).
+- **Tests & Mutations** : `198/198` tests Python verts (3.15.2 et 3.9.6), **`10/10` mutations tuées (`0` survivant)** dans `evidence/tests/mutations-p6-p8.json`, expériences `REA-007` et `REA-008`.
+
 ## 3.0.0-p8 — 2026-12-09 (branche `video-agent-os/p8-professional-studio`, tag avant P8 : `restore/pre-p8`)
 
 ### Ajouté

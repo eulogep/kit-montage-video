@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "type": "P8StudioWorkflowBenchmark",
+  "genere_le": "2026-12-09T19:24:36+00:00",
+  "kit_version": "3.1.0-p8",
+  "niveau_preuve": "L6 (workflow complet 10 étapes exécuté via HTTP loopback réel + captures Chrome ; validation UX Imran NOT_TESTED)",
+  "environnement": {
+    "os": "Darwin 25.2.0",
+    "machine": "arm64",
+    "python": "3.15.2",
+    "ram_gb": 16.0,
+    "chrome_headless": true
+  },
+  "wcag_aa": {
+    "ok": true,
+    "total": 14,
+    "conforme_aa": 14,
+    "details": [
+      {
+        "theme": "dark",
+        "couple": "fg_sur_bg",
+        "fg": "#F8FAFC",
+        "bg": "#0F172A",
+        "ratio": 17.06,
+        "wcag_aa": true
+      },
+      {
+        "theme": "dark",
+        "couple": "fg_sur_surface",
+        "fg": "#F8FAFC",
+        "bg": "#1E293B",
+        "ratio": 13.98,
+        "wcag_aa": true
+      },
+      {
+        "theme": "dark",
+        "couple": "muted_sur_surface",
+        "fg": "#CBD5E1",
+        "bg": "#1E293B",
+        "ratio": 9.85,
+        "wcag_aa": true
+      },
+      {
+        "theme": "dark",
+        "couple": "muted_sur_bg",
+        "fg": "#CBD5E1",
+        "bg": "#0F172A",
+        "ratio": 12.02,
+        "wcag_aa": true
+      },
+      {
+        "theme": "dark",
+        "couple": "btn_fg_sur_accent",
+        "fg": "#0B1120",
+        "bg": "#38BDF8",
+        "ratio": 8.79,
+        "wcag_aa": true
+      },
+      {
+        "theme": "dark",
+        "couple": "ok_sur_surface",
+        "fg": "#4ADE80",
+        "bg": "#1E293B",
+        "ratio": 8.4,
+        "wcag_aa": true
+      },
+      {
+        "theme": "dark",
+        "couple": "err_sur_surface",
+        "fg": "#F87171",
+        "bg": "#1E293B",
+        "ratio": 5.29,
+        "wcag_aa": true
+      },
+      {
+        "theme": "light",
+        "couple": "fg_sur_bg",
+        "fg": "#0F172A",
+        "bg": "#F8FAFC",
+        "ratio": 17.06,
+        "wcag_aa": true
+      },
+      {
+        "theme": "light",
+        "couple": "fg_sur_surface",
+        "fg": "#0F172A",
+        "bg": "#FFFFFF",
+        "ratio": 17.85,
+        "wcag_aa": true
+      },
+      {
+        "theme": "light",
+        "couple": "muted_sur_surface",
+        "fg": "#334155",
+        "bg": "#FFFFFF",
+        "ratio": 10.35,
+        "wcag_aa": true
+      },
+      {
+        "theme": "light",
+        "couple": "muted_sur_bg",
+        "fg": "#334155",
+        "bg": "#F8FAFC",
+        "ratio": 9.9,
+        "wcag_aa": true
+      },
+      {
+        "theme": "light",
+        "couple": "btn_fg_sur_accent",
+        "fg": "#FFFFFF",
+        "bg": "#0369A1",
+        "ratio": 5.93,
+        "wcag_aa": true
+      },
+      {
+        "theme": "light",
+        "couple": "ok_sur_surface",
+        "fg": "#15803D",
+        "bg": "#FFFFFF",
+        "ratio": 5.02,
+        "wcag_aa": true
+      },
+      {
+        "theme": "light",
+        "couple": "err_sur_surface",
+        "fg": "#B91C1C",
+        "bg": "#FFFFFF",
+        "ratio": 6.47,
+        "wcag_aa": true
+      }
+    ]
+  },
+  "workflow_10_etapes": {
+    "total": 10,
+    "reussies": 10,
+    "duree_totale_s": 0.861,
+    "etapes": [
+      {
+        "id": "S01",
+        "etape": "Création projet via API",
+        "duree_s": 0.013,
+        "ok": true
+      },
+      {
+        "id": "S02",
+        "etape": "Import média protégé dans raw/",
+        "duree_s": 0.033,
+        "ok": true
+      },
+      {
+        "id": "S03",
+        "etape": "Génération proxy 540p dans bronze/",
+        "duree_s": 0.099,
+        "ok": true
+      },
+      {
+        "id": "S04",
+        "etape": "Nettoyer le son (afftdn + loudnorm -14 LUFS)",
+        "duree_s": 0.342,
+        "ok": true
+      },
+      {
+        "id": "S05",
+        "etape": "Couper les silences + Undo + Redo",
+        "duree_s": 0.064,
+        "ok": true
+      },
+      {
+        "id": "S06",
+        "etape": "Aperçu amélioration vidéo 3 s",
+        "duree_s": 0.213,
+        "ok": true
+      },
+      {
+        "id": "S07",
+        "etape": "Version v001 + commentaire horodaté 1.2s",
+        "duree_s": 0.005,
+        "ok": true
+      },
+      {
+        "id": "S08",
+        "etape": "v002 + résolution humaine + droits commerciaux",
+        "duree_s": 0.006,
+        "ok": true
+      },
+      {
+        "id": "S09",
+        "etape": "Contrôle qualité QC",
+        "duree_s": 0.08,
+        "ok": true
+      },
+      {
+        "id": "S10",
+        "etape": "Approbation & dossier de livraison",
+        "duree_s": 0.006,
+        "ok": true
+      }
+    ],
+    "livraison_finale_manifest": "manifest-livraison.json produit et vérifié par SHA-256"
+  },
+  "captures_visuelles": [
+    {
+      "fichier": "evidence/visual-reviews/studio-dark-1440x900.png",
+      "taille_octets": 120304,
+      "sha256": "34ef92baa74df8a300cfca511146c9ba6f1b921788feac9264b342b60bee273a",
+      "resolution": "1440,900",
+      "statut": "VERIFIED"
+    },
+    {
+      "fichier": "evidence/visual-reviews/studio-light-1440x900.png",
+      "taille_octets": 117726,
+      "sha256": "a6fc8217e212edd7fdf6f770d27a2d0054b0c0a1f093717fcf7365e716bc244d",
+      "resolution": "1440,900",
+      "statut": "VERIFIED"
+    },
+    {
+      "fichier": "evidence/visual-reviews/studio-tablet-768x1024.png",
+      "taille_octets": 93808,
+      "sha256": "2130f3ee2e5acb9ede1f426bc91aed0e4c5ae1bdc1618545399b1c4ad68aaf94",
+      "resolution": "768,1024",
+      "statut": "VERIFIED"
+    }
+  ]
+}

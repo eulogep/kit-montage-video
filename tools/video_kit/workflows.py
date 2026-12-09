@@ -103,14 +103,19 @@ def words_for(media: Path, folder: Path, model: Optional[str], lang: str, refine
 
 
 # ---------------------------------------------------------------------------- montage
-def export_all(tl: Timeline, base: Path, durations: Optional[Dict[str, float]] = None) -> Dict[str, str]:
+def export_all(tl: Timeline, base: Path, durations: Optional[Dict[str, float]] = None,
+               include_mlt: bool = False) -> Dict[str, str]:
     with_ext = lambda ext: base.with_name(base.name + ext)  # noqa: E731 (le nom contient déjà des points)
     files = {"timeline": with_ext(".timeline.json"), "otio": with_ext(".otio"), "edl": with_ext(".edl"),
              "fcpxml": with_ext(".fcpxml")}
+    if include_mlt:
+        files["mlt"] = with_ext(".mlt")
     tl.save(files["timeline"])
     _write_json(files["otio"], tl.to_otio(durations))
     files["edl"].write_text(tl.to_edl() + "\n", encoding="utf-8")
     files["fcpxml"].write_text(tl.to_fcpxml(durations), encoding="utf-8")
+    if include_mlt:
+        files["mlt"].write_text(tl.to_mlt(durations), encoding="utf-8")
     return {k: str(v) for k, v in files.items()}
 
 

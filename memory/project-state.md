@@ -1,12 +1,14 @@
 # État du projet Video Agent OS (EMP V1.0)
 
 - **Branche de référence avant P6** : `main` @ `f70b434` (tag `restore/pre-p6`, version `2.5.0-p5`)
-- **Branche active finale P8** : `video-agent-os/p8-professional-studio` (version `3.0.0-p8`, tags `restore/pre-p6`, `restore/pre-p7`, `restore/pre-p8`)
+- **Branche active finale P8** : `video-agent-os/p8-professional-studio` (version `3.1.0-p8`, tags `restore/pre-p6`, `restore/pre-p7`, `restore/pre-p8`, `restore/pre-p8-1`)
 - **Dernière vérification complète (2026-12-09)** :
-  - Python 3.15.2 (`/opt/homebrew/bin/python3`) : **196/196 réussis** (`skipped=1`)
-  - Python 3.9.6 (`/usr/bin/python3`) : **196/196 réussis** (`skipped=1`)
-  - `./tests/run_all.sh` : Python **196/196** (`skipped=1`), Node **455/498** (39 échecs amont documentés dans `tests/known-failures.json`)
-  - Mutations P6–P8 (`tools/dev/mutate_p6_p8.py`) : **8/8 tuées (100,0 %, 0 survivant)**
+  - Python 3.15.2 (`/opt/homebrew/bin/python3`) : **198/198 réussis** (`skipped=1`)
+  - Python 3.9.6 (`/usr/bin/python3`) : **198/198 réussis** (`skipped=1`)
+  - `./tests/run_all.sh` : Python **198/198** (`skipped=1`), Node **455/498** (39 échecs amont documentés dans `tests/known-failures.json`)
+  - Mutations P6–P8 (`tools/dev/mutate_p6_p8.py`) : **10/10 tuées (100,0 %, 0 survivant)**
+  - Conformité Multi-NLE : **13/13** round-trip OTIO/EDL/FCPXML/MLT + **6/6** rendus conformes FFmpeg L5 (`evidence/compatibility/nle-conform-l5.json`)
+  - Studio E2E + Chrome : **10/10 étapes** (`1,013 s`), WCAG AA **14/14**, **3 captures PNG** (`evidence/visual-reviews/`)
   - CI GitHub Actions (`f70b434` sur `main`) : run `48228627539` (`macos-latest` + `ubuntu-latest`) = `success` ; job Windows ajouté dans `.github/workflows/ci.yml` (en attente de push propriétaire)
 - **Matériel de référence** : macOS 26.2 arm64, Apple M1 (8 cœurs CPU, 7 GPU Metal 4), 16 Go RAM unifiée, workspace sur volume exFAT (`WISSAL LRC`, espace dans le chemin, 232,6 Go libres).
 - **Outils absents localement (blocages assumés honnêtement)** : `claude`, `codex`, `opencode`, `DaVinci Resolve`, `ComfyUI` serveur live, `blender`, `tesseract`, `espeak-ng`, `piper`, `realesrgan-ncnn-vulkan`, `rife-ncnn-vulkan`, machine Windows physique.

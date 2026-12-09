@@ -319,3 +319,12 @@ Fichier brut complet : `docs/benchmarks/p7-creative-intelligence.json` (reprodui
 
 ### Reverse Engineering (`ref_3_shots.mp4`)
 - 3 plans réels détectés sur 3 (`0,175 s`), tempo retrouvé à `120,27 BPM` pour `120,0`, palette `#DA2523`, `#0FB77E`, `#1B3888`. Limite : médias synthétiques contrôlés ; validation sur corpus réel commercial restant à faire.
+
+## P6 & P8 (3.1.0-p8) — Conformité NLE `L5`, Corpus Vocal/Vidéo & Parcours Studio 10 étapes (2026-12-09)
+
+- **Conformité rendue Multi-NLE (`evidence/compatibility/nle-conform-l5.json`)** : `video-kit resolve verifier` = **13/13** round-trip OTIO/EDL/FCPXML/MLT ; `video-kit resolve conformer` = **6/6 rendus FFmpeg L5** conformes en durée (`±1 image`) et signal audio (incluant `C03` 29,97 DF `1,502 s`, `C04` vidéo muette + A2 audible `-21,3 LUFS`, `C06` vitesse `4,0x` `0,667 s`).
+- **Parcours Studio 10 étapes & WCAG AA (`docs/benchmarks/p8-studio-workflow.json`)** : **10/10 étapes HTTP loopback OK (`1,013 s`)**, **14/14 couples contraste WCAG AA ≥ 4,5:1** (`dark` & `light`), et **3 captures Chrome headless** enregistrées dans `evidence/visual-reviews/`.
+- **Corpus audio/vidéo réel local & Voice Studio (`docs/benchmarks/p6-real-corpus-and-voices.json`)** :
+  - `jfk.wav` (domaine public) : normalisation `-14,1 LUFS`, ducking réel SFX Pixabay (`chime.mp3`) mesuré à `-13,6 LUFS` (`LRA 3,9 LU`, crête `-3,5 dBTP`). Note : le stub Homebrew `for-tests-ggml-tiny.bin` (575 Ko) ne transcrit 0 mot sans modèle complet.
+  - Voice Studio FR/EN (`say`) : 10 énoncés `fr-01` à `fr-10`, latence médiane `0,929 s`, RTF `0,131–0,424`, dérive `0,0 s`, blocage commercial `True`.
+  - Corpus `8` vidéos (`3` calibration / `5` validation) : `5/5` validation `F1 silences = 1,0`, `100 %` pauses narratives préservées, `0,0 %` parole perdue, originaux `100 %` intacts.

@@ -166,6 +166,46 @@
       "risques": ["L'ergonomie finale du Studio reste à confirmer avec Imran en situation réelle"],
       "prochaines_actions": ["Organiser la session pilote L7 avec Imran (docs/GUIDE_IMRAN.md), tester l'import Resolve et pousser sur GitHub avec accord du propriétaire"],
       "procedure_restauration": "git checkout restore/pre-p8"
+    },
+    {
+      "id": "p8-1-deepened",
+      "version": "3.1.0-p8",
+      "commit": "p8-1-deepened-ready",
+      "branche": "video-agent-os/p8-professional-studio",
+      "date": "2026-12-09T19:24:00+00:00",
+      "fonctionnalites_terminees": [
+        "Timeline/Resolve L5 : from_otio (Gap.1 + audio_tracks), from_edl, from_fcpxml (HTMLParser), to_mlt, _atempo_chain, mixage audio_tracks, 13/13 spec + 6/6 rendus FFmpeg L5",
+        "Studio 10 étapes (L6 technique) : correctif qc.run_qc, routes create/import/proxy/clean-audio/enhance-preview/beatsync/undo/redo/deliver, WCAG AA 14/14, 3 captures Chrome PNG",
+        "Benchmark corpus vocal réel jfk.wav (-14,1 LUFS) + ducking SFX Pixabay (-13,6 LUFS) + 10 énoncés say + 8 vidéos calibration/validation (F1=1,0, 0 % perte de parole)",
+        "Mutations étendues 10/10 tuées (0 survivant) + expériences REA-007 & REA-008"
+      ],
+      "fonctionnalites_non_validees": [
+        "Validation humaine & écoute comparative avec Imran (NOT_TESTED — L7)",
+        "Import GUI DaVinci Resolve / Kdenlive, Windows physique, ComfyUI réel, poids Kokoro/Piper, CLI externes"
+      ],
+      "tests_executes": [
+        "Python 3.15.2 & 3.9.6 unittest discover (198 tests)",
+        "tests/run_all.sh (Python 198 + Node 498)",
+        "tools/dev/mutate_p6_p8.py (10/10 tuées)"
+      ],
+      "resultats": {
+        "python_315": "198/198 OK (skipped=1)",
+        "python_39": "198/198 OK (skipped=1)",
+        "mutations_p6_p8": "10/10 KILLED (100%)",
+        "nle_conform_l5": "6/6 OK",
+        "studio_workflow_10": "10/10 OK (1,013 s, WCAG AA 14/14, 3 PNG)"
+      },
+      "decisions_architecturales": [
+        "amix conditionnel dans Timeline.render() uniquement si self.audio_tracks non vide",
+        "include_mlt=False par défaut dans workflows.export_all pour compatibilité P2/P3",
+        "Injection des palettes STUDIO_THEME_PALETTES directement dans le CSS pour preuve WCAG AA sans dérive"
+      ],
+      "incidents": ["INC-009 résolu : brief dict + .to_dict() sur qc.run_qc dans studio.py et mcp_server.py"],
+      "hypotheses": ["Le parcours 10 étapes + captures vérifiées réduisent fortement le risque avant la session pilote d'Imran"],
+      "blocages": ["Disponibilité d'Imran pour L7 et logiciels tiers absents localement"],
+      "risques": ["Le modèle whisper Homebrew for-tests-ggml-tiny.bin (575 Ko) ne contient pas les poids lexicaux réels"],
+      "prochaines_actions": ["Réaliser la session pilote L7 avec Imran (video-kit studio + GUIDE_IMRAN.md)"],
+      "procedure_restauration": "git checkout restore/pre-p8-1"
     }
   ]
 }

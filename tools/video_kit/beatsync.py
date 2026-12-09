@@ -641,7 +641,8 @@ def plan_musical_montage(
         f_in = int(round(c_in * fps))
         f_out = max(f_in + 1, f_in + int(round(use_dur * fps)))
         trans_type = cfg["transition"] if i > 0 and cfg["transition"] != "cut" else None
-        trans = {"type": trans_type, "duration_frames": max(1, int(round(0.4 * fps)))} if trans_type else None
+        trans_frames = max(1, int(round(0.4 * fps)))
+        trans = {"type": trans_type, "frames": trans_frames, "duration_frames": trans_frames} if trans_type else None
         tl_clips.append(
             Clip(
                 media=str(chosen["media"]),

@@ -138,8 +138,10 @@ def call_tool(name: str, arguments: Optional[Dict[str, Any]] = None, paths: Opti
         fpath = Path(str(args.get("file_path") or ""))
         if not fpath.exists() or not fpath.is_file():
             return _text_result({"erreur": f"fichier introuvable : {fpath}"}, is_error=True)
-        rep = qc.run_qc(fpath, brief=args.get("brief"), commercial=bool(args.get("commercial", False)))
-        return _text_result(rep)
+        b_raw = args.get("brief")
+        brief_arg = {"preset": b_raw} if isinstance(b_raw, str) and b_raw in qc.PRESETS else (b_raw if isinstance(b_raw, dict) else None)
+        rep = qc.run_qc(fpath, brief=brief_arg, commercial=bool(args.get("commercial", False)))
+        return _text_result(rep.to_dict())
 
     if name == "compliance_audit":
         rep = compliance.verify_compliance()

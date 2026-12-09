@@ -3,7 +3,10 @@
 Architecture (§25) :
   - `dashboard.py` reste 100 % statique sans JS ; `studio.py` fournit une interface web locale
     autonome (zéro CDN) branchée directement sur le noyau Python (`planner`, `reliability`,
-    `editing`, `audio`, `qc`, `workspace`, `memory`, `jobs`).
+    `editing`, `audio`, `enhance`, `beatsync`, `qc`, `workspace`, `memory`, `workflows`).
+  - Parcours complet 10 étapes pour Imran avec Undo/Redo éditorial (jamais sur `raw/`), libellés
+    métier simples, paramètres avancés dépliables, contrastes WCAG AA >= 4,5:1 (sombre & clair),
+    `prefers-reduced-motion` et raccourcis clavier (`Espace`, `J`/`K`/`L`, `M`, `/`, `Ctrl+Z`).
   - Sécurité : liaison stricte `127.0.0.1`, jeton CSRF aléatoire `X-Video-Kit-Token` par session,
     contrôle d'en-tête `Host` / `Origin`, lecture vidéo `Range` restreinte aux médias dans le
     périmètre des projets enregistrés (anti path-traversal et liens symboliques).
@@ -14,8 +17,11 @@ import hmac
 import html
 import json
 import mimetypes
+import os
 import re
 import secrets
+import shutil
+import tempfile
 import threading
 import webbrowser
 from http import HTTPStatus
@@ -24,14 +30,56 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, dashboard, editing, jobs, planner, qc, reliability, timeline, workspace
-from .core import Paths
+from . import (
+    __version__,
+    audio,
+    beatsync,
+    dashboard,
+    editing,
+    enhance,
+    planner,
+    qc,
+    reliability,
+    timeline,
+    workflows,
+    workspace,
+)
+from .core import Paths, atomic_write, now_iso, run, trusted_which
 from .memory import Memory
 from .project import Project
 
 
+# Palettes injectées directement dans le CSS de Studio et vérifiées mathématiquement WCAG AA >= 4,5:1
+STUDIO_THEME_PALETTES: Dict[str, Dict[str, str]] = {
+    "dark": {
+        "bg": "#0F172A",
+        "surface": "#1E293B",
+        "border": "#334155",
+        "fg": "#F8FAFC",
+        "muted": "#CBD5E1",
+        "accent": "#38BDF8",
+        "btn_fg": "#0B1120",
+        "ok": "#4ADE80",
+        "warn": "#FBBF24",
+        "err": "#F87171",
+    },
+    "light": {
+        "bg": "#F8FAFC",
+        "surface": "#FFFFFF",
+        "border": "#CBD5E1",
+        "fg": "#0F172A",
+        "muted": "#334155",
+        "accent": "#0369A1",
+        "btn_fg": "#FFFFFF",
+        "ok": "#15803D",
+        "warn": "#92400E",
+        "err": "#B91C1C",
+    },
+}
+
+
 def _resolve_safe_media_path(raw_path: str, allowed_roots: List[Path]) -> Optional[Path]:
-    """Vérifie qu'un média demandé appartient strictement à un dossier projet autorisé."""
+    """Vérifie qu'un média demandé appartient strictement à un dossier autorisé."""
     if not raw_path or "\x00" in raw_path:
         return None
     try:
@@ -50,9 +98,103 @@ def _resolve_safe_media_path(raw_path: str, allowed_roots: List[Path]) -> Option
     return None
 
 
+def _resolve_safe_project_target(raw_project: str, allowed_roots: List[Path], must_exist: bool = True) -> Optional[Path]:
+    """Vérifie qu'un dossier projet est inclus dans les racines autorisées (ou égal à une racine autorisée)."""
+    if not raw_project or "\x00" in raw_project:
+        return None
+    try:
+        cand = Path(raw_project).expanduser().resolve(strict=must_exist)
+    except OSError:
+        return None
+    for root in allowed_roots:
+        try:
+            r_res = root.resolve(strict=True)
+        except OSError:
+            continue
+        if cand == r_res or r_res in cand.parents:
+            return cand
+    return None
+
+
+# ---------------------------------------------------------------------------- Historique Undo/Redo éditorial
+def _history_file(proj_dir: Path) -> Path:
+    return proj_dir / "silver" / ".studio-history" / "history.json"
+
+
+def _capture_snapshot(proj_dir: Path, label: str) -> Dict[str, Any]:
+    proj_json = (proj_dir / "project.json").read_text(encoding="utf-8")
+    timelines: Dict[str, str] = {}
+    silver = proj_dir / "silver"
+    if silver.is_dir():
+        for f in sorted(silver.glob("*.timeline.json")):
+            timelines[f.name] = f.read_text(encoding="utf-8")
+    return {"label": label, "date": now_iso(), "project_json": proj_json, "timelines": timelines}
+
+
+def _restore_snapshot(proj_dir: Path, snap: Dict[str, Any]) -> None:
+    """Restaure `project.json` et les timelines dans `silver/` (ne touche jamais `raw/`)."""
+    atomic_write(proj_dir / "project.json", snap["project_json"])
+    silver = proj_dir / "silver"
+    silver.mkdir(parents=True, exist_ok=True)
+    wanted = snap.get("timelines") or {}
+    for existing in list(silver.glob("*.timeline.json")):
+        if existing.name not in wanted:
+            existing.unlink()
+    for name, content in wanted.items():
+        atomic_write(silver / name, content)
+
+
+def _push_undo_snapshot(proj_dir: Path, label: str) -> None:
+    hf = _history_file(proj_dir)
+    data = {"undo": [], "redo": []}
+    if hf.is_file():
+        try:
+            data = json.loads(hf.read_text(encoding="utf-8"))
+        except Exception:
+            data = {"undo": [], "redo": []}
+    data["undo"].append(_capture_snapshot(proj_dir, label))
+    data["undo"] = data["undo"][-20:]
+    data["redo"] = []
+    atomic_write(hf, json.dumps(data, ensure_ascii=False))
+
+
+def undo_project_action(proj_dir: Path) -> Dict[str, Any]:
+    hf = _history_file(proj_dir)
+    if not hf.is_file():
+        raise ValueError("aucune action annulable dans l'historique")
+    data = json.loads(hf.read_text(encoding="utf-8"))
+    if not data.get("undo"):
+        raise ValueError("pile d'annulation vide")
+    cur = _capture_snapshot(proj_dir, "avant_undo")
+    snap = data["undo"].pop()
+    cur["label"] = snap.get("label", "action")
+    data.setdefault("redo", []).append(cur)
+    _restore_snapshot(proj_dir, snap)
+    atomic_write(hf, json.dumps(data, ensure_ascii=False))
+    return {"annule": snap.get("label"), "undo_restants": len(data["undo"]), "redo_disponibles": len(data["redo"])}
+
+
+def redo_project_action(proj_dir: Path) -> Dict[str, Any]:
+    hf = _history_file(proj_dir)
+    if not hf.is_file():
+        raise ValueError("aucune action à rétablir dans l'historique")
+    data = json.loads(hf.read_text(encoding="utf-8"))
+    if not data.get("redo"):
+        raise ValueError("pile de rétablissement vide")
+    cur = _capture_snapshot(proj_dir, "avant_redo")
+    snap = data["redo"].pop()
+    cur["label"] = snap.get("label", "action")
+    data.setdefault("undo", []).append(cur)
+    _restore_snapshot(proj_dir, snap)
+    atomic_write(hf, json.dumps(data, ensure_ascii=False))
+    return {"retabli": snap.get("label"), "undo_restants": len(data["undo"]), "redo_disponibles": len(data["redo"])}
+
+
 def _render_studio_html(token: str) -> str:
     tok = html.escape(token, quote=True)
     ver = html.escape(__version__)
+    dk = STUDIO_THEME_PALETTES["dark"]
+    lt = STUDIO_THEME_PALETTES["light"]
     return f"""<!doctype html>
 <html lang="fr" data-theme="dark">
 <head>
@@ -62,14 +204,14 @@ def _render_studio_html(token: str) -> str:
 <title>Video Agent OS Studio ({ver})</title>
 <style>
   :root {{
-    --bg: #0f172a; --surface: #1e293b; --border: #334155;
-    --fg: #f8fafc; --muted: #cbd5e1; --accent: #38bdf8;
-    --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
+    --bg: {dk['bg']}; --surface: {dk['surface']}; --border: {dk['border']};
+    --fg: {dk['fg']}; --muted: {dk['muted']}; --accent: {dk['accent']};
+    --btn-fg: {dk['btn_fg']}; --ok: {dk['ok']}; --warn: {dk['warn']}; --err: {dk['err']};
   }}
   [data-theme="light"] {{
-    --bg: #f8fafc; --surface: #ffffff; --border: #cbd5e1;
-    --fg: #0f172a; --muted: #334155; --accent: #0369a1;
-    --ok: #15803d; --warn: #b45309; --err: #b91c1c;
+    --bg: {lt['bg']}; --surface: {lt['surface']}; --border: {lt['border']};
+    --fg: {lt['fg']}; --muted: {lt['muted']}; --accent: {lt['accent']};
+    --btn-fg: {lt['btn_fg']}; --ok: {lt['ok']}; --warn: {lt['warn']}; --err: {lt['err']};
   }}
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.45; }}
@@ -77,7 +219,7 @@ def _render_studio_html(token: str) -> str:
   header {{ display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); gap: 12px; flex-wrap: wrap; }}
   h1 {{ font-size: 1.05rem; margin: 0; }}
   .badge {{ font-size: .78rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }}
-  main {{ display: grid; grid-template-columns: 300px 1fr 340px; gap: 14px; padding: 14px; max-width: 1480px; margin: 0 auto; }}
+  main {{ display: grid; grid-template-columns: 310px 1fr 340px; gap: 14px; padding: 14px; max-width: 1480px; margin: 0 auto; }}
   @media (max-width: 1024px) {{ main {{ grid-template-columns: 1fr; }} }}
   section.card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }}
   h2 {{ font-size: .95rem; margin: 0 0 10px 0; }}
@@ -85,14 +227,14 @@ def _render_studio_html(token: str) -> str:
   input, select, textarea, button {{ font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }}
   input, select, textarea {{ width: 100%; }}
   button {{ cursor: pointer; background: var(--surface); font-weight: 600; }}
-  button.primary {{ background: var(--accent); color: #0b1120; border-color: transparent; }}
-  [data-theme="light"] button.primary {{ color: #ffffff; }}
+  button.primary {{ background: var(--accent); color: var(--btn-fg); border-color: transparent; }}
   button:focus-visible, input:focus-visible, select:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
   .row {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }}
   .list-item {{ padding: 8px; border: 1px solid var(--border); border-radius: 6px; margin-top: 6px; font-size: .85rem; }}
   .list-item button {{ padding: 4px 8px; font-size: .78rem; margin-top: 4px; }}
   video {{ width: 100%; max-height: 360px; background: #000; border-radius: 8px; }}
-  pre.log {{ background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: .8rem; overflow: auto; max-height: 230px; white-space: pre-wrap; }}
+  pre.log {{ background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: .8rem; overflow: auto; max-height: 220px; white-space: pre-wrap; }}
+  .status-banner {{ font-size: .82rem; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); margin-top: 8px; }}
   .ok {{ color: var(--ok); }} .warn {{ color: var(--warn); }} .err {{ color: var(--err); }}
   .kbd {{ font-family: monospace; font-size: .75rem; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; }}
 </style>
@@ -100,23 +242,39 @@ def _render_studio_html(token: str) -> str:
 <body>
 <header>
   <div>
-    <h1>Video Agent OS Studio <span class="badge">v{ver} — Local-first · Budget 0 € par défaut</span></h1>
+    <h1>Video Agent OS Studio <span class="badge">v{ver} · Local-first · Budget 0 € par défaut</span></h1>
   </div>
   <div class="row" style="margin-top:0">
-    <span class="badge">Raccourcis : <span class="kbd">Espace</span>/<span class="kbd">J</span>/<span class="kbd">K</span>/<span class="kbd">L</span> vidéo · <span class="kbd">M</span> son · <span class="kbd">/</span> demande</span>
+    <span class="badge">Raccourcis : <span class="kbd">Espace</span>/<span class="kbd">J</span>/<span class="kbd">K</span>/<span class="kbd">L</span> vidéo · <span class="kbd">M</span> son · <span class="kbd">/</span> demande · <span class="kbd">Ctrl+Z</span> annuler</span>
+    <button type="button" id="undoBtn">Annuler</button>
+    <button type="button" id="redoBtn">Rétablir</button>
     <button type="button" id="themeBtn">Thème clair/sombre</button>
   </div>
 </header>
 <main>
   <section class="card" aria-label="Projets et médias">
-    <h2>1. Projets &amp; Médias</h2>
+    <h2>1. Projets, Import &amp; Proxys</h2>
     <div class="row">
       <button type="button" id="refreshBtn">Actualiser</button>
     </div>
     <div id="projectsList" aria-live="polite"><p class="badge">Chargement…</p></div>
     <label for="projectSelect">Projet actif</label>
     <select id="projectSelect"></select>
+    <div class="row">
+      <button type="button" id="proxyBtn" title="Générer une copie légère dans bronze/ pour lire sans saccade">Créer un proxy léger</button>
+    </div>
     <div id="mediaList"></div>
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;font-size:.85rem;color:var(--muted)">Nouveau projet / Importer un rush</summary>
+      <label for="newProjDir">Dossier du nouveau projet</label>
+      <input id="newProjDir" type="text" placeholder="/chemin/autorise/mon-projet">
+      <label for="newProjName">Nom du projet</label>
+      <input id="newProjName" type="text" placeholder="Campagne client">
+      <div class="row"><button type="button" id="createProjBtn">Créer projet</button></div>
+      <label for="importMediaPath">Chemin du rush local à importer</label>
+      <input id="importMediaPath" type="text" placeholder="/chemin/autorise/rush.mp4">
+      <div class="row"><button type="button" id="importMediaBtn">Importer dans raw/</button></div>
+    </details>
   </section>
 
   <section class="card" aria-label="Assistant et Prévisualisation">
@@ -128,22 +286,25 @@ def _render_studio_html(token: str) -> str:
     </div>
     <div class="row">
       <button type="button" id="silencesBtn" title="Supprimer les blancs trop longs dans silver/">Couper les silences</button>
+      <button type="button" id="cleanAudioBtn" title="Débruiter et normaliser à -14 LUFS dans gold/">Nettoyer le son</button>
+      <button type="button" id="enhancePrevBtn" title="Aperçu restauration 3 secondes dans silver/">Aperçu amélioration 3 s</button>
       <button type="button" id="qcBtn" title="Vérifier lisibilité, durée, sonie et format">Contrôle qualité</button>
     </div>
     <details style="margin-top:8px">
-      <summary style="cursor:pointer;font-size:.85rem;color:var(--muted)">Paramètres avancés (seuil silence, preset QC)</summary>
+      <summary style="cursor:pointer;font-size:.85rem;color:var(--muted)">Paramètres avancés (preset QC, synchro musicale)</summary>
       <label for="presetSelect">Preset de livraison</label>
       <select id="presetSelect"><option value="youtube">YouTube (16:9)</option><option value="shorts">Shorts (9:16)</option><option value="tiktok">TikTok (9:16)</option></select>
     </details>
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">Prêt. Sélectionnez un projet ou un média pour commencer.</div>
     <div style="margin-top:10px">
       <video id="player" controls preload="metadata"></video>
     </div>
-    <h2>Résultat / Décision EAES</h2>
-    <pre id="outputLog" class="log" aria-live="polite">Prêt. Sélectionnez un projet ou formulez une demande.</pre>
+    <h2>Journal &amp; Décision EAES</h2>
+    <pre id="outputLog" class="log" aria-live="polite">Aucune opération exécutée pour l'instant.</pre>
   </section>
 
-  <section class="card" aria-label="Retours client et budget">
-    <h2>3. Retours horodatés &amp; Budget</h2>
+  <section class="card" aria-label="Retours client, validation et budget">
+    <h2>3. Retours, Validation &amp; Livraison</h2>
     <div id="budgetBox" class="list-item">Budget : chargement…</div>
     <label for="commentText">Ajouter une note au timecode actuel du lecteur</label>
     <input id="commentText" type="text" placeholder="Ex : baisser la musique ici">
@@ -151,20 +312,35 @@ def _render_studio_html(token: str) -> str:
       <input id="commentAuthor" type="text" value="Imran" aria-label="Auteur" style="max-width:120px">
       <button type="button" id="addCommentBtn">Noter au timecode</button>
     </div>
+    <div class="row">
+      <button type="button" id="approveBtn">Approuver version</button>
+      <button type="button" class="primary" id="deliverBtn">Préparer livraison</button>
+    </div>
     <div id="commentsList"></div>
   </section>
 </main>
 <script>
 (() => {{
+  const params = new URLSearchParams(window.location.search);
+  const urlTheme = params.get('theme');
+  if (urlTheme === 'light' || urlTheme === 'dark') {{
+    document.documentElement.setAttribute('data-theme', urlTheme);
+  }}
   const TOKEN = document.querySelector('meta[name="vk-token"]').content;
   const out = document.getElementById('outputLog');
+  const statusEl = document.getElementById('statusBanner');
   const player = document.getElementById('player');
   const projSel = document.getElementById('projectSelect');
   const mediaList = document.getElementById('mediaList');
   const projectsList = document.getElementById('projectsList');
   const commentsList = document.getElementById('commentsList');
   const budgetBox = document.getElementById('budgetBox');
-  let state = {{ projects: [], currentMedia: null }};
+  let state = {{ projects: [], currentMedia: null, currentVersion: null }};
+
+  function setStatus(msg) {{ statusEl.textContent = msg; }}
+  function show(obj) {{
+    out.textContent = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+  }}
 
   async function api(path, body) {{
     const opts = body ? {{
@@ -178,38 +354,54 @@ def _render_studio_html(token: str) -> str:
     return data;
   }}
 
-  function show(obj) {{
-    out.textContent = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
-  }}
-
   async function loadWorkspace() {{
     const projDir = projSel.value;
     commentsList.innerHTML = '';
+    mediaList.innerHTML = '';
     if (!projDir) return;
     try {{
       const ws = await api('/api/workspace?project=' + encodeURIComponent(projDir));
       const pdata = ws.projet_detail || {{}};
-      mediaList.innerHTML = '';
-      (pdata.medias || []).forEach(m => {{
+      const medias = pdata.medias || [];
+      if (!medias.length) {{
+        mediaList.innerHTML = '<p class="badge">Aucun média importé dans ce projet.</p>';
+      }}
+      medias.forEach(m => {{
         const div = document.createElement('div');
         div.className = 'list-item';
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = 'Prévisualiser ' + (m.id || m.nom || m.chemin);
+        btn.textContent = 'Prévisualiser ' + (m.id || m.nom_origine || m.nom || m.chemin);
         btn.onclick = () => {{
           state.currentMedia = m.chemin_absolu || m.chemin;
           player.src = '/api/media?project=' + encodeURIComponent(projDir) + '&path=' + encodeURIComponent(state.currentMedia);
+          setStatus('Média actif : ' + (m.nom_origine || m.id));
         }};
-        div.textContent = (m.id || '') + ' — ' + (m.nom || m.chemin || '') + ' ';
+        div.textContent = (m.id || '') + ' — ' + (m.nom_origine || m.nom || m.chemin || '') + ' ';
         div.appendChild(btn);
         mediaList.appendChild(div);
       }});
-      const coms = (pdata.espace_client && pdata.espace_client.commentaires) || [];
+      const ec = pdata.espace_client || {{}};
+      const vers = ec.versions || [];
+      state.currentVersion = vers.length ? vers[vers.length - 1].version : null;
+      const coms = ec.commentaires || [];
       coms.forEach(c => {{
         const div = document.createElement('div');
         div.className = 'list-item';
         const tc = c.timestamp_s != null ? ('@ ' + c.timestamp_s.toFixed(1) + 's ') : '';
-        div.textContent = `[${{c.statut}}] ${{tc}}${{c.auteur}}: ${{c.texte}}`;
+        div.textContent = `[${{c.statut}}] ${{tc}}${{c.auteur}}: ${{c.texte}} `;
+        if (c.statut !== 'resolu') {{
+          const rbtn = document.createElement('button');
+          rbtn.type = 'button';
+          rbtn.textContent = 'Marquer résolu';
+          rbtn.onclick = async () => {{
+            try {{
+              show(await api('/api/workspace/resolve', {{ project: projDir, comment_id: c.comment_id, validateur: 'Imran' }}));
+              await loadWorkspace();
+            }} catch (e) {{ show('Erreur : ' + e.message); }}
+          }};
+          div.appendChild(rbtn);
+        }}
         commentsList.appendChild(div);
       }});
     }} catch (e) {{ show('Erreur espace client : ' + e.message); }}
@@ -222,14 +414,29 @@ def _render_studio_html(token: str) -> str:
       const b = s.budget || {{}};
       budgetBox.textContent = `Budget : ${{(b.depense || 0).toFixed(2)}} / ${{(b.budget || 0).toFixed(2)}} € (restant ${{(b.reste || 0).toFixed(2)}} €)`;
       projectsList.innerHTML = state.projects.length ? '' : '<p class="badge">Aucun projet enregistré dans le tableau local.</p>';
+      const prev = projSel.value;
       projSel.innerHTML = '';
       state.projects.forEach(p => {{
         const opt = document.createElement('option');
         opt.value = p.dossier; opt.textContent = p.nom + ' (' + p.medias + ' médias)';
         projSel.appendChild(opt);
       }});
+      if (prev && state.projects.some(p => p.dossier === prev)) projSel.value = prev;
       await loadWorkspace();
     }} catch (e) {{ show('Erreur : ' + e.message); }}
+  }}
+
+  async function runStep(label, fn) {{
+    setStatus(label + ' en cours…');
+    try {{
+      const res = await fn();
+      show(res);
+      setStatus(label + ' terminé.');
+      await refreshAll();
+    }} catch (e) {{
+      show('Erreur : ' + e.message);
+      setStatus('Erreur : ' + e.message);
+    }}
   }}
 
   document.getElementById('refreshBtn').onclick = refreshAll;
@@ -239,40 +446,79 @@ def _render_studio_html(token: str) -> str:
     document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
   }};
 
-  document.getElementById('planBtn').onclick = async () => {{
+  document.getElementById('createProjBtn').onclick = () => runStep('Création projet', () =>
+    api('/api/projects/create', {{
+      dossier: document.getElementById('newProjDir').value.trim(),
+      nom: document.getElementById('newProjName').value.trim() || 'Nouveau projet'
+    }})
+  );
+  document.getElementById('importMediaBtn').onclick = () => runStep('Import média', () =>
+    api('/api/projects/import', {{
+      project: projSel.value,
+      source: document.getElementById('importMediaPath').value.trim()
+    }})
+  );
+  document.getElementById('proxyBtn').onclick = () => {{
+    if (!projSel.value || !state.currentMedia) return show('Sélectionnez un média.');
+    return runStep('Création proxy', () => api('/api/actions/proxy', {{ project: projSel.value, media: state.currentMedia }}));
+  }};
+  document.getElementById('planBtn').onclick = () => {{
     const intent = document.getElementById('intentInput').value.trim();
     if (!intent) return show('Saisissez une demande.');
-    try {{ show(await api('/api/plan', {{ intent }})); }} catch (e) {{ show('Erreur : ' + e.message); }}
+    return runStep('Planification', () => api('/api/plan', {{ intent }}));
   }};
-
-  document.getElementById('silencesBtn').onclick = async () => {{
+  document.getElementById('silencesBtn').onclick = () => {{
     if (!projSel.value || !state.currentMedia) return show('Sélectionnez un média dans un projet.');
-    try {{ show(await api('/api/actions/silences', {{ project: projSel.value, media: state.currentMedia }})); }} catch (e) {{ show('Erreur : ' + e.message); }}
+    return runStep('Découpe silences', () => api('/api/actions/silences', {{ project: projSel.value, media: state.currentMedia }}));
   }};
-
-  document.getElementById('qcBtn').onclick = async () => {{
+  document.getElementById('cleanAudioBtn').onclick = () => {{
+    if (!projSel.value || !state.currentMedia) return show('Sélectionnez un média.');
+    return runStep('Nettoyage son', () => api('/api/actions/clean-audio', {{ project: projSel.value, media: state.currentMedia }}));
+  }};
+  document.getElementById('enhancePrevBtn').onclick = () => {{
+    if (!projSel.value || !state.currentMedia) return show('Sélectionnez un média.');
+    return runStep('Aperçu amélioration 3 s', () => api('/api/actions/enhance-preview', {{ project: projSel.value, media: state.currentMedia }}));
+  }};
+  document.getElementById('qcBtn').onclick = () => {{
     if (!state.currentMedia) return show('Sélectionnez un média.');
-    try {{ show(await api('/api/actions/qc', {{ media: state.currentMedia, preset: document.getElementById('presetSelect').value }})); }} catch (e) {{ show('Erreur : ' + e.message); }}
+    return runStep('Contrôle qualité', () => api('/api/actions/qc', {{ media: state.currentMedia, preset: document.getElementById('presetSelect').value }}));
   }};
-
-  document.getElementById('addCommentBtn').onclick = async () => {{
+  document.getElementById('addCommentBtn').onclick = () => {{
     const txt = document.getElementById('commentText').value.trim();
     if (!projSel.value || !txt) return show('Sélectionnez un projet et écrivez un retour.');
-    try {{
-      const res = await api('/api/workspace/comment', {{
-        project: projSel.value,
-        auteur: document.getElementById('commentAuthor').value || 'Imran',
-        texte: txt,
-        timestamp_s: player.currentTime || 0
-      }});
-      show(res);
-      document.getElementById('commentText').value = '';
-      await loadWorkspace();
-    }} catch (e) {{ show('Erreur : ' + e.message); }}
+    document.getElementById('commentText').value = '';
+    return runStep('Ajout retour', () => api('/api/workspace/comment', {{
+      project: projSel.value,
+      auteur: document.getElementById('commentAuthor').value || 'Imran',
+      texte: txt,
+      timestamp_s: player.currentTime || 0
+    }}));
+  }};
+  document.getElementById('approveBtn').onclick = () => {{
+    if (!projSel.value || !state.currentVersion) return show('Aucune version enregistrée à approuver.');
+    return runStep('Approbation', () => api('/api/workspace/approve', {{
+      project: projSel.value, version: state.currentVersion, validateur: 'Imran', commercial: false
+    }}));
+  }};
+  document.getElementById('deliverBtn').onclick = () => {{
+    if (!projSel.value || !state.currentVersion) return show('Aucune version prête à livrer.');
+    return runStep('Livraison', () => api('/api/workspace/deliver', {{ project: projSel.value, version: state.currentVersion }}));
+  }};
+  document.getElementById('undoBtn').onclick = () => {{
+    if (!projSel.value) return show('Aucun projet sélectionné.');
+    return runStep('Annulation', () => api('/api/workspace/undo', {{ project: projSel.value }}));
+  }};
+  document.getElementById('redoBtn').onclick = () => {{
+    if (!projSel.value) return show('Aucun projet sélectionné.');
+    return runStep('Rétablissement', () => api('/api/workspace/redo', {{ project: projSel.value }}));
   }};
 
   document.addEventListener('keydown', e => {{
-    if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {{
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {{
+      e.preventDefault();
+      if (e.shiftKey) document.getElementById('redoBtn').click();
+      else document.getElementById('undoBtn').click();
+    }} else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {{
       e.preventDefault(); document.getElementById('intentInput').focus();
     }} else if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {{
       if (e.key === ' ' || e.key.toLowerCase() === 'k') {{ e.preventDefault(); player.paused ? player.play() : player.pause(); }}
@@ -304,7 +550,7 @@ class StudioServer(ThreadingHTTPServer):
     ):
         self.token = token
         self.paths = paths or Paths()
-        self.extra_roots = tuple(Path(r) for r in extra_roots)
+        self.extra_roots = tuple(Path(r).expanduser() for r in extra_roots)
         self.expected_hosts: set = set()
         super().__init__((host, port), StudioHandler)
         actual_port = self.server_address[1]
@@ -317,6 +563,18 @@ class StudioServer(ThreadingHTTPServer):
             if (r / "project.json").exists() and r not in roots:
                 roots.append(r)
         return roots
+
+    def allowed_roots(self) -> List[Path]:
+        """Toutes les racines autorisées (projets enregistrés + dossiers `--dossier`)."""
+        seen: List[Path] = []
+        for cand in list(self.registered_project_roots()) + list(self.extra_roots):
+            try:
+                r = cand.resolve(strict=True)
+            except OSError:
+                continue
+            if r not in seen:
+                seen.append(r)
+        return seen
 
 
 class StudioHandler(BaseHTTPRequestHandler):
@@ -359,6 +617,14 @@ class StudioHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    def _require_project(self, proj_raw: str) -> Optional[Path]:
+        allowed = self.server.registered_project_roots()
+        p_res = _resolve_safe_project_target(proj_raw, allowed, must_exist=True)
+        if not p_res or not (p_res / "project.json").exists():
+            self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "projet hors périmètre autorisé"})
+            return None
+        return p_res
+
     def do_GET(self) -> None:
         if not self._check_loopback_headers(require_csrf=False):
             return
@@ -389,17 +655,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/workspace":
             qs = parse_qs(parsed.query)
-            p_raw = (qs.get("project") or [""])[0]
-            allowed = self.server.registered_project_roots()
-            p_resolved = None
-            try:
-                cand = Path(p_raw).resolve(strict=True)
-                if any(cand == r.resolve(strict=True) for r in allowed if r.exists()):
-                    p_resolved = cand
-            except OSError:
-                p_resolved = None
-            if not p_resolved or not (p_resolved / "project.json").exists():
-                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "projet hors périmètre autorisé"})
+            p_resolved = self._require_project((qs.get("project") or [""])[0])
+            if not p_resolved:
                 return
             proj = Project(p_resolved).load()
             for m in proj.data.get("medias", []):
@@ -412,8 +669,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/media":
             qs = parse_qs(parsed.query)
             p_raw = (qs.get("path") or [""])[0]
-            allowed = self.server.registered_project_roots()
-            safe = _resolve_safe_media_path(p_raw, allowed)
+            safe = _resolve_safe_media_path(p_raw, self.server.registered_project_roots())
             if not safe:
                 self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "accès média refusé hors projet autorisé"})
                 return
@@ -463,6 +719,38 @@ class StudioHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
             return
 
+        if parsed.path == "/api/projects/create":
+            raw_dir = str(body.get("dossier") or "").strip()
+            name = str(body.get("nom") or "Nouveau projet").strip()
+            target = _resolve_safe_project_target(raw_dir, self.server.allowed_roots(), must_exist=False)
+            if not target:
+                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "dossier projet hors des racines autorisées (--dossier)"})
+                return
+            try:
+                proj = Project.create(target, name, fps=body.get("fps"), brand=body.get("marque"))
+                dashboard.register(proj.root, "projet", paths=self.server.paths)
+                self._send_json(HTTPStatus.OK, {"projet": str(proj.root), "nom": proj.data["nom"]})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/projects/import":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            src_safe = _resolve_safe_media_path(str(body.get("source") or ""), self.server.allowed_roots())
+            if not src_safe:
+                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "média source hors des racines autorisées"})
+                return
+            try:
+                _push_undo_snapshot(p_res, f"import {src_safe.name}")
+                proj = Project(p_res).load()
+                entry = proj.import_media(src_safe, reference=bool(body.get("reference", False)))
+                self._send_json(HTTPStatus.OK, entry)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
         if parsed.path == "/api/plan":
             intent = str(body.get("intent") or "").strip()
             mem = Memory(self.server.paths)
@@ -478,32 +766,102 @@ class StudioHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/actions/qc":
             m_raw = str(body.get("media") or "")
             preset = str(body.get("preset") or "youtube")
-            safe = _resolve_safe_media_path(m_raw, self.server.registered_project_roots())
+            safe = _resolve_safe_media_path(m_raw, self.server.allowed_roots())
             if not safe:
                 self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "média hors projet autorisé"})
                 return
             try:
-                rep = qc.run_qc(safe, brief=preset)
-                self._send_json(HTTPStatus.OK, rep)
+                brief_arg = {"preset": preset} if preset in qc.PRESETS else None
+                rep = qc.run_qc(safe, brief=brief_arg)
+                self._send_json(HTTPStatus.OK, rep.to_dict())
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/actions/proxy":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            safe = _resolve_safe_media_path(str(body.get("media") or ""), self.server.allowed_roots())
+            if not safe:
+                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "média hors projet autorisé"})
+                return
+            ffmpeg = trusted_which("ffmpeg")
+            if not ffmpeg:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": "ffmpeg introuvable"})
+                return
+            proxy_out = p_res / "bronze" / f"{safe.stem}-proxy.mp4"
+            proxy_out.parent.mkdir(parents=True, exist_ok=True)
+            rc, err = run([
+                ffmpeg, "-y", "-v", "error", "-i", str(safe),
+                "-vf", "scale=-2:min(ih\\,540)", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", str(proxy_out),
+            ], timeout=600)
+            if rc != 0:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": err[-250:]})
+                return
+            self._send_json(HTTPStatus.OK, {"proxy": str(proxy_out), "taille_octets": proxy_out.stat().st_size})
+            return
+
+        if parsed.path == "/api/actions/clean-audio":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            safe = _resolve_safe_media_path(str(body.get("media") or ""), self.server.allowed_roots())
+            if not safe:
+                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "média hors projet autorisé"})
+                return
+            try:
+                proj = Project(p_res).load()
+                out_clean = workflows.safe_dest(
+                    p_res / "gold" / f"{safe.stem}.son-propre.mp4",
+                    [proj.media_path(m) for m in proj.data.get("medias", [])],
+                    overwrite=True,
+                )
+                with tempfile.TemporaryDirectory(prefix="vk-st-audio-") as td:
+                    tmp_den = Path(td) / "denoised.mp4"
+                    den_res = audio.denoise(str(safe), tmp_den)
+                    norm_res = audio.normalize(str(tmp_den), out_clean, target=-14.0)
+                self._send_json(HTTPStatus.OK, {"sortie": str(out_clean), "debruitage": den_res, "normalisation": norm_res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/actions/enhance-preview":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            safe = _resolve_safe_media_path(str(body.get("media") or ""), self.server.allowed_roots())
+            if not safe:
+                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "média hors projet autorisé"})
+                return
+            try:
+                proj = Project(p_res).load()
+                prev_out = p_res / "silver" / f"{safe.stem}.apercu-3s.mp4"
+                prov = enhance.restore(
+                    str(safe), str(prev_out), preview_seconds=float(body.get("extrait_s") or 3.0),
+                    overwrite=True, protected=[proj.media_path(m) for m in proj.data.get("medias", [])],
+                )
+                self._send_json(HTTPStatus.OK, prov)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
             return
 
         if parsed.path == "/api/actions/silences":
-            proj_raw = str(body.get("project") or "")
-            m_raw = str(body.get("media") or "")
-            allowed = self.server.registered_project_roots()
-            safe = _resolve_safe_media_path(m_raw, allowed)
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            safe = _resolve_safe_media_path(str(body.get("media") or ""), self.server.allowed_roots())
             if not safe:
                 self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "média hors projet autorisé"})
                 return
             try:
-                proj = Project(Path(proj_raw)).load()
+                _push_undo_snapshot(p_res, f"coupe silences {safe.name}")
                 info = timeline.media_info(str(safe))
                 sils = editing.detect_silences(str(safe))
                 keeps = editing.keeps_from_silences(sils, info["duration"])
                 tl = editing.timeline_from_keeps(str(safe), keeps, f"{safe.stem}.sans-silences", info=info, reason="studio_silences")
-                out_json = proj.root / "silver" / f"{safe.stem}.sans-silences.timeline.json"
+                out_json = p_res / "silver" / f"{safe.stem}.sans-silences.timeline.json"
                 out_json.parent.mkdir(parents=True, exist_ok=True)
                 out_json.write_text(json.dumps(tl.to_dict(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 self._send_json(HTTPStatus.OK, {"silences_detectes": len(sils), "timeline": str(out_json), "plans": len(tl.clips)})
@@ -511,25 +869,73 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
             return
 
-        if parsed.path == "/api/workspace/comment":
-            proj_raw = str(body.get("project") or "")
-            allowed = [r.resolve() for r in self.server.registered_project_roots() if r.exists()]
-            try:
-                p_res = Path(proj_raw).resolve(strict=True)
-            except OSError:
-                p_res = None
-            if not p_res or p_res not in allowed:
-                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "projet hors périmètre autorisé"})
+        if parsed.path == "/api/actions/beatsync":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            safe_mus = _resolve_safe_media_path(str(body.get("music") or ""), self.server.allowed_roots())
+            if not safe_mus:
+                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "musique hors projet autorisé"})
+                return
+            clips_raw = body.get("clips") or []
+            clip_specs: List[Dict[str, Any]] = []
+            for cr in clips_raw:
+                sc = _resolve_safe_media_path(str(cr), self.server.allowed_roots())
+                if not sc:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"erreur": f"clip hors projet : {cr}"})
+                    return
+                cinfo = timeline.media_info(str(sc))
+                clip_specs.append({"media": str(sc), "duration_s": cinfo.get("duration") or 5.0, "nom": sc.name})
+            if not clip_specs:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": "au moins un clip requis"})
                 return
             try:
+                _push_undo_snapshot(p_res, "beatsync montage")
+                ana = beatsync.analyze_music(str(safe_mus))
+                plan = beatsync.plan_musical_montage(ana, clip_specs, style=str(body.get("style") or "energique"))
+                base = p_res / "silver" / f"{safe_mus.stem}.beatsync"
+                files = workflows.export_all(plan["timeline"], base, include_mlt=True)
+                self._send_json(HTTPStatus.OK, {"bpm": ana.get("bpm"), "plans": plan["plans"], "fichiers": files})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/version":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            safe_r = _resolve_safe_media_path(str(body.get("render_path") or ""), [p_res])
+            if not safe_r:
+                self._send_json(HTTPStatus.FORBIDDEN, {"erreur": "rendu hors projet autorisé"})
+                return
+            try:
+                _push_undo_snapshot(p_res, f"version {body.get('label') or ''}".strip())
+                res = workspace.register_version(
+                    p_res, safe_r, label=body.get("label"), qc_report=body.get("qc_report"),
+                    notes=str(body.get("notes") or ""),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/comment":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            try:
+                _push_undo_snapshot(p_res, "ajout commentaire")
                 proj = Project(p_res).load()
                 ec = proj.data.get("espace_client") or {}
                 versions = ec.get("versions") or []
                 ver = str(body.get("version") or (versions[-1]["version"] if versions else "v001"))
                 if not versions:
-                    # Aucun rendu versionné : enregistrer un retour général sur maquette v000
                     ec = workspace._ensure_client_block(proj)
-                    ec["versions"].append({"version": "v000", "fichier": str(p_res / "project.json"), "sha256": "", "taille_octets": 0, "cree_le": "", "qc_statut": "NOT_TESTED", "notes": "prévisualisation studio"})
+                    ec["versions"].append({
+                        "version": "v000", "fichier": str(p_res / "project.json"),
+                        "sha256": "", "taille_octets": 0, "cree_le": "",
+                        "qc_statut": "NOT_TESTED", "notes": "prévisualisation studio",
+                    })
                     proj.save()
                     ver = "v000"
                 com = workspace.add_comment(
@@ -538,8 +944,90 @@ class StudioHandler(BaseHTTPRequestHandler):
                     author=str(body.get("auteur") or "Imran"),
                     text=str(body.get("texte") or ""),
                     timestamp_s=body.get("timestamp_s"),
+                    scene=body.get("scene"),
+                    frame=body.get("image"),
                 )
                 self._send_json(HTTPStatus.OK, com)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/resolve":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            try:
+                _push_undo_snapshot(p_res, f"resolution {body.get('comment_id')}")
+                res = workspace.resolve_comment(
+                    p_res, str(body.get("comment_id") or ""),
+                    str(body.get("validateur") or "Imran"),
+                    resolution_note=str(body.get("note") or ""),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/rights":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            try:
+                _push_undo_snapshot(p_res, f"droits {body.get('media_id')}")
+                res = workspace.set_asset_rights(
+                    p_res, str(body.get("media_id") or ""),
+                    str(body.get("licence") or ""),
+                    autorise_commercial=bool(body.get("commercial", True)),
+                    source=str(body.get("source") or "client"),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/approve":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            try:
+                _push_undo_snapshot(p_res, f"approbation {body.get('version')}")
+                res = workspace.approve_version(
+                    p_res, str(body.get("version") or ""),
+                    str(body.get("validateur") or "Imran"),
+                    commercial_delivery=bool(body.get("commercial", True)),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/deliver":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            try:
+                res = workspace.create_delivery_bundle(p_res, str(body.get("version") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/undo":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            try:
+                self._send_json(HTTPStatus.OK, undo_project_action(p_res))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
+            return
+
+        if parsed.path == "/api/workspace/redo":
+            p_res = self._require_project(str(body.get("project") or ""))
+            if not p_res:
+                return
+            try:
+                self._send_json(HTTPStatus.OK, redo_project_action(p_res))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"erreur": str(exc)})
             return

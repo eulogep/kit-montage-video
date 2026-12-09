@@ -1,6 +1,6 @@
 {
-  "total": 8,
-  "tues": 8,
+  "total": 10,
+  "tues": 10,
   "survivants": 0,
   "taux_detection_pct": 100.0,
   "details": [
@@ -50,6 +50,18 @@
       "id": "M8_mcp_bypass_reliability",
       "file": "tools/video_kit/mcp_server.py",
       "test": "test_p8.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M9_studio_allow_outside_project",
+      "file": "tools/video_kit/studio.py",
+      "test": "test_p8.py",
+      "statut": "KILLED"
+    },
+    {
+      "id": "M10_corpus_allow_tune_on_validation",
+      "file": "tools/video_kit/corpus.py",
+      "test": "test_p6.py",
       "statut": "KILLED"
     }
   ]
