@@ -101,6 +101,8 @@ def prepare_metadata_for_build_wheel(metadata_directory: str,
 
 def build_wheel(wheel_directory: str, config_settings: Optional[Dict[str, str]] = None,
                 metadata_directory: Optional[str] = None) -> str:
+    if (ROOT / "skills" / "remotion-best-practices" / "rules").exists():
+        raise RuntimeError("refus d'empaquetage : skills/remotion-best-practices/rules (sans licence amont) encore présent")
     ver = _version()
     whl_name = f"{DIST_NAME}-{ver}-py3-none-any.whl"
     whl_path = Path(wheel_directory) / whl_name

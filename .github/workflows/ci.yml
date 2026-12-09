@@ -34,10 +34,13 @@ jobs:
       - name: shellcheck
         if: runner.os == 'Linux'
         run: shellcheck -S warning install.sh bin/video-kit tests/run_all.sh
-      - name: Registre des skills, SBOM CycloneDX et empaquetage
+      - name: Registre, conformité, EMP, SBOM et empaquetage
         run: |
           bin/video-kit registry
           bin/video-kit sbom --verifier
+          bin/video-kit conformite --verifier
+          bin/video-kit emp verifier
+          bin/video-kit fiabilite --evaluer
           bin/video-kit package --wheel "$RUNNER_TEMP/dist"
       - name: Simulation d'installation (tous profils)
         run: |
@@ -47,3 +50,37 @@ jobs:
         env:
           HYPERFRAMES_NO_TELEMETRY: "1"
         run: tests/run_all.sh
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: FFmpeg (Windows)
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+      - name: Amorce install.ps1 (simulation, chemins Unicode et espaces)
+        shell: pwsh
+        run: |
+          $env:VIDEO_KIT_HOME = "$env:RUNNER_TEMP\Espace Vidéo Imran"
+          powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profil complet -DryRun
+          $env:PYTHONPATH = "$PWD\tools"
+          python -m video_kit registry
+          python -m video_kit sbom --verifier
+          python -m video_kit conformite --verifier
+          python -m video_kit package --wheel "$env:RUNNER_TEMP\dist"
+      - name: Tests Python sous Windows (HOME avec espaces et Unicode)
+        shell: pwsh
+        run: |
+          $env:VIDEO_KIT_HOME = "$env:RUNNER_TEMP\Espace Vidéo Imran"
+          $env:PYTHONPATH = "$PWD\tools"
+          $env:PYTHONDONTWRITEBYTECODE = "1"
+          python -m unittest discover -s tests/python -p "test_*.py"

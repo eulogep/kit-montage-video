@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "verified_on": "2026-12-09",
+  "note": "Registre des fournisseurs vocaux (§16). Interchangeables via voices.py ; les voix non publiables (RESTRICTED / UNKNOWN) sont bloquées techniquement à la livraison commerciale.",
+  "fournisseurs": [
+    {
+      "provider_id": "voix-enregistree",
+      "languages": ["fr", "en", "*"],
+      "voices": ["enregistrement-utilisateur"],
+      "model_version": "source-humaine",
+      "license": "Droits détenus par l'utilisateur / consentement écrit",
+      "commercial_status": "VERIFIED",
+      "publishable": true,
+      "local_or_remote": "local",
+      "hardware_requirements": "aucun (fichier WAV/MP3/M4A existant)",
+      "supported_controls": ["normalisation_lufs", "decoupage"],
+      "cost": "0 EUR (gratuit)",
+      "latency": "instantané (transcodage ffmpeg)",
+      "quality_evidence": "Fidélité maximale (voix naturelle de l'orateur)",
+      "consent_requirements": "Consentement explicite si la voix enregistrée appartient à un tiers"
+    },
+    {
+      "provider_id": "kokoro-onnx",
+      "languages": ["en", "fr"],
+      "voices": [
+        {"id": "af_heart", "lang": "en", "license": "Apache-2.0", "commercial_status": "VERIFIED"},
+        {"id": "am_adam", "lang": "en", "license": "Apache-2.0", "commercial_status": "VERIFIED"},
+        {"id": "bf_emma", "lang": "en", "license": "Apache-2.0", "commercial_status": "VERIFIED"},
+        {"id": "ff_siwis", "lang": "fr", "license": "CC-BY-4.0 (SIWIS dataset)", "commercial_status": "CONDITIONAL"}
+      ],
+      "model_version": "kokoro-v1.0.onnx",
+      "license": "MIT (runtime) + Apache-2.0 (poids v1.0) ; ff_siwis CC-BY-4.0",
+      "commercial_status": "CONDITIONAL",
+      "publishable": true,
+      "local_or_remote": "local",
+      "hardware_requirements": "CPU/ONNX Runtime, ~350 Mo RAM + 354 Mo poids (venv ~/.claude/video-venv)",
+      "supported_controls": ["vitesse", "pauses_naturelles", "paragraphes", "lexique_prononciation"],
+      "cost": "0 EUR (local gratuit)",
+      "latency": "non mesuré localement (poids kokoro-v1.0.onnx non téléchargés)",
+      "quality_evidence": "L2/L4 sur ce poste (installé dans requirements.lock, poids absents)",
+      "consent_requirements": "Voix synthétiques pré-entraînées (non clonage) ; mention SIWIS CC-BY-4.0 pour ff_siwis"
+    },
+    {
+      "provider_id": "piper",
+      "languages": ["fr", "en"],
+      "voices": [
+        {"id": "fr_FR-upmc-medium", "lang": "fr", "license": "MIT", "commercial_status": "VERIFIED"},
+        {"id": "fr_FR-siwis-medium", "lang": "fr", "license": "CC-BY-4.0", "commercial_status": "CONDITIONAL"},
+        {"id": "en_US-lessac-medium", "lang": "en", "license": "MIT", "commercial_status": "VERIFIED"}
+      ],
+      "model_version": "piper1-gpl",
+      "license": "GPL-3.0 (binaire CLI en sous-processus isolé) + MIT/CC-BY-4.0 par modèle vocal",
+      "commercial_status": "CONDITIONAL",
+      "publishable": true,
+      "local_or_remote": "local",
+      "hardware_requirements": "CPU uniquement, ~200 Mo RAM, ~60 Mo par modèle ONNX",
+      "supported_controls": ["vitesse", "pauses_naturelles", "paragraphes", "lexique_prononciation"],
+      "cost": "0 EUR (local gratuit)",
+      "latency": "non mesuré localement (piper absent de la machine)",
+      "quality_evidence": "L2/L4 via adaptateur sous-processus isolé",
+      "consent_requirements": "Voix pré-entraînées ; vérifier l'attribution si voix CC-BY"
+    },
+    {
+      "provider_id": "espeak-ng",
+      "languages": ["fr", "en"],
+      "voices": ["fr", "en"],
+      "model_version": "system-cli",
+      "license": "GPL-3.0-or-later (binaire CLI en sous-processus isolé)",
+      "commercial_status": "VERIFIED",
+      "publishable": true,
+      "local_or_remote": "local",
+      "hardware_requirements": "CPU minimal (< 20 Mo RAM)",
+      "supported_controls": ["vitesse", "pauses_naturelles", "paragraphes", "lexique_prononciation"],
+      "cost": "0 EUR (local gratuit)",
+      "latency": "très faible (< 0,05 s/phrase) — binaire absent ici",
+      "quality_evidence": "Qualité robotique adaptée à l'accessibilité/maquette rapide, non recommandée en narration premium",
+      "consent_requirements": "aucun (synthèse par formants)"
+    },
+    {
+      "provider_id": "say",
+      "languages": ["fr", "en", "es", "de", "it", "pt"],
+      "voices": ["Thomas", "Amélie", "Samantha", "Daniel"],
+      "model_version": "macOS-system-TTS",
+      "license": "Proprietary (Apple macOS SLA §2.F — personal, non-commercial use ONLY)",
+      "commercial_status": "RESTRICTED",
+      "publishable": false,
+      "local_or_remote": "local",
+      "hardware_requirements": "macOS uniquement",
+      "supported_controls": ["vitesse", "pauses_naturelles", "paragraphes", "lexique_prononciation"],
+      "cost": "0 EUR (usage personnel non commercial uniquement)",
+      "latency": "mesuré en P3 (~0,2 s/réplique)",
+      "quality_evidence": "L5 localement sur macOS pour animatiques ; bloqué techniquement pour toute publication",
+      "consent_requirements": "Publication et usage commercial interdits par licence Apple §2.F"
+    },
+    {
+      "provider_id": "elevenlabs",
+      "languages": ["fr", "en"],
+      "voices": ["configurable-via-api"],
+      "model_version": "eleven_multilingual_v2",
+      "license": "Commercial Terms (ElevenLabs API)",
+      "commercial_status": "CONDITIONAL",
+      "publishable": true,
+      "local_or_remote": "remote",
+      "hardware_requirements": "clé ELEVENLABS_API_KEY + budget > 0 + --confirmer + réseau HTTPS",
+      "supported_controls": ["vitesse", "pauses_naturelles", "paragraphes", "lexique_prononciation"],
+      "cost": "payant (selon offre ElevenLabs)",
+      "latency": "dépendant du réseau",
+      "quality_evidence": "L2/L4 (contrat adaptateur sous budget et consentement strict)",
+      "consent_requirements": "Consentement écrit obligatoire pour toute voix clonée ; interdit d'envoyer un échantillon vocal sans accord explicite"
+    }
+  ]
+}

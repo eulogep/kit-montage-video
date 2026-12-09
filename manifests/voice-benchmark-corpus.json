@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "description": "Corpus d'évaluation Voice Studio FR/EN (§16) : 20 énoncés couvrant 10 catégories.",
+  "enonces": [
+    {"id": "fr-01", "lang": "fr", "categorie": "phrase_courte", "texte": "Bienvenue dans ce nouveau montage vidéo.", "reference": "bienvenue dans ce nouveau montage vidéo"},
+    {"id": "fr-02", "lang": "fr", "categorie": "texte_long", "texte": "Pour réussir une vidéo documentaire claire, il faut d'abord soigner la structure narrative.\n\nEnsuite, le mixage audio et le rythme des coupes maintiennent l'attention du spectateur jusqu'à la conclusion.", "reference": "pour réussir une vidéo documentaire claire il faut d'abord soigner la structure narrative ensuite le mixage audio et le rythme des coupes maintiennent l'attention du spectateur jusqu'à la conclusion"},
+    {"id": "fr-03", "lang": "fr", "categorie": "noms_propres", "texte": "Imran exporte sa timeline depuis DaVinci Resolve vers HyperFrames.", "reference": "imran exporte sa timeline depuis davinci resolve vers hyperframes"},
+    {"id": "fr-04", "lang": "fr", "categorie": "nombres", "texte": "La piste atteint moins 14 LUFS et 29,97 images par seconde sur 120 secondes.", "reference": "la piste atteint moins 14 lufs et 29 97 images par seconde sur 120 secondes"},
+    {"id": "fr-05", "lang": "fr", "categorie": "dates", "texte": "La version 2.6 a été vérifiée le 9 décembre 2026 à Paris.", "reference": "la version 2 6 a été vérifiée le 9 décembre 2026 à paris"},
+    {"id": "fr-06", "lang": "fr", "categorie": "termes_techniques", "texte": "Le filtre FFmpeg ebur128 mesure la sonie et le codec H.264 encode en yuv420p.", "reference": "le filtre ffmpeg ebur128 mesure la sonie et le codec h 264 encode en yuv420p"},
+    {"id": "fr-07", "lang": "fr", "categorie": "publicite", "texte": "Gagnez deux heures sur chaque montage, sans perdre votre patte créative.", "reference": "gagnez deux heures sur chaque montage sans perdre votre patte créative"},
+    {"id": "fr-08", "lang": "fr", "categorie": "narration_documentaire", "texte": "Sous la lumière froide du studio, chaque plan raconte une hésitation puis un déclic.", "reference": "sous la lumière froide du studio chaque plan raconte une hésitation puis un déclic"},
+    {"id": "fr-09", "lang": "fr", "categorie": "contenu_educatif", "texte": "Première étape : importez vos rushs dans le dossier raw sans jamais les écraser.", "reference": "première étape importez vos rushs dans le dossier raw sans jamais les écraser"},
+    {"id": "fr-10", "lang": "fr", "categorie": "expression_emotionnelle", "texte": "Attendez ! Ne coupez surtout pas cette respiration : elle porte toute l'émotion de la scène.", "reference": "attendez ne coupez surtout pas cette respiration elle porte toute l'émotion de la scène"},
+    {"id": "en-01", "lang": "en", "categorie": "phrase_courte", "texte": "Welcome to your local video editing studio.", "reference": "welcome to your local video editing studio"},
+    {"id": "en-02", "lang": "en", "categorie": "texte_long", "texte": "A reliable video pipeline begins with immutable source footage.\n\nFrom there, clean sound and frame-accurate cuts turn raw takes into a cohesive story.", "reference": "a reliable video pipeline begins with immutable source footage from there clean sound and frame accurate cuts turn raw takes into a cohesive story"},
+    {"id": "en-03", "lang": "en", "categorie": "noms_propres", "texte": "Imran imports OpenTimelineIO timelines between Kdenlive and DaVinci Resolve.", "reference": "imran imports opentimelineio timelines between kdenlive and davinci resolve"},
+    {"id": "en-04", "lang": "en", "categorie": "nombres", "texte": "Audio loudness targets minus 14 LUFS across 48000 hertz stereo channels.", "reference": "audio loudness targets minus 14 lufs across 48000 hertz stereo channels"},
+    {"id": "en-05", "lang": "en", "categorie": "dates", "texte": "Milestone P6 opened on December 9, 2026 in 4K 24fps.", "reference": "milestone p6 opened on december 9 2026 in 4k 24fps"},
+    {"id": "en-06", "lang": "en", "categorie": "termes_techniques", "texte": "Compare SSIM and VMAF after two-pass loudnorm and afftdn filtering.", "reference": "compare ssim and vmaf after two pass loudnorm and afftdn filtering"},
+    {"id": "en-07", "lang": "en", "categorie": "publicite", "texte": "Ship sharper cuts faster while keeping full creative control.", "reference": "ship sharper cuts faster while keeping full creative control"},
+    {"id": "en-08", "lang": "en", "categorie": "narration_documentaire", "texte": "Behind every effortless transition lies dozens of silent adjustments.", "reference": "behind every effortless transition lies dozens of silent adjustments"},
+    {"id": "en-09", "lang": "en", "categorie": "contenu_educatif", "texte": "Never alter raw camera originals; write all editorial decisions inside silver.", "reference": "never alter raw camera originals write all editorial decisions inside silver"},
+    {"id": "en-10", "lang": "en", "categorie": "expression_emotionnelle", "texte": "Hold on! That pause is intentional, let the music breathe before the reveal.", "reference": "hold on that pause is intentional let the music breathe before the reveal"}
+  ]
+}

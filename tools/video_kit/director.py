@@ -195,8 +195,9 @@ def verify(film: Film, voices: Optional[Sequence[str]] = None) -> Dict[str, Any]
     if brief.get("format") not in FORMATS:
         issues.append(_issue("erreur", None, f"brief.json : format {brief.get('format')!r} inconnu"))
     vx = brief.get("voix") or {}
-    if vx.get("moteur") not in ("say", "aucune"):
-        issues.append(_issue("erreur", None, "brief.json : voix.moteur = say ou aucune"))
+    allowed_engines = {"say", "aucune", "voix-enregistree", "kokoro-onnx", "piper", "espeak-ng", "elevenlabs"}
+    if vx.get("moteur") not in allowed_engines:
+        issues.append(_issue("erreur", None, f"brief.json : voix.moteur inconnu ({', '.join(sorted(allowed_engines))})"))
     elif vx.get("moteur") == "say" and voices is not None and vx.get("nom") not in voices:
         issues.append(_issue("erreur", None, f"voix {vx.get('nom')!r} absente de cette machine (say -v '?')"))
     try:
@@ -429,6 +430,26 @@ def render_scene(film: Film, scene: Dict[str, Any], ctx: Dict[str, Any], cache: 
                 cues.append({"start": start / SR, "end": end, "text": text})
                 t = end + (GAP_SENTENCE if sentence_end else GAP_CHUNK)
             speech_end = cues[-1]["end"]
+        elif vx.get("moteur") not in (None, "aucune", "say") and (scene.get("narration") or "").strip():
+            from .voices import apply_pronunciation, resolve_voice_rights, synthesize
+            wav_v = work / "voice_studio.wav"
+            vres = synthesize(
+                scene["narration"], wav_v,
+                provider_id=vx["moteur"],
+                lang=ctx.get("lang", "fr"),
+                voice=vx.get("nom"),
+                speed=float(vx.get("vitesse") or 1.0),
+                lexicon=vx.get("lexique"),
+                use_cache=True,
+            )
+            data = _read_wav(wav_v)
+            pieces.append((int(LEAD * SR), data))
+            for c in vres.get("cues") or []:
+                cues.append({"start": LEAD + c["start"], "end": LEAD + c["end"], "text": c["text"]})
+            speech_end = LEAD + len(data) / SR
+            rights = resolve_voice_rights(vx["moteur"], vx.get("nom"))
+            if not rights["commercial_allowed"]:
+                alerts.append(f"voix {vx['moteur']} ({rights['commercial_status']}) : vérifier obligations ({rights['license']})")
         need = speech_end + TAIL if speech_end else 0.0
         dur = max(float(scene.get("duree_s") or 0), need)
         if scene.get("duree_s") and need > float(scene["duree_s"]) + 1e-6:
@@ -514,7 +535,8 @@ def render(film: Film, fps: int = 30, qc: bool = True) -> Dict[str, Any]:
     brand = film.brand()
     w, h = FORMATS[brief["format"]]
     fond = resolve_color("fond", brand) or "#000000"
-    ctx = {"width": w, "height": h, "fps": fps, "brand": brand, "voix": vx, "fond": fond}
+    ctx = {"width": w, "height": h, "fps": fps, "brand": brand, "voix": vx, "fond": fond,
+           "lang": brief.get("langue") or "fr"}
     cache = film.root / "cache"
     cache.mkdir(exist_ok=True)
     version, out = _next_version(film)
@@ -575,10 +597,19 @@ def render(film: Film, fps: int = 30, qc: bool = True) -> Dict[str, Any]:
         alerts.append("aucun son (ni voix ni musique) : la vidéo sera muette")
     final = out / "film.mp4"
     apple_voice = vx.get("moteur") == "say" and bool(film_cues)
-    meta_args = ["-metadata", f"comment={APPLE_VOICE_MARK}"] if apple_voice else []
+    voice_publishable = not apple_voice
+    meta_args: List[str] = []
     if apple_voice:
+        meta_args = ["-metadata", f"comment={APPLE_VOICE_MARK}"]
         alerts.append("voix système Apple (say) : maquette à usage personnel et non commercial seulement "
                       "(licence macOS §2.F) ; remplacer la voix avant toute publication")
+    elif vx.get("moteur") not in (None, "aucune", "say") and bool(film_cues):
+        from .voices import resolve_voice_rights, voice_tag_for_metadata
+        vrights = resolve_voice_rights(vx["moteur"], vx.get("nom"))
+        voice_publishable = bool(vrights["commercial_allowed"])
+        meta_args = ["-metadata", f"comment={voice_tag_for_metadata(vx['moteur'], vrights['commercial_status'])}"]
+        if not voice_publishable:
+            alerts.append(f"voix {vx['moteur']} ({vrights['commercial_status']}) : publication commerciale bloquée")
     if cues:
         lang = LANG3.get((brief.get("langue") or "fr")[:2], "und")
         rc, log = run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(current), "-i", files["srt"],
@@ -603,7 +634,7 @@ def render(film: Film, fps: int = 30, qc: bool = True) -> Dict[str, Any]:
               "scenes": scenes_meta, "scenes_recalculees": sum(1 for s in scenes_meta if not s["cache"]),
               "repliques": len(cues), "fichiers": files, "alertes": alerts,
               "verification": check["problemes"], "sonie": (norm or {}).get("apres"),
-              "voix": vx, "publication_autorisee_voix": not apple_voice,
+              "voix": vx, "publication_autorisee_voix": voice_publishable,
               "script_sha256": _sha(script), "brief_sha256": _sha(brief)}
     if qc:
         from .qc import run_qc

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "projet": "Video Agent OS (kit-montage-video)",
+  "version_modele_emp": "1.0",
+  "checkpoints": [
+    {
+      "id": "p5-baseline-20261209",
+      "version": "2.5.0-p5",
+      "commit": "f70b434",
+      "branche": "main",
+      "date": "2026-12-09T04:27:33+00:00",
+      "fonctionnalites_terminees": ["P0 installateur/doctor/rollback/qc", "P1 planificateur/mémoire/marques/projets", "P2 timeline/montage/sous-titres/audio", "P3 réalisateur/retours/couleurs/ComfyUI simulé", "P4 VMAF/bench/coûts/SBOM/packaging", "P5 tableau de bord HTML lecture seule"],
+      "fonctionnalites_non_validees": ["Import réel Resolve", "Windows physique", "ComfyUI réel", "Voix publiables FR/EN", "Redistribution remotion-best-practices", "Tests utilisateurs Imran"],
+      "tests_executes": ["tests/python (Python 3.15.2: 173 OK ; Python 3.9.6: 172 OK, 1 skipped)", "tests/run_all.sh (CI 48228627539 macOS+Ubuntu success)"],
+      "resultats": {"python_315": "173/173", "python_39": "172/173 (1 skipped)", "ci_github": "success (f70b434)"},
+      "decisions_architecturales": ["HyperFrames v0.10.25 par défaut", "Python 3.9+ stdlib", "HTML statique sans JS pour video-kit tableau"],
+      "incidents": ["INC-001..INC-005 résolus dans CHANGELOG"],
+      "hypotheses": ["Un espace léger orienté intention + QC réduit le temps de production avant même un NLE complet"],
+      "blocages": ["Absence locale de Resolve, Windows, ComfyUI serveur, modèles vocaux et retours d'Imran"],
+      "risques": ["Redistribution de remotion-best-practices sans licence amont"],
+      "prochaines_actions": ["Lancer P6.0 reprise, résoudre P6.1 licences, construire Voice Studio, corpus réel, Windows CI, Resolve conformance, ComfyUI"],
+      "procedure_restauration": "git checkout restore/pre-p6"
+    },
+    {
+      "id": "p6-0-reprise",
+      "version": "2.6.0-p6",
+      "commit": "f70b434+p6.0",
+      "branche": "video-agent-os/p6-production-readiness",
+      "date": "2026-12-09T05:01:00+00:00",
+      "fonctionnalites_terminees": ["Baseline matérielle capturée (hardware.py)", "EMP V1.0 (emp.py, START_HERE.md, AGENTS.md, manifests/project-memory.json)", "EAES V4.3 fiabilité comportementale (reliability.py) et contrats de jobs persistants (jobs.py)"],
+      "fonctionnalites_non_validees": ["P6.1 conformité licences", "P6.2 Voice Studio", "P6.3 corpus réel", "P6.4 Windows CI", "P6.5 Resolve", "P6.6 ComfyUI", "P7", "P8"],
+      "tests_executes": ["probe_hardware micro-encodage VideoToolbox"],
+      "resultats": {"h264_videotoolbox": "operationnel (L5)", "hevc_videotoolbox": "operationnel (L5)", "prores_videotoolbox": "echec micro-test 2 frames"},
+      "decisions_architecturales": ["ADR-001 à ADR-004 enregistrées dans memory/decisions/"],
+      "incidents": ["INC-006 : pyexpat cassé sous Python 3.15 Homebrew ; regex 6-flags encodeurs ffmpeg corrigée"],
+      "hypotheses": ["La séparation code déterministe / raisonnement IA évite les dérives budgétaires et destructives"],
+      "blocages": ["Environnement local sans NLE GUI ni GPU NVIDIA/Windows"],
+      "risques": ["Régression sur tests P1/P4 lors du remplacement clean-room de remotion-best-practices"],
+      "prochaines_actions": ["P6.1 à P6.7 puis P7 et P8"],
+      "procedure_restauration": "git checkout restore/pre-p6"
+    },
+    {
+      "id": "p6-ready",
+      "version": "2.6.0-p6",
+      "commit": "p6-production-readiness-ready",
+      "branche": "video-agent-os/p6-production-readiness",
+      "date": "2026-12-09T18:11:00+00:00",
+      "fonctionnalites_terminees": [
+        "P6.0 EMP V1.0 + EAES V4.3 fiabilité comportementale + jobs persistants + baseline matérielle",
+        "P6.1 Audit licences & conformité + retrait rules/ Remotion non licencié + clean-room MIT",
+        "P6.2 Voice Studio FR/EN (providers Kokoro/Piper/OpenAI/ElevenLabs + blocage voix non publiables)",
+        "P6.3 Framework corpus médias réels SHA-256 + séparation calibration/validation + annotation humaine",
+        "P6.4 Durcissement Windows install.ps1 + matrice CI Windows + URI chemins Windows/UNC",
+        "P6.5 Interopérabilité DaVinci Resolve (OTIO/EDL/FCPXML timecodes, vitesse, relocalisation, matrice)",
+        "P6.6 ComfyUI durci (registre workflows, file, annulation, pré-vérification RAM/budget, cache opt-in)",
+        "P6.7 QC structuré PASS/WARNING/FAIL/NOT_APPLICABLE/NOT_TESTED + contrôle commercial + dérogations"
+      ],
+      "fonctionnalites_non_validees": [
+        "Import réel dans DaVinci Resolve GUI (NOT_TESTED — absent localement)",
+        "Exécution physique Windows (NOT_TESTED — validé via runner CI / statique)",
+        "Serveur ComfyUI réel & poids Kokoro/Piper téléchargés (SIMULATED/NOT_TESTED)",
+        "Validation humaine avec Imran (NOT_TESTED)"
+      ],
+      "tests_executes": [
+        "Python 3.15.2 unittest discover (187 tests)",
+        "Python 3.9.6 unittest discover (187 tests)",
+        "tests/run_all.sh (Python 187 + Node 498)"
+      ],
+      "resultats": {
+        "python_315": "187/187 OK (skipped=1)",
+        "python_39": "187/187 OK (skipped=1)",
+        "node": "455/498 OK (39 échecs connus documentés)"
+      },
+      "decisions_architecturales": [
+        "Remotion clean-room MIT vers @remotion/mcp",
+        "Parseur XML HTMLParser pour contourner pyexpat cassé sous Python 3.15 Homebrew",
+        "Cache ComfyUI opt-in (--cache / use_cache=True) pour préserver la sémantique P3"
+      ],
+      "incidents": ["INC-006 résolu ; regex 20 minutes dans reliability.py corrigée"],
+      "hypotheses": ["Un noyau déterministe sans upload/paiement involontaire prépare sereinement P7/P8"],
+      "blocages": ["Resolve GUI, Windows physique, serveur ComfyUI, voix locales non installées, avis d'Imran"],
+      "risques": ["Divergence potentielle entre tests simulés et environnement client réel tant que L6/L7 non exécutés"],
+      "prochaines_actions": ["Créer tag restore/pre-p7 et lancer P7 (Reverse Engineering, Beat Sync, Enhancement, Découverte)"],
+      "procedure_restauration": "git checkout restore/pre-p6"
+    }
+  ]
+}

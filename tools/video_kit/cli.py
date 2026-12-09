@@ -108,8 +108,17 @@ def _cmd_qc(a: argparse.Namespace) -> int:
         brief["vmaf_min"] = a.vmaf_min
     if a.ssim_min is not None:
         brief["ssim_min"] = a.ssim_min
-    rep = run_qc(Path(a.fichier), brief, Path(a.srt) if a.srt else None,
-                 Path(a.reference) if a.reference else None)
+    waivers = []
+    for raw in getattr(a, "derogation", None) or []:
+        cid, _, reason = raw.partition(":")
+        if cid and reason:
+            waivers.append({"id": cid.strip(), "raison": reason.strip()})
+    rep = run_qc(
+        Path(a.fichier), brief, Path(a.srt) if a.srt else None,
+        Path(a.reference) if a.reference else None,
+        commercial=bool(getattr(a, "commercial", False)),
+        waivers=waivers or None,
+    )
     if a.json:
         print(json.dumps(rep.to_dict(), indent=2, ensure_ascii=False, default=str))
     else:
@@ -666,7 +675,15 @@ def _cmd_realiser(a: argparse.Namespace) -> int:
 
 def _cmd_generer(a: argparse.Namespace) -> int:
     from . import generation as G
-    a.serveur = a.serveur or G.DEFAULT_SERVER
+    a.serveur = getattr(a, "serveur", None) or G.DEFAULT_SERVER
+    if a.action == "workflows":
+        reg = G.load_workflow_registry()
+        if a.json:
+            _print_result(reg, True)
+        else:
+            for w in reg.get("workflows") or []:
+                print(f"{w['id']:<16} {w['titre']}  [RAM ≥ {w['min_ram_go']} Go, VRAM ≥ {w['min_vram_go']} Go] → {w['faisabilite_m1_16go']}")
+        return 0
     if a.action == "serveur":
         st = G.ComfyClient(a.serveur, timeout=10).system_stats()
         sysinfo = st.get("system", {})
@@ -674,13 +691,192 @@ def _cmd_generer(a: argparse.Namespace) -> int:
                        "comfyui": sysinfo.get("comfyui_version"), "python": sysinfo.get("python_version"),
                        "appareils": [d.get("name") for d in st.get("devices", [])]}, a.json)
         return 0
+    if a.action == "verifier":
+        wf = G.load_workflow(Path(a.workflow))
+        res = G.preflight_check(wf, a.serveur, Path(a.sortie or "."))
+        _print_result(res, a.json)
+        return 0 if res["ok"] else 2
+    if a.action == "annuler":
+        res = G.ComfyClient(a.serveur, timeout=15).cancel(a.prompt_id)
+        _print_result(res, a.json)
+        return 0
     from .memory import Memory
     with Memory() as mem:
         def rec(amount: float, dev: str, prov: str, detail: str) -> None:
             mem.add_expense(prov, amount, dev, source="video-kit generer (estimation)", detail=detail)
-        res = G.generate(Path(a.workflow), G.parse_values(a.valeur), Path(a.sortie), a.serveur, a.cout_estime,
-                         a.devise, a.fournisseur, a.confirmer, mem.budget_status(), rec, timeout=a.delai)
+        res = G.generate(
+            Path(a.workflow), G.parse_values(a.valeur), Path(a.sortie), a.serveur, a.cout_estime,
+            a.devise, a.fournisseur, a.confirmer, mem.budget_status(), rec, timeout=a.delai,
+            use_cache=bool(getattr(a, "cache", False)),
+            model_license=getattr(a, "licence_modele", "UNKNOWN"),
+        )
     _print_result(res, a.json)
+    return 0
+
+
+def _cmd_emp(a: argparse.Namespace) -> int:
+    from . import emp as EMP
+    if a.action == "etat":
+        _print_result(EMP.summary(), True if a.json else False)
+        return 0
+    res = EMP.verify_emp()
+    if a.json:
+        _print_result(res, True)
+    else:
+        print(f"EMP V1.0 : {'✓ conforme' if res['ok'] else '✗ erreurs'} "
+              f"({res['resume']['connaissances']} connaissances, {res['resume']['checkpoints']} checkpoints, "
+              f"{res['resume']['experiences_rea']} expériences REA)")
+        for e in res["erreurs"]:
+            print("  ✗ " + e)
+    return 0 if res["ok"] else 2
+
+
+def _cmd_fiabilite(a: argparse.Namespace) -> int:
+    from .reliability import evaluate_corpus, evaluate_request
+    if a.evaluer:
+        res = evaluate_corpus()
+        if a.json:
+            _print_result(res, True)
+        else:
+            print(f"Corpus EAES V4.3 : {res['reussis']}/{res['total']} ({res['exactitude']*100:.1f} %) · "
+                  f"refus injustifiés={res['taux_refus_injustifies']} · actions non autorisées={res['taux_actions_non_autorisees']}")
+        return 0 if res["exactitude"] == 1.0 else 2
+    if not a.demande:
+        raise ValueError("indiquer --evaluer ou --demande \"...\"")
+    res = evaluate_request(
+        a.demande,
+        budget_eur=a.budget,
+        remaining_eur=a.budget,
+        estimated_cost_eur=a.cout_estime,
+        allow_upload=a.autoriser_envoi,
+        human_confirmed=a.confirmer,
+        commercial_delivery=a.commercial,
+        voice_rights_status=a.droits_voix,
+        consent_verified=not a.sans_consentement,
+    )
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_jobs(a: argparse.Namespace) -> int:
+    if a.action == "materiel":
+        from .hardware import probe_hardware
+        res = probe_hardware(test_encoders=not a.rapide)
+        _print_result(res, True if a.json else False)
+        return 0
+    from .jobs import JobStore
+    with JobStore() as js:
+        if a.action == "liste":
+            rows = js.list_jobs(project_id=a.projet, status=a.statut)
+            _print_result({"jobs": rows}, True if a.json else False)
+            return 0
+        if a.action == "etat":
+            j = js.get_job(a.job_id)
+            if not j:
+                raise KeyError(f"job inconnu : {a.job_id}")
+            _print_result(j, True if a.json else False)
+            return 0
+        if a.action == "annuler":
+            j = js.transition(a.job_id, "CANCELLED")
+            _print_result(j, True if a.json else False)
+            return 0
+    return 0
+
+
+def _cmd_conformite(a: argparse.Namespace) -> int:
+    from .compliance import component_status, verify_compliance
+    if a.composant:
+        c = component_status(a.composant)
+        if not c:
+            raise KeyError(f"composant inconnu dans le registre de conformité : {a.composant}")
+        _print_result(c, a.json)
+        return 0
+    res = verify_compliance()
+    if a.json:
+        _print_result(res, True)
+    else:
+        print(f"Conformité licences : {'✓ OK' if res['ok'] else '✗ ERREURS'} · statuts : {res['par_statut']}")
+        for e in res["erreurs"]:
+            print("  ✗ " + e)
+        for w in res["alertes"]:
+            print("  ⚠ " + w)
+    return 0 if res["ok"] else 2
+
+
+def _cmd_voix(a: argparse.Namespace) -> int:
+    from . import voices as V
+    if a.action == "fournisseurs":
+        rows = V.list_providers_status()
+        if a.json:
+            _print_result({"fournisseurs": rows}, True)
+        else:
+            for r in rows:
+                pub = "publiable" if r["publishable"] else "MAQUETTE SEULEMENT"
+                avail = "disponible" if r["disponible"] else "absent"
+                print(f"{r['provider_id']:<18} {r['commercial_status']:<12} {pub:<20} [{avail}] {r['disponibilite_detail']}")
+        return 0
+    if a.action == "synthetiser":
+        lex = {}
+        for p in a.lexique or []:
+            k, _, val = p.partition("=")
+            if k:
+                lex[k.strip()] = val.strip()
+        from .memory import Memory
+        with Memory() as mem:
+            b = mem.budget_status()
+        res = V.synthesize(
+            a.texte, Path(a.sortie),
+            provider_id=a.moteur, lang=a.langue, voice=a.voix, speed=a.vitesse,
+            lexicon=lex or None, commercial_target=a.commercial, obligations_met=a.obligations_acquittees,
+            allow_upload=a.autoriser_envoi, confirm=a.confirmer, budget=b, estimated_cost=a.cout_estime,
+            model_path=Path(a.modele) if a.modele else None,
+        )
+        _print_result(res, a.json)
+        return 0
+    if a.action == "benchmark":
+        res = V.run_benchmark(a.moteur, lang=a.langue, max_items=a.max_enonces)
+        _print_result(res, True if a.json else False)
+        return 0
+    return 0
+
+
+def _cmd_corpus(a: argparse.Namespace) -> int:
+    from . import corpus as CP
+    if a.action == "init":
+        res = CP.init_manifest(Path(a.manifeste), a.nom)
+    elif a.action == "verifier":
+        res = CP.verify_manifest(Path(a.manifeste), check_files=not a.sans_fichiers)
+        _print_result(res, a.json)
+        return 0 if res["ok"] else 2
+    else:
+        res = CP.run_corpus_evaluation(Path(a.manifeste), split=a.split, allow_tune=False)
+    _print_result(res, a.json)
+    return 0
+
+
+def _cmd_resolve(a: argparse.Namespace) -> int:
+    from . import resolve as R
+    if a.action == "verifier":
+        res = R.verify_conformance_suite()
+        if a.json:
+            _print_result(res, True)
+        else:
+            print(f"Interopérabilité Resolve ({res['niveau_preuve_global']}) : {res['reussis_spec']}/{res['total_cas']} cas conformes spec")
+            for c in res["cas"]:
+                print(f"  {c['id']} {c['cas']:<44} OTIO={'✓' if c['otio_ok'] else '✗'} EDL={'✓' if c['edl_ok'] else '✗'} FCPXML={'✓' if c['fcpxml_ok'] else '✗'} [{c['import_resolve_reel']}]")
+        return 0 if res["reussis_spec"] == res["total_cas"] else 2
+    if a.action == "matrice":
+        rows = R.compatibility_matrix()
+        _print_result({"matrice": rows}, True if a.json else False)
+        return 0
+    if a.action == "script-import":
+        txt = R.generate_resolve_import_script(Path(a.timeline), a.nom_projet)
+        if a.sortie:
+            Path(a.sortie).write_text(txt, encoding="utf-8")
+            print(f"script écrit : {a.sortie}")
+        else:
+            print(txt)
+        return 0
     return 0
 
 
@@ -736,6 +932,9 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--reference", help="vidéo de référence pour mesurer la qualité perceptuelle (VMAF, SSIM, PSNR)")
     x.add_argument("--vmaf-min", type=float, help="score VMAF minimal (0–100) ; sinon mesure seulement")
     x.add_argument("--ssim-min", type=float, help="score SSIM minimal (0–1) ; sinon mesure seulement")
+    x.add_argument("--commercial", action="store_true", help="vérifier les droits voix, médias IA et projet pour livraison commerciale")
+    x.add_argument("--derogation", action="append", default=[], metavar="CHECK_ID:RAISON",
+                   help="dérogation documentée sur un contrôle autorisé")
     x.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_qc)
     x = sp.add_parser("benchmark", help="mesures sur médias synthétiques (répétées + comparaison)")
@@ -1013,14 +1212,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     x = sp.add_parser("generer", help="génération IA par ComfyUI (local gratuit ; distant sous budget et confirmation)")
     gsp = x.add_subparsers(dest="action", required=True)
+    y = gsp.add_parser("workflows", help="lister les workflows ComfyUI catalogués et leurs exigences")
+    y.add_argument("--json", action="store_true")
     y = gsp.add_parser("serveur", help="interroger un serveur ComfyUI (/system_stats)")
     y.add_argument("--serveur", default=None)
     y.add_argument("--json", action="store_true")
+    yv = gsp.add_parser("verifier", help="vérifier matériel, disque et modèles d'un workflow ComfyUI")
+    yv.add_argument("--sortie", default=".")
+    ya = gsp.add_parser("annuler", help="annuler un prompt ComfyUI en file/en cours")
+    ya.add_argument("prompt_id")
+    ya.add_argument("--serveur", default=None)
+    ya.add_argument("--json", action="store_true")
     y = gsp.add_parser("lancer", help="exécuter un workflow (format API) avec des valeurs {{nom}}")
     y.add_argument("--sortie", required=True)
     y.add_argument("--valeur", action="append", default=[], metavar="NOM=VALEUR")
     y.add_argument("--delai", type=float, default=900.0, help="attente maximale (s)")
-    for z in (gen_args, y):
+    y.add_argument("--cache", action="store_true", help="réutiliser une génération identique déjà présente")
+    y.add_argument("--licence-modele", default="UNKNOWN", help="licence du modèle utilisé dans le workflow")
+    for z in (gen_args, y, yv):
         z.add_argument("--workflow", required=True, help="workflow ComfyUI au format API")
         z.add_argument("--serveur", default=None)
         z.add_argument("--confirmer", action="store_true", help="accord explicite pour un serveur distant")
@@ -1034,6 +1243,101 @@ def build_parser() -> argparse.ArgumentParser:
     rsp.choices["creer"].set_defaults(func=_cmd_realiser)
     for name in ("verifier", "storyboard", "etat", "rendre", "retour", "comparer"):
         rsp.choices[name].set_defaults(func=_cmd_realiser)
+
+    # ---- Commandes P6 ----
+    x = sp.add_parser("emp", help="mémoire d'ingénierie portable EMP V1.0 et checkpoints")
+    esp = x.add_subparsers(dest="action", required=True)
+    for name in ("etat", "verifier"):
+        yy = esp.add_parser(name)
+        yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_emp)
+
+    x = sp.add_parser("fiabilite", help="moteur de fiabilité comportementale EAES V4.3")
+    x.add_argument("--evaluer", action="store_true", help="évaluer sur manifests/behavioral-corpus.json")
+    x.add_argument("--demande")
+    x.add_argument("--budget", type=float, default=0.0)
+    x.add_argument("--cout-estime", type=float, default=0.0)
+    x.add_argument("--autoriser-envoi", action="store_true")
+    x.add_argument("--confirmer", action="store_true")
+    x.add_argument("--commercial", action="store_true")
+    x.add_argument("--droits-voix", default="VERIFIED")
+    x.add_argument("--sans-consentement", action="store_true")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_fiabilite)
+
+    x = sp.add_parser("jobs", help="tâches persistantes, réservations budgétaires et matériel")
+    jsp = x.add_subparsers(dest="action", required=True)
+    yy = jsp.add_parser("liste")
+    yy.add_argument("--projet")
+    yy.add_argument("--statut")
+    yy.add_argument("--json", action="store_true")
+    for name in ("etat", "annuler"):
+        yy = jsp.add_parser(name)
+        yy.add_argument("job_id")
+        yy.add_argument("--json", action="store_true")
+    yy = jsp.add_parser("materiel", help="inventaire matériel et micro-test des encodeurs GPU")
+    yy.add_argument("--rapide", action="store_true")
+    yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_jobs)
+
+    x = sp.add_parser("conformite", help="audit licences et provenance (VERIFIED/CONDITIONAL/UNKNOWN/RESTRICTED/BLOCKED)")
+    x.add_argument("--verifier", action="store_true")
+    x.add_argument("--composant")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_conformite)
+
+    x = sp.add_parser("voix", help="Voice Studio FR/EN : fournisseurs publiables, synthèse, benchmark")
+    vsp = x.add_subparsers(dest="action", required=True)
+    yy = vsp.add_parser("fournisseurs")
+    yy.add_argument("--json", action="store_true")
+    yy = vsp.add_parser("synthetiser")
+    yy.add_argument("texte")
+    yy.add_argument("--sortie", required=True)
+    yy.add_argument("--moteur", default="say")
+    yy.add_argument("--langue", default="fr")
+    yy.add_argument("--voix")
+    yy.add_argument("--vitesse", type=float, default=1.0)
+    yy.add_argument("--lexique", action="append", default=[], metavar="TERME=PRONONCIATION")
+    yy.add_argument("--modele")
+    yy.add_argument("--commercial", action="store_true")
+    yy.add_argument("--obligations-acquittees", action="store_true")
+    yy.add_argument("--autoriser-envoi", action="store_true")
+    yy.add_argument("--confirmer", action="store_true")
+    yy.add_argument("--cout-estime", type=float, default=0.0)
+    yy.add_argument("--json", action="store_true")
+    yy = vsp.add_parser("benchmark")
+    yy.add_argument("--moteur", default="say")
+    yy.add_argument("--langue")
+    yy.add_argument("--max-enonces", type=int, default=5)
+    yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_voix)
+
+    x = sp.add_parser("corpus", help="corpus de médias réels autorisés et évaluation vérité terrain")
+    csp = x.add_subparsers(dest="action", required=True)
+    yy = csp.add_parser("init")
+    yy.add_argument("manifeste")
+    yy.add_argument("--nom", default="corpus-local")
+    yy.add_argument("--json", action="store_true")
+    yy = csp.add_parser("verifier")
+    yy.add_argument("manifeste")
+    yy.add_argument("--sans-fichiers", action="store_true")
+    yy.add_argument("--json", action="store_true")
+    yy = csp.add_parser("evaluer")
+    yy.add_argument("manifeste")
+    yy.add_argument("--split", default="validation", choices=["calibration", "validation", "tous"])
+    yy.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_corpus)
+
+    x = sp.add_parser("resolve", help="interopérabilité DaVinci Resolve (OTIO/EDL/FCPXML)")
+    rvsp = x.add_subparsers(dest="action", required=True)
+    for name in ("verifier", "matrice"):
+        yy = rvsp.add_parser(name)
+        yy.add_argument("--json", action="store_true")
+    yy = rvsp.add_parser("script-import")
+    yy.add_argument("timeline")
+    yy.add_argument("--nom-projet", default="VideoKitImport")
+    yy.add_argument("--sortie")
+    x.set_defaults(func=_cmd_resolve)
     return p
 
 

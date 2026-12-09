@@ -12,7 +12,7 @@
 | `hyperframes-cli` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | npm ; rendu cloud optionnel ; `feedback` (bloqué : télémétrie désactivée) | gratuit en local ; cloud render payant (crédits HeyGen) |
 | `hyperframes-registry` | upstream `hyperframes` | Apache-2.0 | `skills-motion` (standard, motion, complet) | registre HyperFrames | gratuit |
 | `media-use` | upstream `hyperframes` | Apache-2.0 | `skills-media` (montage, motion, audio, ia, complet) | HeyGen (si connecté), Openverse, CDN HeyGen (LUT), télémétrie PostHog (désactivée par le kit) | gratuit en local ; `generate` consomme des crédits HeyGen ; consigne amont « ne pas annoncer les prix » remplacée par la règle du kit (annoncer et demander) |
-| `remotion-best-practices` | upstream `remotion-skills` | NON DÉCLARÉE upstream — redistribution à valider | `skills-motion` (standard, motion, complet) | npm | Remotion License : licence entreprise au-delà de 3 salariés |
+| `remotion-best-practices` | locale | MIT | `skills-motion` (standard, motion, complet) | npm / MCP remotion-documentation | Remotion License : licence entreprise au-delà de 3 salariés |
 | `reverse-any-video` | upstream `hyperframes` | Apache-2.0 (skill) ; fonction HyperFrames Pro | `skills-hyperframes-pro` (complet) | API HeyGen (vérification Pro), rendu cloud, re-tournage HeyGen des personnes | abonnement HyperFrames Pro + crédits HeyGen |
 | `style-sampling` | upstream `hyperframes` | Apache-2.0 (skill) ; modèles de style HyperFrames Pro | `skills-hyperframes-pro` (complet) | API HeyGen | abonnement HyperFrames Pro + crédits HeyGen |
 | `watch-video` | locale | MIT | `skills-core` (minimal, standard, montage, motion, audio, analyse, ia, complet) | plateforme vidéo si URL | gratuit |
@@ -77,11 +77,12 @@
 - Chevauchements : remotion-superpowers add-music/add-voiceover/find-footage (Pexels, Replicate…)
 
 ### `remotion-best-practices`
-- Rôle : Bonnes pratiques Remotion (vidéo en React).
+- Rôle : Bonnes pratiques Remotion (vidéo en React) : skill locale clean-room MIT renvoyant au MCP officiel @remotion/mcp (sans redistribuer remotion-dev/skills).
 - Déclencheurs : Remotion, React video
 - Outils requis : node, npx remotion
 - Écrit dans : dossier du projet
 - Chevauchements : remotion-superpowers remotion-production; ECC remotion-video-creation; MCP remotion-documentation
+- ⚠️ Les règles détaillées upstream peuvent être installées directement par l'utilisateur (`npx skills add remotion-dev/skills`) ou lues via MCP remotion-documentation.
 
 ### `reverse-any-video`
 - Rôle : Reconstruire une vidéo en projet HyperFrames éditable, comparé image par image à l'original (coupes, calques, timing).

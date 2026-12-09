@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "mis_a_jour": "2026-12-09T05:01:00+00:00",
+  "connaissances": [
+    {
+      "id": "K-001",
+      "categorie": "fait_verifie",
+      "titre": "Baseline matérielle macOS Apple M1 et FFmpeg 9.0.1",
+      "resume": "Apple M1 8 CPU / 7 GPU Metal 4, 16 Go RAM unifiée ; FFmpeg 9.0.1 dispose de libx264, libx265, libsvtav1, libvmaf, ssim, psnr, ebur128, afftdn, arnndn, deshake, minterpolate, hqdn3d, nlmeans, cas ; h264_videotoolbox et hevc_videotoolbox réussissent le micro-encodage ; drawtext, libass et vidstabdetect absents.",
+      "source": "tools/video_kit/hardware.py",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
+      "version_concernee": "2.6.0-p6",
+      "conditions_validite": "Machine locale macOS 26.2 arm64 ; re-mesurer sur tout autre poste.",
+      "preuves": ["evidence/benchmarks/p6-hardware-baseline.json"]
+    },
+    {
+      "id": "K-002",
+      "categorie": "fait_verifie",
+      "titre": "exFAT et Python 3.15 Homebrew",
+      "resume": "Le volume WISSAL LRC en exFAT ignore chmod lecture seule et arrondit mtime à 1 s (exige PYTHONDONTWRITEBYTECODE=1 et vérification SHA-256). Python 3.15.2 Homebrew a pyexpat cassé et platform.mac_ver() vide ; utiliser HTMLParser au lieu de ET.fromstring et garder Python 3.9+ stdlib.",
+      "source": "INC-003, INC-006",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
+      "version_concernee": "2.6.0-p6",
+      "conditions_validite": "macOS 26.2 + volume exFAT + Python 3.15.2 Homebrew.",
+      "preuves": ["memory/incidents/INC-001-historique-p0-p5.md", "memory/decisions/ADR-001-architecture-p6-p8.md"]
+    },
+    {
+      "id": "K-003",
+      "categorie": "fait_verifie",
+      "titre": "Provenance Pixabay des 19 SFX de media-use",
+      "resume": "Contrairement au résumé P0/P5, skills/media-use/audio/assets/sfx/CREDITS.md documente que les 19 MP3 proviennent de Pixabay sous Pixabay Content License (usage commercial et dérivé autorisé, attribution facultative, interdiction de revente brute isolée).",
+      "source": "skills/media-use/audio/assets/sfx/CREDITS.md",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "VERIFIED",
+      "niveau_preuve": "L5",
+      "version_concernee": "2.6.0-p6",
+      "conditions_validite": "Vérifié dans le dépôt HyperFrames v0.10.25 embarqué.",
+      "preuves": ["skills/media-use/audio/assets/sfx/CREDITS.md"]
+    },
+    {
+      "id": "K-004",
+      "categorie": "decision",
+      "titre": "Séparation stricte lecture seule (tableau) / édition locale (studio)",
+      "resume": "video-kit tableau reste 100 % statique sans JS (CSP default-src 'none') ; l'interface interactive P8 est isolée dans video-kit studio (serveur loopback 127.0.0.1 avec jeton CSRF).",
+      "source": "ADR-003",
+      "date": "2026-12-09",
+      "confiance": "haute",
+      "statut_validation": "IMPLEMENTED",
+      "niveau_preuve": "L2",
+      "version_concernee": "2.6.0-p6",
+      "conditions_validite": "Interface web locale mono-utilisateur.",
+      "preuves": ["memory/decisions/ADR-001-architecture-p6-p8.md"]
+    }
+  ]
+}

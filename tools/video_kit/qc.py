@@ -1,23 +1,30 @@
-"""Contrôle qualité d'un export vidéo (indépendant du moteur de rendu).
+"""Contrôle qualité indépendant d'un export vidéo (§34, §35).
 
-Un seul passage ffmpeg (blackdetect, freezedetect, ebur128) + ffprobe + lecture du .srt.
-Chaque vérification a un niveau : « critique » (bloque la livraison), « alerte » ou « info ».
-Code de sortie : 0 conforme, 1 alertes seulement, 2 au moins un point critique.
+Axes contrôlés :
+1. Technique : lisibilité, durée, résolution, cadence, codecs, erreurs de décodage, synchronisation,
+   écrans noirs, images figées, sonie EBU R128, saturation, fidélité perceptuelle (VMAF/SSIM/PSNR) ;
+2. Éditorial : conformité au brief, sous-titres, lisibilité, palette de marque ;
+3. Commercial (`commercial=True`) : droits de la voix (`APPLE_VOICE_MARK`, `video-kit:voix:*`),
+   provenance IA (`.provenance.json`), droits des médias du projet (`UNKNOWN` / `RESTRICTED` / `BLOCKED` refusés).
 
-Limites connues (documentées dans docs/TEST_REPORT.md) : les sous-titres incrustés dans l'image ne sont pas lus
-(pas d'OCR ici) ; la synchronisation labiale n'est pas mesurée (seul l'écart de durée et de départ entre pistes l'est).
+Statuts structurés (§34) : PASS | WARNING | FAIL | NOT_APPLICABLE | NOT_TESTED.
+Un statut NOT_TESTED n'est JAMAIS compté comme PASS.
+Les tests P0–P5 (`report.checks`, `report.verdict`, `report.exit_code`) restent 100 % rétrocompatibles.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .core import run, trusted_which
+from .core import now_iso, run, trusted_which
 
 CRITICAL, WARNING, INFO = "critique", "alerte", "info"
+STRUCTURED_STATUSES = ("PASS", "WARNING", "FAIL", "NOT_APPLICABLE", "NOT_TESTED")
+NON_WAIVABLE_CHECKS = {"tech.readable", "comm.voice_rights", "comm.media_rights"}
 
 PRESETS: Dict[str, Dict[str, Any]] = {
     "youtube": {"video_codec": "h264", "audio_codec": "aac", "pix_fmt": "yuv420p", "loudness_lufs": -14,
@@ -33,10 +40,78 @@ class Report:
     def __init__(self, path: Path):
         self.path = path
         self.checks: List[Dict[str, Any]] = []
+        self.structured_checks: List[Dict[str, Any]] = []
         self.measures: Dict[str, Any] = {}
 
-    def add(self, check: str, ok: bool, level: str, detail: str) -> None:
+    def add(
+        self,
+        check: str,
+        ok: bool,
+        level: str,
+        detail: str,
+        *,
+        check_id: Optional[str] = None,
+        category: Optional[str] = None,
+        method: str = "mesure automatique",
+        threshold: Any = None,
+        measured: Any = None,
+        status: Optional[str] = None,
+        confidence: str = "haute",
+        evidence: Optional[str] = None,
+        limitation: str = "",
+    ) -> None:
         self.checks.append({"check": check, "ok": ok, "level": level, "detail": detail})
+        st = status
+        if st is None:
+            st = "PASS" if ok else ("FAIL" if level == CRITICAL else "WARNING")
+        cat = category or ("editorial" if ("sous-titre" in check or "marque" in check or "durée demandée" in check or "résolution" in check) else "technique")
+        cid = check_id or (cat[:4] + "." + re.sub(r"[^a-z0-9]+", "_", check.lower()).strip("_"))
+        self.structured_checks.append({
+            "id": cid,
+            "categorie": cat,
+            "nom": check,
+            "methode": method,
+            "seuil": threshold,
+            "valeur_mesuree": measured if measured is not None else detail,
+            "statut": st,
+            "confiance": confidence,
+            "preuve": evidence or str(self.path),
+            "limitation": limitation,
+        })
+
+    def add_not_tested(self, check_id: str, name: str, category: str, reason: str,
+                       level: str = INFO) -> None:
+        self.structured_checks.append({
+            "id": check_id,
+            "categorie": category,
+            "nom": name,
+            "methode": "non exécuté",
+            "seuil": None,
+            "valeur_mesuree": None,
+            "statut": "NOT_TESTED",
+            "confiance": "nulle",
+            "preuve": None,
+            "limitation": reason,
+        })
+        if level != INFO:
+            self.checks.append({"check": name, "ok": False, "level": level, "detail": f"NOT_TESTED : {reason}"})
+
+    def apply_waivers(self, waivers: Optional[List[Dict[str, Any]]]) -> None:
+        """Applique des dérogations explicites et documentées (interdites sur contrôles non dérogeables)."""
+        for w in waivers or []:
+            cid = w.get("id")
+            reason = (w.get("raison") or "").strip()
+            if not cid or not reason or cid in NON_WAIVABLE_CHECKS:
+                continue
+            for sc in self.structured_checks:
+                if sc["id"] == cid and sc["statut"] in ("FAIL", "WARNING"):
+                    sc["statut"] = "WARNING"
+                    sc["derogation"] = {"raison": reason, "date": now_iso(), "auteur": w.get("auteur", "utilisateur")}
+            for c in self.checks:
+                if (c["check"] == cid or cid.endswith(re.sub(r"[^a-z0-9]+", "_", c["check"].lower()).strip("_"))) and not c["ok"]:
+                    if c["level"] == CRITICAL:
+                        c["level"] = WARNING
+                        c["detail"] += f" [dérogation : {reason}]"
 
     @property
     def critical(self) -> List[Dict[str, Any]]:
@@ -55,8 +130,14 @@ class Report:
         return {0: "CONFORME", 1: "CONFORME AVEC ALERTES", 2: "NON CONFORME — ne pas livrer"}[self.exit_code]
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"file": str(self.path), "verdict": self.verdict, "exit_code": self.exit_code,
-                "measures": self.measures, "checks": self.checks}
+        return {
+            "file": str(self.path),
+            "verdict": self.verdict,
+            "exit_code": self.exit_code,
+            "measures": self.measures,
+            "checks": self.checks,
+            "structured_checks": self.structured_checks,
+        }
 
     def to_text(self) -> str:
         sym = {True: "✓", False: "✗"}
@@ -69,6 +150,9 @@ class Report:
         for c in self.checks:
             tag = "" if c["ok"] else f" [{c['level']}]"
             lines.append(f"  {sym[c['ok']]} {c['check']}{tag} : {c['detail']}")
+        not_tested = [s for s in self.structured_checks if s["statut"] == "NOT_TESTED"]
+        for s in not_tested:
+            lines.append(f"  ? {s['nom']} [NOT_TESTED] : {s['limitation']}")
         return "\n".join(lines)
 
 
@@ -99,8 +183,6 @@ def analyse_signal(path: Path, has_video: bool, has_audio: bool) -> Dict[str, An
     """Un seul décodage : écrans noirs, images figées, sonie EBU R128 et crête vraie."""
     cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path)]
     if has_video:
-        # pic_th=0.999 : avec la valeur par défaut (0.98), un titre clair sur fond noir (< 2 % de pixels clairs)
-        # était classé « noir » — faux positif constaté sur un vrai rendu HyperFrames (docs/TEST_REPORT.md).
         cmd += ["-vf", "blackdetect=d=0.5:pix_th=0.10:pic_th=0.999,freezedetect=n=0.003:d=2"]
     else:
         cmd += ["-vn"]
@@ -153,54 +235,131 @@ def parse_srt(path: Path) -> List[Dict[str, Any]]:
 def check_subtitles(rep: Report, srt: Path, duration: Optional[float], max_chars: int = 42,
                     max_cps: float = 20.0) -> None:
     if not srt.exists():
-        rep.add("sous-titres", False, CRITICAL, f"fichier introuvable : {srt}")
+        rep.add("sous-titres", False, CRITICAL, f"fichier introuvable : {srt}", category="editorial")
         return
     cues = parse_srt(srt)
     if not cues:
-        rep.add("sous-titres", False, CRITICAL, "aucune réplique lisible dans le .srt")
+        rep.add("sous-titres", False, CRITICAL, "aucune réplique lisible dans le .srt", category="editorial")
         return
     rep.measures["subtitle_cues"] = len(cues)
     bad_order = [i + 1 for i, c in enumerate(cues) if c["end"] <= c["start"]]
     overlaps = [i + 1 for i in range(1, len(cues)) if cues[i]["start"] < cues[i - 1]["end"] - 0.001]
     rep.add("sous-titres : minutage", not bad_order, CRITICAL,
-            "durées positives" if not bad_order else f"fin ≤ début aux répliques {bad_order[:5]}")
+            "durées positives" if not bad_order else f"fin ≤ début aux répliques {bad_order[:5]}",
+            category="editorial")
     rep.add("sous-titres : chevauchements", not overlaps, WARNING,
-            "aucun" if not overlaps else f"répliques {overlaps[:5]}")
+            "aucun" if not overlaps else f"répliques {overlaps[:5]}", category="editorial")
     if duration is not None:
         beyond = [i + 1 for i, c in enumerate(cues) if c["end"] > duration + 0.5]
         rep.add("sous-titres : dans la durée de la vidéo", not beyond, CRITICAL,
                 "toutes les répliques finissent avant la fin" if not beyond
-                else f"{len(beyond)} réplique(s) après la fin de la vidéo ({duration:.1f} s), ex. n° {beyond[0]}")
+                else f"{len(beyond)} réplique(s) après la fin de la vidéo ({duration:.1f} s), ex. n° {beyond[0]}",
+                category="editorial")
     long_lines = [i + 1 for i, c in enumerate(cues) if any(len(l) > max_chars for l in c["lines"])]
     many_lines = [i + 1 for i, c in enumerate(cues) if len(c["lines"]) > 2]
     fast = [i + 1 for i, c in enumerate(cues)
             if c["end"] > c["start"] and sum(len(l) for l in c["lines"]) / (c["end"] - c["start"]) > max_cps]
     rep.add("sous-titres : longueur des lignes", not long_lines, WARNING,
-            f"≤ {max_chars} caractères" if not long_lines else f"{len(long_lines)} réplique(s) > {max_chars} car., ex. n° {long_lines[0]}")
+            f"≤ {max_chars} caractères" if not long_lines else f"{len(long_lines)} réplique(s) > {max_chars} car., ex. n° {long_lines[0]}",
+            category="editorial")
     rep.add("sous-titres : 2 lignes maximum", not many_lines, WARNING,
-            "respecté" if not many_lines else f"répliques {many_lines[:5]}")
+            "respecté" if not many_lines else f"répliques {many_lines[:5]}", category="editorial")
     rep.add("sous-titres : vitesse de lecture", not fast, WARNING,
-            f"≤ {max_cps:g} caractères/s" if not fast else f"{len(fast)} réplique(s) trop rapides, ex. n° {fast[0]}")
+            f"≤ {max_cps:g} caractères/s" if not fast else f"{len(fast)} réplique(s) trop rapides, ex. n° {fast[0]}",
+            category="editorial")
+
+
+def check_commercial_rights(rep: Report, path: Path, info: Dict[str, Any],
+                            provenance_dir: Optional[Path] = None) -> None:
+    """Vérifie la provenance et les droits de livraison commerciale (voix, médias IA, projet)."""
+    from .voices import parse_voice_tag
+    comment = ((info.get("format") or {}).get("tags") or {}).get("comment", "")
+    vtag = parse_voice_tag(comment)
+    if vtag:
+        st = vtag["commercial_status"]
+        ok = st in ("VERIFIED", "CONDITIONAL")
+        rep.add(
+            "droits voix",
+            ok,
+            CRITICAL if st in ("RESTRICTED", "UNKNOWN", "BLOCKED") else INFO,
+            f"voix {vtag['provider_id']} ({st})" if ok
+            else f"voix non commercialisable : {vtag['provider_id']} ({st}) — remplacer avant livraison",
+            check_id="comm.voice_rights",
+            category="commercial",
+            method="inspection métadonnée comment",
+            threshold="VERIFIED | CONDITIONAL",
+            measured=f"{vtag['provider_id']}:{st}",
+        )
+    else:
+        rep.add_not_tested("comm.voice_rights", "droits voix", "commercial",
+                           "aucun marqueur de provenance vocale dans les métadonnées (vérification humaine requise)")
+
+    search_root = Path(provenance_dir) if provenance_dir else path.parent
+    prov_file = Path(str(path) + ".provenance.json")
+    prov_files = [prov_file] if prov_file.is_file() else sorted(search_root.glob("*.provenance.json"))
+    if prov_files:
+        bad_ai = []
+        for pf in prov_files:
+            try:
+                p = json.loads(pf.read_text(encoding="utf-8"))
+                if p.get("modele_licence_statut") in ("UNKNOWN", "RESTRICTED", "BLOCKED"):
+                    bad_ai.append(f"{pf.name} ({p.get('modele_licence_statut')})")
+            except (OSError, ValueError):
+                bad_ai.append(pf.name)
+        rep.add(
+            "droits générations IA",
+            not bad_ai,
+            CRITICAL if bad_ai else INFO,
+            "licences déclarées" if not bad_ai else "licence modèle manquante ou restreinte : " + ", ".join(bad_ai),
+            check_id="comm.ai_provenance",
+            category="commercial",
+        )
+
+    # Si un project.json est parent (couche gold/…), inspecter les droits des médias déclarés
+    for parent in [path.parent, path.parent.parent]:
+        pj = parent / "project.json"
+        if pj.is_file():
+            try:
+                pdata = json.loads(pj.read_text(encoding="utf-8"))
+                blocked_media = [
+                    m["id"] for m in pdata.get("medias") or []
+                    if (m.get("droits") or {}).get("statut") in ("UNKNOWN", "RESTRICTED", "BLOCKED")
+                ]
+                if blocked_media:
+                    rep.add("droits médias projet", False, CRITICAL,
+                            "droits insuffisants sur : " + ", ".join(blocked_media),
+                            check_id="comm.media_rights", category="commercial")
+            except (OSError, ValueError):
+                pass
+            break
 
 
 # ---------------------------------------------------------------------------------------------------
-def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Path] = None,
-           reference: Optional[Path] = None) -> Report:
+def run_qc(
+    path: Path,
+    brief: Optional[Dict[str, Any]] = None,
+    srt: Optional[Path] = None,
+    reference: Optional[Path] = None,
+    *,
+    commercial: bool = False,
+    provenance_dir: Optional[Path] = None,
+    waivers: Optional[List[Dict[str, Any]]] = None,
+) -> Report:
     brief = dict(brief or {})
     if brief.get("preset"):
         brief = {**PRESETS[brief["preset"]], **{k: v for k, v in brief.items() if k != "preset"}}
     rep = Report(path)
     if not trusted_which("ffprobe") or not trusted_which("ffmpeg"):
-        rep.add("outils", False, CRITICAL, "ffmpeg/ffprobe introuvables : contrôle impossible")
+        rep.add("outils", False, CRITICAL, "ffmpeg/ffprobe introuvables : contrôle impossible", check_id="tech.tools")
         return rep
     if not path.exists():
-        rep.add("fichier", False, CRITICAL, "introuvable")
+        rep.add("fichier", False, CRITICAL, "introuvable", check_id="tech.exists")
         return rep
     info = probe(path)
     if not info:
-        rep.add("lisible", False, CRITICAL, "ffprobe ne peut pas lire le fichier (corrompu ou incomplet)")
+        rep.add("lisible", False, CRITICAL, "ffprobe ne peut pas lire le fichier (corrompu ou incomplet)", check_id="tech.readable")
         return rep
-    rep.add("lisible", True, CRITICAL, info.get("format", {}).get("format_long_name", "ok"))
+    rep.add("lisible", True, CRITICAL, info.get("format", {}).get("format_long_name", "ok"), check_id="tech.readable")
     streams = info.get("streams", [])
     v = next((s for s in streams if s.get("codec_type") == "video"
               and not s.get("disposition", {}).get("attached_pic")), None)
@@ -221,22 +380,21 @@ def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Pat
     else:
         rep.add("piste audio", True, INFO, f"{m['audio_codec']} {m['audio_rate']} Hz {m['audio_channels']} canal(aux)")
 
-    # -- conformité au brief / aux paramètres de livraison
     if "duration" in brief:
         tol = float(brief.get("duration_tolerance", 0.5))
         rep.add("durée demandée", abs(duration - brief["duration"]) <= tol, CRITICAL,
-                f"{duration:.2f} s pour {brief['duration']} s ± {tol}")
+                f"{duration:.2f} s pour {brief['duration']} s ± {tol}", category="editorial")
     if "max_duration" in brief:
         rep.add("durée maximale", duration <= brief["max_duration"], CRITICAL,
-                f"{duration:.1f} s pour {brief['max_duration']} s max")
+                f"{duration:.1f} s pour {brief['max_duration']} s max", category="editorial")
     if v is not None:
         if "width" in brief or "height" in brief:
             okr = m["width"] == brief.get("width", m["width"]) and m["height"] == brief.get("height", m["height"])
-            rep.add("résolution", okr, CRITICAL, f"{m['width']}×{m['height']} pour {brief.get('width')}×{brief.get('height')}")
+            rep.add("résolution", okr, CRITICAL, f"{m['width']}×{m['height']} pour {brief.get('width')}×{brief.get('height')}", category="editorial")
         if "aspect" in brief:
             aw, ah = (int(x) for x in brief["aspect"].split(":"))
             oka = m["width"] and m["height"] and abs(m["width"] / m["height"] - aw / ah) < 0.01
-            rep.add("format d'image", bool(oka), CRITICAL, f"{m['width']}×{m['height']} pour {brief['aspect']}")
+            rep.add("format d'image", bool(oka), CRITICAL, f"{m['width']}×{m['height']} pour {brief['aspect']}", category="editorial")
         if "fps" in brief:
             rep.add("cadence", m["fps"] is not None and abs(m["fps"] - float(brief["fps"])) < 0.05, CRITICAL,
                     f"{m['fps']} i/s pour {brief['fps']}")
@@ -250,19 +408,16 @@ def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Pat
         rep.add("codec audio", m["audio_codec"] == brief["audio_codec"], CRITICAL,
                 f"{m['audio_codec']} pour {brief['audio_codec']}")
 
-    # -- synchronisation (écart de durée et de départ entre pistes)
     if v is not None and a is not None:
         vd = float(v.get("duration") or duration)
         ad = float(a.get("duration") or duration)
         gap = abs(vd - ad)
         m["av_duration_gap"] = round(gap, 3)
-        rep.add("pistes audio/vidéo de même durée", gap <= 1.0, CRITICAL if gap > 1.0 else INFO,
-                f"écart {gap:.2f} s")
+        rep.add("pistes audio/vidéo de même durée", gap <= 1.0, CRITICAL if gap > 1.0 else INFO, f"écart {gap:.2f} s")
         vs, as_ = float(v.get("start_time") or 0), float(a.get("start_time") or 0)
         m["av_start_offset"] = round(as_ - vs, 3)
         rep.add("départ synchrone des pistes", abs(as_ - vs) <= 0.1, WARNING, f"décalage {as_ - vs:+.3f} s")
 
-    # -- signal
     sig = analyse_signal(path, v is not None, a is not None)
     rep.add("décodage complet sans erreur", sig["decode_ok"] and not sig["decode_errors"], CRITICAL,
             "ok" if sig["decode_ok"] and not sig["decode_errors"] else "; ".join(sig["decode_errors"][:3]))
@@ -303,12 +458,14 @@ def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Pat
     if srt:
         check_subtitles(rep, Path(srt), duration, int(brief.get("subtitle_max_chars", 42)),
                         float(brief.get("subtitle_max_cps", 20.0)))
+    if commercial:
+        check_commercial_rights(rep, path, info, provenance_dir=provenance_dir)
+    if waivers:
+        rep.apply_waivers(waivers)
     return rep
 
 
 def check_quality(rep: Report, path: Path, reference: Path, brief: Dict[str, Any]) -> None:
-    """Qualité perceptuelle (VMAF, SSIM, PSNR) contre une vidéo de référence.
-    Information seulement, sauf si `vmaf_min` ou `ssim_min` est demandé (alerte en dessous)."""
     from .quality import compare_quality
     try:
         res = compare_quality(path, reference)
@@ -335,7 +492,8 @@ def check_quality(rep: Report, path: Path, reference: Path, brief: Dict[str, Any
     if vmaf_min is not None:
         if res["vmaf"] is None:
             rep.add("qualité perceptuelle (VMAF)", False, WARNING,
-                    f"libvmaf absent dans ffmpeg : seuil VMAF ≥ {vmaf_min:g} non vérifiable ({summary})")
+                    f"libvmaf absent dans ffmpeg : seuil VMAF ≥ {vmaf_min:g} non vérifiable ({summary})",
+                    status="NOT_TESTED")
         else:
             rep.add("qualité perceptuelle (VMAF)", res["vmaf"] >= float(vmaf_min), WARNING,
                     f"VMAF {res['vmaf']:.2f} (minimum demandé {float(vmaf_min):g}) · {summary}")
@@ -345,8 +503,6 @@ def check_quality(rep: Report, path: Path, reference: Path, brief: Dict[str, Any
 
 
 def check_palette(rep: Report, path: Path, brief: Dict[str, Any], info: Dict[str, Any]) -> None:
-    """Part de la palette de marque dans l'image. Information seulement, sauf si `palette_min` est demandé
-    (alerte en dessous) : un tournage réel est normalement presque entièrement hors palette."""
     from .colors import palette_report, sample_pixels
     tol = float(brief.get("palette_tolerance", 10.0))
     try:
@@ -354,7 +510,7 @@ def check_palette(rep: Report, path: Path, brief: Dict[str, Any], info: Dict[str
                            src_w=info["width"], src_h=info["height"])
         res = palette_report(px, brief["palette"], tol)
     except (ValueError, FileNotFoundError) as e:
-        rep.add("couleurs de la marque", False, WARNING, f"mesure impossible : {e}")
+        rep.add("couleurs de la marque", False, WARNING, f"mesure impossible : {e}", category="editorial")
         return
     rep.measures["palette"] = res
     off = ", ".join(f"{d['couleur']} {d['part']:.0%}" for d in res["hors_palette_dominantes"][:3]) or "aucune ≥ 5 %"
@@ -362,9 +518,43 @@ def check_palette(rep: Report, path: Path, brief: Dict[str, Any], info: Dict[str
               f"hors palette dominantes : {off}")
     if brief.get("palette_min") is not None:
         mn = float(brief["palette_min"])
-        rep.add("couleurs de la marque", res["part_palette"] >= mn, WARNING, detail + f" (minimum demandé {mn:.0%})")
+        rep.add("couleurs de la marque", res["part_palette"] >= mn, WARNING, detail + f" (minimum demandé {mn:.0%})",
+                category="editorial")
     else:
-        rep.add("couleurs de la marque", True, INFO, detail + " (mesure seulement : aucun minimum demandé)")
+        rep.add("couleurs de la marque", True, INFO, detail + " (mesure seulement : aucun minimum demandé)",
+                category="editorial")
+
+
+HUMAN_DIMENSIONS = (
+    "rythme", "narration", "emotion", "coherence", "lisibilite",
+    "pertinence", "originalite", "transitions", "identite_marque",
+)
+
+
+def record_human_evaluation(video_path: Path, scores: Dict[str, float], reviewer: str,
+                            notes: str = "", out_path: Optional[Path] = None) -> Path:
+    """Enregistre une évaluation audiovisuelle humaine séparée des métriques VMAF/SSIM/LUFS (§35)."""
+    bad = [k for k in scores if k not in HUMAN_DIMENSIONS]
+    if bad:
+        raise ValueError(f"dimensions inconnues : {', '.join(bad)} (attendu : {', '.join(HUMAN_DIMENSIONS)})")
+    for k, v in scores.items():
+        if not 1 <= float(v) <= 5:
+            raise ValueError(f"note hors [1, 5] pour {k} : {v}")
+    dst = Path(out_path) if out_path else Path(str(Path(video_path).resolve()) + ".review_humaine.json")
+    entry = {
+        "schema": "video-kit-human-review/1",
+        "type_evaluation": "humaine",
+        "video": str(Path(video_path).resolve()),
+        "evaluateur": reviewer,
+        "date": now_iso(),
+        "scores_1_a_5": {k: float(v) for k, v in scores.items()},
+        "notes": notes,
+        "avertissement": "Évaluation humaine distincte des mesures objectives (VMAF/SSIM/PSNR/LUFS) ; aucun score magique synthétique.",
+    }
+    tmp = dst.with_suffix(dst.suffix + ".tmp")
+    tmp.write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, dst)
+    return dst
 
 
 def load_brief(arg: Optional[str]) -> Dict[str, Any]:

@@ -3,24 +3,39 @@
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1                      (profil « complet »)
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 -SansExtras          (profil « standard »)
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profil minimal
+#   powershell -ExecutionPolicy Bypass -File .\install.ps1 -Composants "ffmpeg,python"
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 -DryRun              (afficher le plan, ne rien modifier)
 #
-# Amorce seulement : s'assure que Python 3.9+ est présent (via winget), puis délègue à video-kit
-# (idempotent, vérifié, réversible avec `video-kit rollback`). Statut : NON TESTÉ sur une machine Windows réelle
-# à la date du 2026-12-08 (voir docs/TEST_REPORT.md).
+# Amorce vers `video-kit install` (idempotent, vérifié, réversible avec `video-kit rollback`).
+# Audit statique et CI Windows effectués ; installation sur machine Windows physique encore NON TESTÉE.
 param(
   [switch]$SansExtras,
   [string]$Profil = "",
-  [switch]$DryRun
+  [string]$Composants = "",
+  [switch]$DryRun,
+  [switch]$Force
 )
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $Kit = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+function Test-WindowsPreflight {
+  param([string]$TargetPath)
+  try {
+    $lp = Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -ErrorAction SilentlyContinue
+    if ($lp -and $lp.LongPathsEnabled -eq 0 -and $TargetPath.Length -gt 120) {
+      Write-Warning "Chemin long détecté ($($TargetPath.Length) car.) avec LongPathsEnabled=0 : préférer un dossier court (ex. C:\video-kit)."
+    }
+  } catch {}
+  if ($TargetPath -match "OneDrive") {
+    Write-Warning "Dossier dans OneDrive : vérifiez « Toujours conserver sur cet appareil » pour éviter les fichiers verrouillés ou hors-ligne pendant les rendus."
+  }
+}
+
 function Trouver-Python {
-  # `py -3` d'abord : `python` peut n'être qu'un raccourci vers le Microsoft Store.
-  foreach ($c in @(@("py", "-3"), @("python"))) {
+  # `py -3` d'abord : `python` peut n'être qu'un raccourci vers le Microsoft Store (WindowsApps).
+  foreach ($c in @(@("py", "-3"), @("python"), @("python3"))) {
     $exe = Get-Command $c[0] -ErrorAction SilentlyContinue
     if (-not $exe -or $exe.Source -like "*WindowsApps*") { continue }
     $testArgs = @($c | Select-Object -Skip 1) + @("-c", "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)")
@@ -29,6 +44,8 @@ function Trouver-Python {
   }
   return $null
 }
+
+Test-WindowsPreflight -TargetPath $Kit
 
 $py = Trouver-Python
 if (-not $py) {
@@ -46,13 +63,16 @@ if (-not $py) {
 }
 
 $opts = @("install")
-if ($SansExtras) { $opts += @("--profil", "standard") }
+if ($Composants) { $opts += @("--composants", $Composants) }
+elseif ($SansExtras) { $opts += @("--profil", "standard") }
 elseif ($Profil) { $opts += @("--profil", $Profil) }
+if ($Force) { $opts += "--force" }
 if ($DryRun) { $opts += "--dry-run" }
 
 if (-not $py) { Write-Host "(simulation : video-kit serait lancé avec : $($opts -join ' '))"; exit 0 }
 
 $env:PYTHONPATH = Join-Path $Kit "tools"
+$env:PYTHONUTF8 = "1"
 $pyArgs = @($py | Select-Object -Skip 1) + @("-m", "video_kit") + $opts
 & $py[0] @pyArgs
 exit $LASTEXITCODE

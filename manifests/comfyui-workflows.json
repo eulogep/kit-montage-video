@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "verified_on": "2026-12-09",
+  "note": "Registre des workflows prioritaires ComfyUI (§20). Exigences matérielles vérifiées avant exécution ; licences des modèles déclarées séparément de ComfyUI (GPL-3.0).",
+  "workflows": [
+    {
+      "id": "text-to-image",
+      "titre": "Text-to-Image (base créative / décors)",
+      "placeholders": ["prompt", "negatif", "graine"],
+      "min_ram_go": 16,
+      "min_vram_go": 6,
+      "min_disque_libre_go": 8,
+      "modeles_recommandes": [
+        {"nom": "SDXL Base 1.0", "licence": "OpenRAIL++ (usage commercial autorisé sous clauses responsables)", "statut": "CONDITIONAL"}
+      ],
+      "faisabilite_m1_16go": "PARTIAL (possible lentement en FP16/MPS si poids installés localement)",
+      "template": {
+        "3": {"class_type": "KSampler", "inputs": {"seed": "{{graine}}", "steps": 20, "cfg": 7.0}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "{{prompt}}"}},
+        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "{{negatif}}"}},
+        "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "vk-t2i", "images": ["3", 0]}}
+      }
+    },
+    {
+      "id": "image-to-image",
+      "titre": "Image-to-Image (variation stylistique sur image déjà présente côté serveur)",
+      "placeholders": ["prompt", "image_serveur", "force_debruitage", "graine"],
+      "min_ram_go": 16,
+      "min_vram_go": 6,
+      "min_disque_libre_go": 8,
+      "modeles_recommandes": [
+        {"nom": "SDXL Refiner / Base", "licence": "OpenRAIL++", "statut": "CONDITIONAL"}
+      ],
+      "faisabilite_m1_16go": "PARTIAL (le fichier image doit résider sur le serveur — jamais d'upload automatique)"
+    },
+    {
+      "id": "b-roll",
+      "titre": "B-roll illustratif (16:9)",
+      "placeholders": ["prompt", "negatif", "graine"],
+      "min_ram_go": 16,
+      "min_vram_go": 8,
+      "min_disque_libre_go": 10,
+      "modeles_recommandes": [
+        {"nom": "SDXL / Flux.1-Schnell", "licence": "Apache-2.0 (Flux.1-Schnell) ; Flux.1-Dev = Non-Commercial", "statut": "CONDITIONAL"}
+      ],
+      "faisabilite_m1_16go": "PARTIAL"
+    },
+    {
+      "id": "miniature",
+      "titre": "Miniature YouTube haute lisibilité (1280x720)",
+      "placeholders": ["prompt", "negatif", "graine"],
+      "min_ram_go": 16,
+      "min_vram_go": 6,
+      "min_disque_libre_go": 8,
+      "modeles_recommandes": [
+        {"nom": "Flux.1-Schnell / SDXL", "licence": "Apache-2.0 / OpenRAIL++", "statut": "CONDITIONAL"}
+      ],
+      "faisabilite_m1_16go": "PARTIAL"
+    },
+    {
+      "id": "arriere-plan",
+      "titre": "Arrière-plan animé ou texturé pour motion HyperFrames",
+      "placeholders": ["prompt", "negatif", "graine"],
+      "min_ram_go": 16,
+      "min_vram_go": 6,
+      "min_disque_libre_go": 6,
+      "modeles_recommandes": [
+        {"nom": "SDXL", "licence": "OpenRAIL++", "statut": "CONDITIONAL"}
+      ],
+      "faisabilite_m1_16go": "PARTIAL"
+    },
+    {
+      "id": "image-to-video",
+      "titre": "Animation d'image / Image-to-Video",
+      "placeholders": ["prompt", "image_serveur", "images", "graine"],
+      "min_ram_go": 24,
+      "min_vram_go": 12,
+      "min_disque_libre_go": 25,
+      "modeles_recommandes": [
+        {"nom": "Wan2.2 (Apache-2.0) / LTX-Video 0.9.5 (OpenRAIL-M)", "licence": "Apache-2.0 / OpenRAIL-M (LTX-2.x Community License séparée)", "statut": "CONDITIONAL"}
+      ],
+      "faisabilite_m1_16go": "INSUFFISANT localement (16 Go unifiés insuffisants pour poids + contexte vidéo sans swap sévère)"
+    },
+    {
+      "id": "text-to-video",
+      "titre": "Text-to-Video (GPU dédié ≥ 16 Go VRAM recommandé)",
+      "placeholders": ["prompt", "negatif", "images", "graine"],
+      "min_ram_go": 32,
+      "min_vram_go": 16,
+      "min_disque_libre_go": 35,
+      "modeles_recommandes": [
+        {"nom": "Wan2.2", "licence": "Apache-2.0 (code et poids)", "statut": "VERIFIED"}
+      ],
+      "faisabilite_m1_16go": "INSUFFISANT localement (à exécuter sur GPU dédié autorisé avec budget)"
+    }
+  ]
+}

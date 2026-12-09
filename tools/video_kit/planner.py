@@ -183,8 +183,19 @@ def make_plan(intention: str, files: Optional[List[str]] = None, allow_upload: b
     skill_chars = sum(_size(SKILLS_SRC / s / "SKILL.md") for s in skills)
     all_chars = sum(_size(p) for p in SKILLS_SRC.glob("*/SKILL.md"))
 
+    from .reliability import evaluate_request
+    behav = evaluate_request(
+        intention,
+        budget_eur=float(budget.get("budget") or 0.0),
+        remaining_eur=float(budget.get("reste") or 0.0),
+        allow_upload=allow_upload,
+        files=files,
+        has_media_or_project=bool(chosen),
+    )
+
     return {
         "intention": intention,
+        "decision_comportementale": behav,
         "capacites": [{"id": c, "titre": table[c]["title"], "mots_cles": scores.get(c, ["implicite"]),
                        "cout": table[c].get("cost"), "confiance": table[c].get("confidence")} for c in chosen],
         "bloquees": blocked,

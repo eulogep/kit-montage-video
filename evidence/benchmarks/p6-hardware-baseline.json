@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-09T05:01:00+00:00",
+  "kit_version": "2.6.0-p6",
+  "systeme": {
+    "os": "darwin",
+    "plateforme": "Darwin-25.2.0-arm64-arm-64bit-Mach-O",
+    "arch": "arm64",
+    "cpu": "Apple M1",
+    "coeurs_cpu": 8,
+    "ram_go": 16.0,
+    "memoire_unifiee": true,
+    "gpu": "Apple Silicon (Metal)",
+    "disque_libre_workspace_go": 232.65,
+    "disque_libre_home_go": 30.31,
+    "gestionnaire_paquets": "brew"
+  },
+  "recommandations_ressources": {
+    "concurrence_max": 1,
+    "fallback_cpu": true,
+    "note": "Un seul rendu lourd ou une seule transcription simultanée sur machine ≤ 16 Go RAM."
+  },
+  "outils_cli": {
+    "python": "3.15.2",
+    "node": "v26.8.1",
+    "whisper_cli": "usage: /opt/homebrew/bin/whisper-cli [options] file0 file1 ...",
+    "yt_dlp": null,
+    "tesseract": null,
+    "espeak_ng": null,
+    "piper": null,
+    "realesrgan_ncnn": null,
+    "rife_ncnn": null,
+    "claude": null,
+    "codex": null,
+    "opencode": null
+  },
+  "ffmpeg": {
+    "disponible": true,
+    "version": "ffmpeg version 9.0.1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "hwaccels": [
+      "videotoolbox"
+    ],
+    "filtres": {
+      "libvmaf": true,
+      "ssim": true,
+      "psnr": true,
+      "ebur128": true,
+      "afftdn": true,
+      "arnndn": true,
+      "silencedetect": true,
+      "blackdetect": true,
+      "freezedetect": true,
+      "scdet": true,
+      "deshake": true,
+      "vidstabdetect": false,
+      "minterpolate": true,
+      "hqdn3d": true,
+      "nlmeans": true,
+      "cas": true,
+      "unsharp": true,
+      "scale": true,
+      "drawtext": false,
+      "subtitles": false
+    },
+    "encodeurs_logiciels": {
+      "libx264": true,
+      "libx265": true,
+      "libsvtav1": true,
+      "aac": true,
+      "libopus": true
+    },
+    "encodeurs_materiels": {
+      "h264_videotoolbox": {
+        "present": true,
+        "operationnel": true,
+        "note": "test micro-encodage 64x64 réussi (L5)"
+      },
+      "hevc_videotoolbox": {
+        "present": true,
+        "operationnel": true,
+        "note": "test micro-encodage 64x64 réussi (L5)"
+      },
+      "prores_videotoolbox": {
+        "present": true,
+        "operationnel": false,
+        "note": "échec test encodage : out#0/null @ 0x776c18480] Nothing was written into output file, because at least one of its streams received no packets."
+      },
+      "h264_nvenc": {
+        "present": false,
+        "operationnel": false,
+        "note": "absent de cette compilation ffmpeg"
+      },
+      "hevc_nvenc": {
+        "present": false,
+        "operationnel": false,
+        "note": "absent de cette compilation ffmpeg"
+      },
+      "h264_qsv": {
+        "present": false,
+        "operationnel": false,
+        "note": "absent de cette compilation ffmpeg"
+      },
+      "h264_vaapi": {
+        "present": false,
+        "operationnel": false,
+        "note": "absent de cette compilation ffmpeg"
+      },
+      "h264_amf": {
+        "present": false,
+        "operationnel": false,
+        "note": "absent de cette compilation ffmpeg"
+      }
+    },
+    "ffprobe": true
+  },
+  "modeles_locaux": [],
+  "logiciels_montage_detectes": {
+    "davinci_resolve": false,
+    "blender": false,
+    "obs": false,
+    "kdenlive": false,
+    "final_cut_pro": false,
+    "premiere_pro": false
+  },
+  "fournisseurs_ia_configures": {
+    "openai_api": false,
+    "anthropic_api": false,
+    "gemini_api": false,
+    "elevenlabs_api": false,
+    "heygen_api": false,
+    "comfyui_url": null
+  }
+}

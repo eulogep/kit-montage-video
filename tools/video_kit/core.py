@@ -171,6 +171,26 @@ def ram_gb() -> Optional[float]:
                 for line in fh:
                     if line.startswith("MemTotal"):
                         return round(int(line.split()[1]) / 1024 ** 2, 1)
+        if sys.platform == "win32":
+            import ctypes
+
+            class _MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            stat = _MEMORYSTATUSEX()
+            stat.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):  # type: ignore[attr-defined]
+                return round(int(stat.ullTotalPhys) / 1024 ** 3, 1)
     except Exception:
         return None
     return None
@@ -248,6 +268,14 @@ def _kill_process_tree(proc: subprocess.Popen) -> None:
                 os.killpg(proc.pid, signal.SIGKILL)
             except (ProcessLookupError, PermissionError, OSError):
                 pass
+    elif os.name == "nt":
+        taskkill = trusted_which("taskkill")
+        if taskkill:
+            try:
+                subprocess.run([taskkill, "/F", "/T", "/PID", str(proc.pid)],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+            except OSError:
+                pass
     try:
         if proc.poll() is None:
             proc.kill()
@@ -267,7 +295,7 @@ def _kill_process_tree(proc: subprocess.Popen) -> None:
 def run(cmd: Sequence[str], timeout: int = 600, env: Optional[Dict[str, str]] = None,
         cwd: Optional[Path] = None, max_cpu_s: Optional[int] = None,
         nice: Optional[int] = None) -> Tuple[int, str]:
-    """Exécute une commande sans shell, dans son propre groupe de processus (POSIX).
+    """Exécute une commande sans shell, dans son propre groupe de processus (POSIX/Windows).
     En cas de dépassement de délai ou d'interruption, tout le groupe de processus (enfants inclus) est arrêté.
     Un programme donné par son nom est cherché dans le PATH seulement (jamais dans le dossier courant)."""
     cmd = list(cmd)
@@ -284,6 +312,8 @@ def run(cmd: Sequence[str], timeout: int = 600, env: Optional[Dict[str, str]] = 
         kw["start_new_session"] = True
         if preexec is not None:
             kw["preexec_fn"] = preexec
+    elif os.name == "nt":
+        kw["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     try:
         proc = subprocess.Popen(cmd, **kw)
     except FileNotFoundError:

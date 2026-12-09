@@ -1,19 +1,21 @@
-"""Timeline non destructive : une piste de plans (source + point d'entrée + point de sortie), en images exactes.
+"""Timeline non destructive : pistes de plans (source + entrée + sortie), en images exactes.
 
 - Les temps sont des nombres d'images à la cadence de la timeline (fractions exactes : 30000/1001 reste exact).
 - Exports : OpenTimelineIO (JSON natif, sans dépendance), EDL CMX 3600, FCPXML 1.8. Le rendu ffmpeg (« conform »)
   sert de preuve : la vidéo produite doit avoir exactement la durée et les coupes de la timeline.
+- Prise en charge avancée : timecodes non nuls, drop-frame, multi-pistes audio (A1/A2…), résolutions mixtes,
+  transitions (fondu enchaîné), vitesse variable, chemins avec espaces/Unicode/Windows, relocalisation.
 - Les médias ne sont jamais modifiés : la timeline ne fait que les référencer.
 """
 from __future__ import annotations
 
 import json
-import math
 import os
+import re
 import xml.etree.ElementTree as ET
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import quote, unquote, urlparse
 
 from .core import now_iso, run, trusted_which
@@ -34,35 +36,119 @@ def parse_rate(value: Any) -> Fraction:
     return Fraction(f).limit_denominator(1001)
 
 
+def path_to_file_uri(path_str: str) -> str:
+    """Convertit un chemin POSIX ou Windows (`C:\\...`, UNC `\\\\srv\\share\\...`) en URI `file://` valide."""
+    s = str(path_str)
+    if re.match(r"^[A-Za-z]:[\\/]", s):
+        norm = s.replace("\\", "/")
+        return "file:///" + quote(norm, safe="/:")
+    if s.startswith("\\\\"):
+        parts = s.lstrip("\\").replace("\\", "/")
+        srv, _, rest = parts.partition("/")
+        return f"file://{srv}/{quote(rest, safe='/')}"
+    return Path(s).expanduser().resolve().as_uri()
+
+
+def uri_to_path(uri_or_path: str, os_name: Optional[str] = None) -> str:
+    """Convertit une URI `file://` (POSIX, Windows `file:///C:/...` ou UNC `file://srv/...`) en chemin local."""
+    target_os = os_name or os.name
+    u = urlparse(uri_or_path)
+    if u.scheme != "file":
+        return uri_or_path
+    p = unquote(u.path or "")
+    if u.netloc and u.netloc.lower() != "localhost":
+        if target_os == "nt":
+            return "\\\\" + u.netloc + p.replace("/", "\\")
+        return "//" + u.netloc + p
+    if re.match(r"^/[A-Za-z]:/", p):
+        win = p[1:]
+        return win.replace("/", "\\") if target_os == "nt" else win
+    return p
+
+
 class Clip:
     """Un plan : `media` (chemin absolu), de `src_in` à `src_out` exclu, en images de la timeline."""
 
-    def __init__(self, media: str, src_in: int, src_out: int, name: Optional[str] = None,
-                 has_audio: bool = True, has_video: bool = True):
+    def __init__(
+        self,
+        media: str,
+        src_in: int,
+        src_out: int,
+        name: Optional[str] = None,
+        has_audio: bool = True,
+        has_video: bool = True,
+        media_tc_start: int = 0,
+        speed: float = 1.0,
+        transition_in: Optional[Dict[str, Any]] = None,
+        media_width: Optional[int] = None,
+        media_height: Optional[int] = None,
+    ):
         if src_out <= src_in or src_in < 0:
             raise ValueError(f"plan invalide : {src_in} → {src_out}")
+        if float(speed) <= 0:
+            raise ValueError(f"vitesse invalide : {speed}")
         self.media = str(media)
         self.src_in, self.src_out = int(src_in), int(src_out)
-        self.name = name or Path(media).stem
-        self.has_audio, self.has_video = has_audio, has_video
+        self.name = name or Path(media.replace("\\", "/")).stem
+        self.has_audio, self.has_video = bool(has_audio), bool(has_video)
+        self.media_tc_start = int(media_tc_start)
+        self.speed = float(speed)
+        self.transition_in = dict(transition_in) if transition_in else None
+        self.media_width = int(media_width) if media_width else None
+        self.media_height = int(media_height) if media_height else None
 
     @property
     def frames(self) -> int:
+        if abs(self.speed - 1.0) > 1e-4:
+            return max(1, int(round((self.src_out - self.src_in) / self.speed)))
+        return self.src_out - self.src_in
+
+    @property
+    def source_frames(self) -> int:
         return self.src_out - self.src_in
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"media": self.media, "in": self.src_in, "out": self.src_out, "name": self.name,
-                "audio": self.has_audio, "video": self.has_video}
+        d: Dict[str, Any] = {
+            "media": self.media,
+            "in": self.src_in,
+            "out": self.src_out,
+            "name": self.name,
+            "audio": self.has_audio,
+            "video": self.has_video,
+        }
+        if self.media_tc_start:
+            d["media_tc_start"] = self.media_tc_start
+        if abs(self.speed - 1.0) > 1e-4:
+            d["speed"] = self.speed
+        if self.transition_in:
+            d["transition_in"] = self.transition_in
+        if self.media_width and self.media_height:
+            d["media_width"] = self.media_width
+            d["media_height"] = self.media_height
+        return d
 
 
 class Timeline:
-    def __init__(self, name: str, rate: Any, width: int = 1920, height: int = 1080,
-                 clips: Optional[List[Clip]] = None, metadata: Optional[Dict[str, Any]] = None):
+    def __init__(
+        self,
+        name: str,
+        rate: Any,
+        width: int = 1920,
+        height: int = 1080,
+        clips: Optional[List[Clip]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+        start_tc_frames: int = 0,
+        drop_frame: bool = False,
+        audio_tracks: Optional[List[List[Clip]]] = None,
+    ):
         self.name = name
         self.rate = parse_rate(rate)
         self.width, self.height = int(width), int(height)
         self.clips: List[Clip] = clips or []
         self.metadata = metadata or {}
+        self.start_tc_frames = int(start_tc_frames)
+        self.drop_frame = bool(drop_frame)
+        self.audio_tracks: List[List[Clip]] = list(audio_tracks or [])
 
     # ------------------------------------------------------------------ temps
     def frames(self, seconds: float) -> int:
@@ -93,19 +179,79 @@ class Timeline:
         self.clips.append(clip)
         return clip
 
+    def relocate_media(self, search_dirs: Sequence[Path], mapping: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+        """Relocalise les médias manquants par table explicite ou recherche par nom de fichier dans `search_dirs`."""
+        mapping = mapping or {}
+        index: Dict[str, Path] = {}
+        for d in search_dirs:
+            dp = Path(d).expanduser()
+            if dp.is_dir():
+                for p in dp.rglob("*"):
+                    if p.is_file() and p.name not in index:
+                        index[p.name] = p.resolve()
+        relocated: List[Dict[str, str]] = []
+        missing: List[str] = []
+        all_clips = list(self.clips) + [c for tr in self.audio_tracks for c in tr]
+        for c in all_clips:
+            cur = Path(c.media)
+            if cur.is_file():
+                continue
+            target = mapping.get(c.media) or mapping.get(cur.name)
+            if target and Path(target).is_file():
+                resolved = str(Path(target).expanduser().resolve())
+                relocated.append({"avant": c.media, "apres": resolved})
+                c.media = resolved
+            elif cur.name in index:
+                resolved = str(index[cur.name])
+                relocated.append({"avant": c.media, "apres": resolved})
+                c.media = resolved
+            else:
+                missing.append(c.media)
+        return {"relocalises": relocated, "manquants": sorted(set(missing)), "ok": not missing}
+
     # ------------------------------------------------------------------ format natif
     def to_dict(self) -> Dict[str, Any]:
-        return {"schema": SCHEMA, "name": self.name, "rate": f"{self.rate.numerator}/{self.rate.denominator}",
-                "width": self.width, "height": self.height, "clips": [c.to_dict() for c in self.clips],
-                "metadata": self.metadata}
+        d: Dict[str, Any] = {
+            "schema": SCHEMA,
+            "name": self.name,
+            "rate": f"{self.rate.numerator}/{self.rate.denominator}",
+            "width": self.width,
+            "height": self.height,
+            "clips": [c.to_dict() for c in self.clips],
+            "metadata": self.metadata,
+        }
+        if self.start_tc_frames:
+            d["start_tc_frames"] = self.start_tc_frames
+        if self.drop_frame:
+            d["drop_frame"] = True
+        if self.audio_tracks:
+            d["audio_tracks"] = [[c.to_dict() for c in tr] for tr in self.audio_tracks]
+        return d
+
+    @classmethod
+    def _clip_from_dict(cls, c: Dict[str, Any]) -> Clip:
+        return Clip(
+            c["media"], c["in"], c["out"], c.get("name"),
+            c.get("audio", True), c.get("video", True),
+            media_tc_start=c.get("media_tc_start", 0),
+            speed=c.get("speed", 1.0),
+            transition_in=c.get("transition_in"),
+            media_width=c.get("media_width"),
+            media_height=c.get("media_height"),
+        )
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "Timeline":
         if d.get("schema") != SCHEMA:
             raise ValueError(f"format de timeline inconnu : {d.get('schema')}")
-        tl = cls(d["name"], d["rate"], d["width"], d["height"], metadata=d.get("metadata", {}))
-        tl.clips = [Clip(c["media"], c["in"], c["out"], c.get("name"), c.get("audio", True), c.get("video", True))
-                    for c in d["clips"]]
+        tl = cls(
+            d["name"], d["rate"], d["width"], d["height"],
+            metadata=d.get("metadata", {}),
+            start_tc_frames=d.get("start_tc_frames", 0),
+            drop_frame=d.get("drop_frame", False),
+            audio_tracks=[[cls._clip_from_dict(c) for c in tr] for tr in (d.get("audio_tracks") or [])],
+        )
+        tl.clips = [cls._clip_from_dict(c) for c in d["clips"]]
         return tl
 
     def save(self, path: Path) -> Path:
@@ -127,41 +273,85 @@ class Timeline:
     def _range(self, start: int, dur: int) -> Dict[str, Any]:
         return {"OTIO_SCHEMA": "TimeRange.1", "duration": self._rt(dur), "start_time": self._rt(start)}
 
+    def _otio_clip(self, c: Clip, media_durations: Dict[str, float]) -> Dict[str, Any]:
+        dur = media_durations.get(c.media)
+        avail = self._range(c.media_tc_start, self.frames(dur)) if dur else None
+        effects = []
+        if abs(c.speed - 1.0) > 1e-4:
+            effects.append({
+                "OTIO_SCHEMA": "LinearTimeWarp.1",
+                "metadata": {},
+                "name": "speed",
+                "effect_name": "LinearTimeWarp",
+                "time_scalar": float(c.speed),
+            })
+        return {
+            "OTIO_SCHEMA": "Clip.2",
+            "metadata": {},
+            "name": c.name,
+            "source_range": self._range(c.src_in, c.source_frames),
+            "effects": effects,
+            "markers": [],
+            "enabled": True,
+            "media_references": {
+                "DEFAULT_MEDIA": {
+                    "OTIO_SCHEMA": "ExternalReference.1",
+                    "metadata": {},
+                    "name": Path(c.media.replace("\\", "/")).name,
+                    "available_range": avail,
+                    "available_image_bounds": None,
+                    "target_url": path_to_file_uri(c.media),
+                }
+            },
+            "active_media_reference_key": "DEFAULT_MEDIA",
+        }
+
     def to_otio(self, media_durations: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
         """`media_durations` (secondes par média) remplit available_range, attendu par certains adaptateurs."""
         media_durations = media_durations or {}
 
-        def available(media: str) -> Optional[Dict[str, Any]]:
-            dur = media_durations.get(media)
-            return self._range(0, self.frames(dur)) if dur else None
-
-        def track(kind: str) -> Dict[str, Any]:
+        def track(kind: str, track_name: str, clip_list: Sequence[Clip]) -> Dict[str, Any]:
             children = []
-            for c in self.clips:
+            for c in clip_list:
                 if (kind == "Video" and not c.has_video) or (kind == "Audio" and not c.has_audio):
                     children.append({"OTIO_SCHEMA": "Gap.1", "metadata": {}, "name": "", "effects": [],
                                      "markers": [], "enabled": True, "source_range": self._range(0, c.frames)})
                     continue
-                children.append({
-                    "OTIO_SCHEMA": "Clip.2", "metadata": {}, "name": c.name,
-                    "source_range": self._range(c.src_in, c.frames), "effects": [], "markers": [], "enabled": True,
-                    "media_references": {"DEFAULT_MEDIA": {
-                        "OTIO_SCHEMA": "ExternalReference.1", "metadata": {}, "name": Path(c.media).name,
-                        "available_range": available(c.media), "available_image_bounds": None,
-                        "target_url": Path(c.media).resolve().as_uri()}},
-                    "active_media_reference_key": "DEFAULT_MEDIA"})
-            return {"OTIO_SCHEMA": "Track.1", "metadata": {}, "name": "V1" if kind == "Video" else "A1",
+                if kind == "Video" and c.transition_in:
+                    tr_f = max(1, int(c.transition_in.get("frames", 12)))
+                    half = tr_f // 2
+                    children.append({
+                        "OTIO_SCHEMA": "Transition.1",
+                        "metadata": {},
+                        "name": c.transition_in.get("type", "SMPTE_Dissolve"),
+                        "transition_type": "SMPTE_Dissolve",
+                        "in_offset": self._rt(half),
+                        "out_offset": self._rt(tr_f - half),
+                    })
+                children.append(self._otio_clip(c, media_durations))
+            return {"OTIO_SCHEMA": "Track.1", "metadata": {}, "name": track_name,
                     "source_range": None, "effects": [], "markers": [], "enabled": True, "children": children,
                     "kind": kind}
-        return {"OTIO_SCHEMA": "Timeline.1", "metadata": {"video-kit": {"exporte_le": now_iso(), **self.metadata}},
-                "name": self.name, "global_start_time": None,
-                "tracks": {"OTIO_SCHEMA": "Stack.1", "metadata": {}, "name": "tracks", "source_range": None,
-                           "effects": [], "markers": [], "enabled": True,
-                           "children": [track("Video"), track("Audio")]}}
+
+        tracks = [track("Video", "V1", self.clips), track("Audio", "A1", self.clips)]
+        for idx, extra_tr in enumerate(self.audio_tracks, 2):
+            tracks.append(track("Audio", f"A{idx}", extra_tr))
+
+        return {
+            "OTIO_SCHEMA": "Timeline.1",
+            "metadata": {"video-kit": {"exporte_le": now_iso(), **self.metadata}},
+            "name": self.name,
+            "global_start_time": self._rt(self.start_tc_frames) if self.start_tc_frames else None,
+            "tracks": {
+                "OTIO_SCHEMA": "Stack.1", "metadata": {}, "name": "tracks",
+                "source_range": None, "effects": [], "markers": [], "enabled": True,
+                "children": tracks,
+            },
+        }
 
     @classmethod
     def from_otio(cls, data: Dict[str, Any], width: int = 1920, height: int = 1080) -> "Timeline":
-        """Relit la piste vidéo d'un fichier OTIO (le nôtre ou un autre logiciel) : plans à références externes."""
+        """Relit une timeline OTIO (y compris URIs Windows `file:///C:/...`, transitions, vitesses)."""
         if data.get("OTIO_SCHEMA", "").split(".")[0] != "Timeline":
             raise ValueError("ce fichier n'est pas une timeline OTIO")
         tracks = [t for t in data["tracks"]["children"] if t.get("kind") == "Video"]
@@ -169,8 +359,14 @@ class Timeline:
             raise ValueError("aucune piste vidéo")
         rate = None
         clips: List[Clip] = []
+        pending_transition: Optional[Dict[str, Any]] = None
         for item in tracks[0]["children"]:
             schema = item["OTIO_SCHEMA"].split(".")[0]
+            if schema == "Transition":
+                in_f = round((item.get("in_offset") or {}).get("value", 6))
+                out_f = round((item.get("out_offset") or {}).get("value", 6))
+                pending_transition = {"type": item.get("transition_type", "SMPTE_Dissolve"), "frames": in_f + out_f}
+                continue
             sr = item.get("source_range")
             if schema != "Clip" or not sr:
                 raise ValueError(f"élément non pris en charge dans la piste : {item['OTIO_SCHEMA']}")
@@ -180,35 +376,47 @@ class Timeline:
                 raise ValueError("cadences mélangées dans la piste")
             refs = item.get("media_references") or {"DEFAULT_MEDIA": item.get("media_reference")}
             ref = refs[item.get("active_media_reference_key", "DEFAULT_MEDIA")]
-            url = urlparse(ref["target_url"])
-            media = unquote(url.path) if url.scheme == "file" else ref["target_url"]
+            media = uri_to_path(ref["target_url"])
             start, dur = round(sr["start_time"]["value"]), round(sr["duration"]["value"])
-            clips.append(Clip(media, start, start + dur, item.get("name")))
-        return cls(data.get("name", "timeline"), rate or 30, width, height, clips)
+            speed = 1.0
+            for eff in item.get("effects") or []:
+                if eff.get("effect_name") == "LinearTimeWarp" and eff.get("time_scalar"):
+                    speed = float(eff["time_scalar"])
+            clips.append(Clip(media, start, start + dur, item.get("name"), speed=speed, transition_in=pending_transition))
+            pending_transition = None
+        gs = data.get("global_start_time")
+        start_tc = round(gs["value"]) if isinstance(gs, dict) and gs.get("value") is not None else 0
+        return cls(data.get("name", "timeline"), rate or 30, width, height, clips, start_tc_frames=start_tc)
 
     # ------------------------------------------------------------------ EDL CMX 3600
     def _tc(self, frames: int) -> str:
-        fps = int(round(float(self.rate)))  # timecode non-drop : base entière
+        fps = max(1, int(round(float(self.rate))))
+        sep = ";" if self.drop_frame else ":"
         f = frames % fps
         s = frames // fps
-        return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}:{f:02d}"
+        return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}{sep}{f:02d}"
 
     def to_edl(self) -> str:
-        lines = [f"TITLE: {self.name[:70]}", "FCM: NON-DROP FRAME", ""]
-        rec = 0
+        lines = [f"TITLE: {self.name[:70]}", f"FCM: {'DROP FRAME' if self.drop_frame else 'NON-DROP FRAME'}", ""]
+        rec = self.start_tc_frames
         for i, c in enumerate(self.clips, 1):
-            # bobine : 8 caractères alphanumériques tirés du nom de fichier (même règle que l'adaptateur OTIO)
-            reel = "".join(ch for ch in Path(c.media).name if ch.isascii() and ch.isalnum())[:8] or "AX"
+            reel = "".join(ch for ch in Path(c.media.replace("\\", "/")).name if ch.isascii() and ch.isalnum())[:8] or "AX"
             chan = "B" if c.has_audio and c.has_video else ("V" if c.has_video else "A")
-            lines.append(f"{i:03d}  {reel:<8} {chan:<5} C        {self._tc(c.src_in)} {self._tc(c.src_out)} "
+            src_a = c.media_tc_start + c.src_in
+            src_b = c.media_tc_start + c.src_out
+            tr_kind = f"D    {int(c.transition_in.get('frames', 12)):03d}" if c.transition_in else "C       "
+            lines.append(f"{i:03d}  {reel:<8} {chan:<5} {tr_kind} {self._tc(src_a)} {self._tc(src_b)} "
                          f"{self._tc(rec)} {self._tc(rec + c.frames)}")
-            lines.append(f"* FROM CLIP NAME: {Path(c.media).name}")
-            lines.append(f"* FROM CLIP: {Path(c.media).resolve().as_uri()}")
+            if abs(c.speed - 1.0) > 1e-4:
+                lines.append(f"M2   {reel:<8} {round(float(self.rate) * c.speed, 1):06.1f}  {self._tc(src_a)}")
+            clip_name = Path(c.media.replace("\\", "/")).name
+            lines.append(f"* FROM CLIP NAME: {clip_name}")
+            lines.append(f"* FROM CLIP: {path_to_file_uri(c.media)}")
             lines.append("")
             rec += c.frames
         return "\n".join(lines)
 
-    # ------------------------------------------------------------------ FCPXML 1.8 (forme écrite par l'adaptateur OTIO)
+    # ------------------------------------------------------------------ FCPXML 1.8
     def _ft(self, frames: int) -> str:
         """Temps FCPXML exact : multiple de la durée d'une image."""
         t = Fraction(frames) / self.rate
@@ -221,26 +429,71 @@ class Timeline:
         fd = Fraction(1) / self.rate
         ET.SubElement(res, "format", id="r0", width=str(self.width), height=str(self.height),
                       frameDuration=f"{fd.numerator}/{fd.denominator}s", name="video-kit")
+        fmt_ids: Dict[Tuple[int, int], str] = {(self.width, self.height): "r0"}
         assets: Dict[str, str] = {}
-        for c in self.clips:
+        asset_fmt: Dict[str, str] = {}
+
+        def _reg_asset(c: Clip, clip_pool: Sequence[Clip]) -> str:
             if c.media in assets:
-                continue
+                return assets[c.media]
+            fmt_id = "r0"
+            if c.media_width and c.media_height:
+                key = (c.media_width, c.media_height)
+                if key not in fmt_ids:
+                    fmt_id = f"rf{len(fmt_ids)}"
+                    fmt_ids[key] = fmt_id
+                    ET.SubElement(res, "format", id=fmt_id, width=str(c.media_width), height=str(c.media_height),
+                                  frameDuration=f"{fd.numerator}/{fd.denominator}s",
+                                  name=f"vk-{c.media_width}x{c.media_height}")
+                else:
+                    fmt_id = fmt_ids[key]
             aid = f"r{len(assets) + 1}"
             assets[c.media] = aid
+            asset_fmt[c.media] = fmt_id
             dur = media_durations.get(c.media)
-            dur_frames = max(self.frames(dur) if dur else 0, max(x.src_out for x in self.clips if x.media == c.media))
-            ET.SubElement(res, "asset", id=aid, name=Path(c.media).stem, start="0s", duration=self._ft(dur_frames),
-                          hasVideo="1" if c.has_video else "0", hasAudio="1" if c.has_audio else "0", format="r0",
-                          src=Path(c.media).resolve().as_uri())
+            dur_frames = max(self.frames(dur) if dur else 0,
+                             max((x.src_out for x in clip_pool if x.media == c.media), default=c.src_out))
+            tc_start = self._ft(c.media_tc_start) if c.media_tc_start else "0s"
+            ET.SubElement(res, "asset", id=aid, name=Path(c.media.replace("\\", "/")).stem,
+                          start=tc_start, duration=self._ft(dur_frames),
+                          hasVideo="1" if c.has_video else "0", hasAudio="1" if c.has_audio else "0",
+                          format=fmt_id, src=path_to_file_uri(c.media))
+            return aid
+
+        all_clips = list(self.clips) + [c for tr in self.audio_tracks for c in tr]
+        for c in all_clips:
+            _reg_asset(c, all_clips)
+
         lib = ET.SubElement(root, "library")
         ev = ET.SubElement(lib, "event", name="video-kit")
         pr = ET.SubElement(ev, "project", name=self.name)
-        seq = ET.SubElement(pr, "sequence", format="r0", duration=self._ft(self.duration_frames), tcStart="0s",
-                            tcFormat="NDF")
+        tc_fmt = "DF" if self.drop_frame else "NDF"
+        seq = ET.SubElement(pr, "sequence", format="r0", duration=self._ft(self.duration_frames),
+                            tcStart=self._ft(self.start_tc_frames), tcFormat=tc_fmt)
         spine = ET.SubElement(seq, "spine")
-        for c, rec in zip(self.clips, self.record_starts()):
-            ET.SubElement(spine, "asset-clip", ref=assets[c.media], name=c.name, offset=self._ft(rec),
-                          start=self._ft(c.src_in), duration=self._ft(c.frames), format="r0", tcFormat="NDF")
+        for idx, (c, rec) in enumerate(zip(self.clips, self.record_starts())):
+            if c.transition_in:
+                tr_f = max(1, int(c.transition_in.get("frames", 12)))
+                ET.SubElement(spine, "transition", name="Cross Dissolve",
+                              offset=self._ft(self.start_tc_frames + rec), duration=self._ft(tr_f))
+            ac = ET.SubElement(spine, "asset-clip", ref=assets[c.media], name=c.name,
+                               offset=self._ft(self.start_tc_frames + rec),
+                               start=self._ft(c.media_tc_start + c.src_in),
+                               duration=self._ft(c.frames),
+                               format=asset_fmt[c.media], tcFormat=tc_fmt)
+            if abs(c.speed - 1.0) > 1e-4:
+                tm = ET.SubElement(ac, "timeMap")
+                ET.SubElement(tm, "timept", time="0s", value=self._ft(c.media_tc_start + c.src_in), interp="linear")
+                ET.SubElement(tm, "timept", time=self._ft(c.frames), value=self._ft(c.media_tc_start + c.src_out), interp="linear")
+            if idx == 0 and self.audio_tracks:
+                for lane_idx, extra_tr in enumerate(self.audio_tracks, 1):
+                    lane_off = 0
+                    for ac_extra in extra_tr:
+                        ET.SubElement(ac, "asset-clip", ref=assets[ac_extra.media], name=ac_extra.name,
+                                      lane=f"-{lane_idx}", offset=self._ft(lane_off),
+                                      start=self._ft(ac_extra.media_tc_start + ac_extra.src_in),
+                                      duration=self._ft(ac_extra.frames))
+                        lane_off += ac_extra.frames
         ET.indent(root) if hasattr(ET, "indent") else None
         return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n' + ET.tostring(root, encoding="unicode") + "\n"
 
@@ -263,14 +516,19 @@ class Timeline:
         for n, c in enumerate(self.clips):
             i = idx[c.media]
             a, b = self.seconds(c.src_in), self.seconds(c.src_out)
-            dur = float(b - a)
-            # trim en secondes exactes (image de début incluse, image de fin exclue), puis cadence et format communs
-            parts.append(f"[{i}:v]trim=start={float(a):.6f}:end={float(b):.6f},setpts=PTS-STARTPTS,fps={rate},"
-                         f"scale={self.width}:{self.height}:force_original_aspect_ratio=decrease,"
-                         f"pad={self.width}:{self.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,"
-                         f"trim=end_frame={c.frames}[v{n}]")
+            dur = float(b - a) / c.speed
+            pts_expr = f"(PTS-STARTPTS)/{c.speed:.6f}" if abs(c.speed - 1.0) > 1e-4 else "PTS-STARTPTS"
+            if c.has_video:
+                parts.append(f"[{i}:v]trim=start={float(a):.6f}:end={float(b):.6f},setpts={pts_expr},fps={rate},"
+                             f"scale={self.width}:{self.height}:force_original_aspect_ratio=decrease,"
+                             f"pad={self.width}:{self.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,"
+                             f"trim=end_frame={c.frames}[v{n}]")
+            else:
+                parts.append(f"color=c=black:s={self.width}x{self.height}:r={rate},format=yuv420p,"
+                             f"trim=end_frame={c.frames}[v{n}]")
             if c.has_audio:
-                parts.append(f"[{i}:a]atrim=start={float(a):.6f}:end={float(b):.6f},asetpts=PTS-STARTPTS,"
+                atempo = f",atempo={max(0.5, min(2.0, c.speed)):.4f}" if abs(c.speed - 1.0) > 1e-4 else ""
+                parts.append(f"[{i}:a]atrim=start={float(a):.6f}:end={float(b):.6f},asetpts=PTS-STARTPTS{atempo},"
                              f"aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur={dur:.6f},"
                              f"atrim=end={dur:.6f}[a{n}]")
             else:

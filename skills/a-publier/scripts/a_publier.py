@@ -109,15 +109,18 @@ APPLE_VOICE_MARK = 'video-kit:voix-systeme-apple:usage-personnel-non-commercial'
 
 
 def voix_apple(video):
-    """Vrai si le fichier porte le marqueur des rendus `video-kit realiser` lus par la voix système Apple (say),
-    dont la licence macOS (§2.F) exclut la publication et tout usage commercial."""
+    """Vrai si le fichier porte le marqueur des rendus `video-kit realiser` lus par une voix non publiable
+    (voix système Apple §2.F ou voix à droits RESTRICTED / UNKNOWN / BLOCKED)."""
     try:
         out = subprocess.check_output(
             [find_program('ffprobe'), '-v', 'error', '-show_entries', 'format_tags=comment', '-of', 'csv=p=0',
              str(video)], text=True)
     except Exception:
         return False
-    return APPLE_VOICE_MARK in out
+    if APPLE_VOICE_MARK in out:
+        return True
+    m = re.search(r'video-kit:voix:([a-z0-9_-]+):(RESTRICTED|UNKNOWN|BLOCKED)', out)
+    return m is not None
 
 
 # ---------------------------------------------------------------- chaîne

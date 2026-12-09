@@ -1,61 +1,34 @@
 ---
 name: remotion-best-practices
-description: Best practices for Remotion - Video creation in React
-metadata:
-  tags: remotion, video, react, animation, composition
+description: >
+  Bonnes pratiques Remotion (React / TypeScript vidéo) — skill locale sous licence MIT.
+  À charger uniquement si React / Remotion est explicitement demandé (`motion-remotion`) ;
+  sinon, utiliser `/hyperframes` par défaut.
 ---
 
-## When to use
+# Remotion — guide de production sûr (skill locale MIT)
 
-Use this skills whenever you are dealing with Remotion code to obtain the domain-specific knowledge.
+> Rédigée localement pour `kit-montage-video` sous licence **MIT**. Les fichiers de règles
+> tiers (`remotion-dev/skills`, dépôt sans licence explicite) ont été retirés de la redistribution.
 
-## Captions
+## 1. Quand utiliser Remotion vs HyperFrames
+- **Par défaut** : `/hyperframes` couvre le motion design HTML/CSS/JS sous licence Apache-2.0.
+- **Remotion** : uniquement lorsque l'utilisateur demande explicitement React / Remotion.
 
-When dealing with captions or subtitles, load the [./rules/subtitles.md](./rules/subtitles.md) file for more information.
+## 2. Licence commerciale Remotion (obligatoire à vérifier)
+- `@remotion/cli` et `@remotion/mcp` sont soumis à la **Remotion License** (non open-source pour les entreprises).
+- Gratuit pour les particuliers et entreprises de **3 salariés ou moins**.
+- **Licence entreprise payante obligatoire** au-delà de 3 salariés (même pour usage interne).
 
-## Using FFmpeg
+## 3. Documentation officielle à jour (sans redistribution)
+- Interroger le serveur MCP épinglé **`remotion-documentation`** (`@remotion/mcp@4.0.539`), configuré par `video-kit install`.
+- Pour obtenir la skill upstream directement chez Remotion (installation directe utilisateur, non redistribuée par ce kit) :
+  - `npx skills add remotion-dev/skills` ou `npx remotion skills add` (en vérifiant les termes du dépôt cible).
 
-For some video operations, such as trimming videos or detecting silence, FFmpeg should be used. Load the [./rules/ffmpeg.md](./rules/ffmpeg.md) file for more information.
-
-## Audio visualization
-
-When needing to visualize audio (spectrum bars, waveforms, bass-reactive effects), load the [./rules/audio-visualization.md](./rules/audio-visualization.md) file for more information.
-
-## Sound effects
-
-When needing to use sound effects, load the [./rules/sound-effects.md](./rules/sound-effects.md) file for more information.
-
-## How to use
-
-Read individual rule files for detailed explanations and code examples:
-
-- [rules/3d.md](rules/3d.md) - 3D content in Remotion using Three.js and React Three Fiber
-- [rules/animations.md](rules/animations.md) - Fundamental animation skills for Remotion
-- [rules/assets.md](rules/assets.md) - Importing images, videos, audio, and fonts into Remotion
-- [rules/audio.md](rules/audio.md) - Using audio and sound in Remotion - importing, trimming, volume, speed, pitch
-- [rules/calculate-metadata.md](rules/calculate-metadata.md) - Dynamically set composition duration, dimensions, and props
-- [rules/can-decode.md](rules/can-decode.md) - Check if a video can be decoded by the browser using Mediabunny
-- [rules/charts.md](rules/charts.md) - Chart and data visualization patterns for Remotion (bar, pie, line, stock charts)
-- [rules/compositions.md](rules/compositions.md) - Defining compositions, stills, folders, default props and dynamic metadata
-- [rules/extract-frames.md](rules/extract-frames.md) - Extract frames from videos at specific timestamps using Mediabunny
-- [rules/fonts.md](rules/fonts.md) - Loading Google Fonts and local fonts in Remotion
-- [rules/get-audio-duration.md](rules/get-audio-duration.md) - Getting the duration of an audio file in seconds with Mediabunny
-- [rules/get-video-dimensions.md](rules/get-video-dimensions.md) - Getting the width and height of a video file with Mediabunny
-- [rules/get-video-duration.md](rules/get-video-duration.md) - Getting the duration of a video file in seconds with Mediabunny
-- [rules/gifs.md](rules/gifs.md) - Displaying GIFs synchronized with Remotion's timeline
-- [rules/images.md](rules/images.md) - Embedding images in Remotion using the Img component
-- [rules/light-leaks.md](rules/light-leaks.md) - Light leak overlay effects using @remotion/light-leaks
-- [rules/lottie.md](rules/lottie.md) - Embedding Lottie animations in Remotion
-- [rules/measuring-dom-nodes.md](rules/measuring-dom-nodes.md) - Measuring DOM element dimensions in Remotion
-- [rules/measuring-text.md](rules/measuring-text.md) - Measuring text dimensions, fitting text to containers, and checking overflow
-- [rules/sequencing.md](rules/sequencing.md) - Sequencing patterns for Remotion - delay, trim, limit duration of items
-- [rules/tailwind.md](rules/tailwind.md) - Using TailwindCSS in Remotion
-- [rules/text-animations.md](rules/text-animations.md) - Typography and text animation patterns for Remotion
-- [rules/timing.md](rules/timing.md) - Interpolation curves in Remotion - linear, easing, spring animations
-- [rules/transitions.md](rules/transitions.md) - Scene transition patterns for Remotion
-- [rules/transparent-videos.md](rules/transparent-videos.md) - Rendering out a video with transparency
-- [rules/trimming.md](rules/trimming.md) - Trimming patterns for Remotion - cut the beginning or end of animations
-- [rules/videos.md](rules/videos.md) - Embedding videos in Remotion - trimming, volume, speed, looping, pitch
-- [rules/parameters.md](rules/parameters.md) - Make a video parametrizable by adding a Zod schema
-- [rules/maps.md](rules/maps.md) - Add a map using Mapbox and animate it
-- [rules/voiceover.md](rules/voiceover.md) - Adding AI-generated voiceover to Remotion compositions using ElevenLabs TTS
+## 4. Garde-fous du kit sur un projet Remotion
+1. **Télémétrie coupée** : conserver `REMOTION_DISABLE_TELEMETRY=1` (vérifié par `video-kit doctor`).
+2. **Coûts** : ne jamais appeler de service TTS/vidéo payant (ElevenLabs, Lambdas cloud) sans budget (`video-kit budget`) ni accord humain explicite.
+3. **Voix & médias** : utiliser une voix publiable vérifiée (`video-kit voix fournisseurs`) et vérifier les droits des médias importés.
+4. **Rendu déterministe** : vérifier la durée, les FPS exacts, le format `yuv420p` et la sonie `-14 LUFS` avec :
+   - `video-kit qc <export.mp4> --brief <youtube|shorts|tiktok> [--srt <fichier.srt>] [--commercial]`
+   - puis inspection visuelle par `watch-video`.

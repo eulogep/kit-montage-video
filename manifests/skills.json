@@ -139,18 +139,17 @@
       "known_gaps": []
     },
     "remotion-best-practices": {
-      "origin": "upstream",
-      "upstream": "remotion-skills",
-      "license": "NON DÉCLARÉE upstream — redistribution à valider",
-      "role": "Bonnes pratiques Remotion (vidéo en React).",
+      "origin": "local",
+      "license": "MIT",
+      "role": "Bonnes pratiques Remotion (vidéo en React) : skill locale clean-room MIT renvoyant au MCP officiel @remotion/mcp (sans redistribuer remotion-dev/skills).",
       "triggers": ["Remotion", "React video"],
       "tools": ["node", "npx remotion"],
       "writes": ["dossier du projet"],
-      "network": "npm",
+      "network": "npm / MCP remotion-documentation",
       "cost": "Remotion License : licence entreprise au-delà de 3 salariés",
       "providers": [],
       "overlaps": ["remotion-superpowers remotion-production", "ECC remotion-video-creation", "MCP remotion-documentation"],
-      "known_gaps": []
+      "known_gaps": ["Les règles détaillées upstream peuvent être installées directement par l'utilisateur (`npx skills add remotion-dev/skills`) ou lues via MCP remotion-documentation."]
     },
     "youtube-marketing": {
       "frontmatter_name": "youtube",

@@ -425,13 +425,22 @@ class TestSBOM(SandboxCase):
         self.assertTrue(audit["ok"], audit["erreurs"])
         self.assertGreaterEqual(audit["resume"]["total_composants"], 90)
         self.assertGreaterEqual(audit["resume"]["avec_sha256"], 70)
-        self.assertIn("remotion-best-practices", audit["resume"]["licences_manquantes"])
+        self.assertEqual(audit["resume"]["licences_manquantes"], [])
         self.assertIn("@remotion/cli", audit["resume"]["licences_attention"])
 
         doc_min = sbom.generate_sbom("minimal")
         audit_min = sbom.verify_sbom(doc_min)
         self.assertTrue(audit_min["ok"], audit_min["erreurs"])
         self.assertLess(audit_min["resume"]["total_composants"], 20)
+
+        # verify_sbom continue de signaler toute licence manquante injectée
+        bad_lic = json.loads(json.dumps(doc_min))
+        bad_lic["components"].append({
+            "bom-ref": "skill:non-licencie", "type": "library", "name": "non-licencie", "version": "1.0",
+            "purl": "pkg:generic/non-licencie@1.0",
+            "properties": [{"name": "video-kit:license_status", "value": "manquante"}],
+        })
+        self.assertIn("non-licencie", sbom.verify_sbom(bad_lic)["resume"]["licences_manquantes"])
 
     def test_verify_sbom_detects_corruption(self):
         doc = sbom.generate_sbom("minimal")
