@@ -34,3 +34,7 @@ installés (FFmpeg, Blender, Remotion…) sont listés dans `docs/LICENSE_AUDIT.
 ## Code propre au kit
 `skills/a-publier`, `skills/watch-video`, `tools/video_kit`, `packaging/`, `bin/`, `install.sh`, `install.ps1`, `tests/`,
 `manifests/` : licence **MIT** (voir [LICENSE](LICENSE)).
+
+
+## Creative reference catalog (P7 pilot)
+Metadata derived from https://github.com/yihui-dev/awesome-opus5-5-videos at 92aee2f586ac0715cb3cbcb6384834f98a33383d. MIT notice: `third_party/licenses/awesome-opus5-5-videos-LICENSE.txt`. Third-party creative works and prompts are not redistributed; their rights remain unverified.
