@@ -273,7 +273,7 @@ class Installer:
         lock = KIT_ROOT / comp["lock"]
         lock_hash = sha256_file(lock)
         marker = dest / "video-kit-lock.sha256"
-        if marker.exists() and marker.read_text().strip() == lock_hash and _venv_python(dest).exists():
+        if marker.exists() and marker.read_text(encoding="utf-8").strip() == lock_hash and _venv_python(dest).exists():
             self._result(cid, PRESENT, "conforme au verrou")
             return
         uv = trusted_which("uv")
@@ -298,7 +298,7 @@ class Installer:
                 shutil.move(str(backup), str(dest))
             self._result(cid, FAILED, _tail(out))
             return
-        marker.write_text(lock_hash + "\n")
+        marker.write_text(lock_hash + "\n", encoding="utf-8")
         self.state.record(self.tx, type="dir", path=str(dest), backup=str(backup) if backup else None)
         self.state.data["components"][cid] = {"lock_sha256": lock_hash, "installed_by_kit": True}
         self._result(cid, OK, f"{dest} (activer : source {dest}/bin/activate)")

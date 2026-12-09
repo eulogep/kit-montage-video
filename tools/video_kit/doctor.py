@@ -81,7 +81,7 @@ def doctor(paths: Optional[Paths] = None, integrity: bool = False, profile: Opti
             marker = dest / "video-kit-lock.sha256"
             from .core import KIT_ROOT
             want = sha256_file(KIT_ROOT / c["lock"])
-            ok = marker.exists() and marker.read_text().strip() == want
+            ok = marker.exists() and marker.read_text(encoding="utf-8").strip() == want
             add(cid, level, ok, "conforme au verrou" if ok else ("absent" if not dest.exists() else "différent du verrou"),
                 "" if ok else "video-kit install")
         elif kind == "skills":

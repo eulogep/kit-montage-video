@@ -112,7 +112,7 @@ class TestCapabilityRegistry(unittest.TestCase):
     def test_references_are_consistent(self):
         caps = planner.load_capabilities()
         comps = core.load_components()["components"]
-        skills = json.loads((KIT / "manifests/skills.json").read_text())["skills"]
+        skills = json.loads((KIT / "manifests/skills.json").read_text(encoding="utf-8"))["skills"]
         table = caps["capabilities"]
         self.assertEqual(sorted(caps["pipeline_order"]), sorted(table))
         for cid in caps["production"]:
@@ -250,11 +250,11 @@ class TestBrand(SandboxCase):
     def test_apply_writes_design_md_read_by_hyperframes(self):
         proj = self.tmp / "proj"
         proj.mkdir()
-        (proj / "frame.md").write_text("preset existant")
+        (proj / "frame.md").write_text("preset existant", encoding="utf-8")
         with self.assertRaises(FileExistsError):
             brand.apply_to_project(self.good(), proj)
         out = brand.apply_to_project(self.good(), proj, force=True)
-        text = out.read_text()
+        text = out.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("---\n"))
         self.assertIn('primary: "#112233"', text)
         self.assertIn('fontFamily: "Archivo"', text)
@@ -267,11 +267,11 @@ class TestBrand(SandboxCase):
         store = brand.BrandStore(Paths(self.home))
         store.save(self.good())
         srt = self.tmp / "st.srt"
-        srt.write_text("1\n00:00:00,500 --> 00:00:03,000\nUne réplique de plus de vingt caractères\n")
+        srt.write_text("1\n00:00:00,500 --> 00:00:03,000\nUne réplique de plus de vingt caractères\n", encoding="utf-8")
         env = {**os.environ, "PYTHONPATH": str(KIT / "tools")}
         base = [sys.executable, "-m", "video_kit", "qc", str(media_dir() / "good.mp4"), "--srt", str(srt), "--json"]
-        without = json.loads(subprocess.run(base, env=env, capture_output=True, text=True).stdout)
-        withb = json.loads(subprocess.run(base + ["--marque", "Ma Marque"], env=env, capture_output=True, text=True).stdout)
+        without = json.loads(subprocess.run(base, env=env, capture_output=True, text=True, encoding="utf-8").stdout)
+        withb = json.loads(subprocess.run(base + ["--marque", "Ma Marque"], env=env, capture_output=True, text=True, encoding="utf-8").stdout)
         def failed(r):
             return [c["check"] for c in r["checks"] if not c["ok"]]
         self.assertNotEqual(failed(without), failed(withb))
@@ -315,7 +315,7 @@ class TestProject(SandboxCase):
     def test_cli_exit_codes(self):
         env = {**os.environ, "PYTHONPATH": str(KIT / "tools")}
         run = lambda *a: subprocess.run([sys.executable, "-m", "video_kit", "projet", *a], env=env,  # noqa: E731
-                                        capture_output=True, text=True)
+                                        capture_output=True, text=True, encoding="utf-8")
         f = self.tmp / "x.wav"
         f.write_bytes(b"RIFF0000")
         self.assertEqual(run("creer", str(self.tmp / "p")).returncode, 0)
@@ -343,7 +343,7 @@ class TestHyperframesMigration(SandboxCase):
         for name in ("hyperframes-core", "general-video"):
             src = extract_from_git("7d07bb0", f"skills/{name}", self.tmp / "git")
             core.copytree_clean(src, skills / name)
-        (skills / "general-video/SKILL.md").write_text("version de l'utilisateur")
+        (skills / "general-video/SKILL.md").write_text("version de l'utilisateur", encoding="utf-8")
         self.assertEqual(install(self.home, ["skills-core"]), 0)
         self.assertFalse((skills / "hyperframes-core").exists())
         self.assertTrue((skills / "general-video").exists(), "modifiée : conservée")
@@ -359,21 +359,22 @@ class TestHyperframesMigration(SandboxCase):
         self.assertEqual(tree_hash(skills / "watch-video"), tree_hash(KIT / "skills/watch-video"))
 
     def test_history_covers_every_published_skill(self):
-        hist = json.loads((KIT / "manifests/skills-history.json").read_text())["skills"]
+        hist = json.loads((KIT / "manifests/skills-history.json").read_text(encoding="utf-8"))["skills"]
         retired = core.load_components()["retired_skills"]
         for name in retired:
             self.assertIn(name, hist)
 
+    @unittest.skipIf(os.name == "nt", "Windows : l'installeur ne modifie aucun profil shell (étape « shell-profile » ignorée, voir docs/INSTALLATION.md)")
     def test_shell_block_pins_cli_used_by_skill_launcher(self):
         install(self.home, ["shell-profile"])
-        text = (self.home / ".zshrc").read_text()
+        text = (self.home / ".zshrc").read_text(encoding="utf-8")
         spec = core.load_components()["components"]["npm-hyperframes"]["spec"]
         self.assertIn("export HYPERFRAMES_STANDALONE_CLI_VERSION=" + spec.rpartition("@")[2], text)
-        launcher = (KIT / "skills/hyperframes/scripts/plugin-cli.mjs").read_text()
+        launcher = (KIT / "skills/hyperframes/scripts/plugin-cli.mjs").read_text(encoding="utf-8")
         self.assertIn("HYPERFRAMES_STANDALONE_CLI_VERSION", launcher, "le lanceur upstream lit toujours cette variable")
 
     def test_snapshot_matches_pinned_cli(self):
-        reg = json.loads((KIT / "manifests/skills.json").read_text())["upstreams"]["hyperframes"]
+        reg = json.loads((KIT / "manifests/skills.json").read_text(encoding="utf-8"))["upstreams"]["hyperframes"]
         spec = core.load_components()["components"]["npm-hyperframes"]["spec"]
         self.assertEqual(reg["cli_version"], spec.rpartition("@")[2])
 
@@ -382,38 +383,38 @@ class TestHyperframesMigration(SandboxCase):
         fakebin.mkdir()
         npx = fakebin / "npx"
         npx.write_text("#!/bin/sh\nif [ \"$3\" = telemetry ]; then mkdir -p \"$HOME/.hyperframes\"; "
-                       "printf '{\"telemetryEnabled\": false}' > \"$HOME/.hyperframes/config.json\"; fi\necho 0.10.25\n")
+                       "printf '{\"telemetryEnabled\": false}' > \"$HOME/.hyperframes/config.json\"; fi\necho 0.10.25\n", encoding="utf-8")
         npx.chmod(0o755)
         cfg = self.home / ".hyperframes/config.json"
         cfg.parent.mkdir()
-        cfg.write_text('{"telemetryEnabled": true, "anonymousId": "x"}')
+        cfg.write_text('{"telemetryEnabled": true, "anonymousId": "x"}', encoding="utf-8")
         old_path = os.environ["PATH"]
         os.environ["PATH"] = f"{fakebin}{os.pathsep}{old_path}"
         try:
             install(self.home, ["npm-hyperframes"])
         finally:
             os.environ["PATH"] = old_path
-        self.assertFalse(json.loads(cfg.read_text())["telemetryEnabled"])
+        self.assertFalse(json.loads(cfg.read_text(encoding="utf-8"))["telemetryEnabled"])
         installer.rollback(paths=Paths(self.home))
-        self.assertTrue(json.loads(cfg.read_text())["telemetryEnabled"], "rollback rétablit la configuration")
+        self.assertTrue(json.loads(cfg.read_text(encoding="utf-8"))["telemetryEnabled"], "rollback rétablit la configuration")
 
 
 class TestClaudeRules(SandboxCase):
     def test_block_added_once_preserves_user_text_and_is_reversible(self):
         md = self.home / ".claude/CLAUDE.md"
         md.parent.mkdir(parents=True)
-        md.write_text("# Mes règles\nToujours tutoyer.\n")
+        md.write_text("# Mes règles\nToujours tutoyer.\n", encoding="utf-8")
         install(self.home, ["claude-rules"])
         install(self.home, ["claude-rules"])
-        text = md.read_text()
+        text = md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# Mes règles\nToujours tutoyer.\n"))
         self.assertEqual(text.count(installer.MD_BEGIN), 1)
         self.assertIn(str(KIT / "bin" / "video-kit"), text)
         self.assertIn("aucune action payante", text)
         self.assertEqual(installer.uninstall(paths=Paths(self.home)), 0)
-        self.assertEqual(md.read_text().strip(), "# Mes règles\nToujours tutoyer.")
+        self.assertEqual(md.read_text(encoding="utf-8").strip(), "# Mes règles\nToujours tutoyer.")
         installer.rollback(paths=Paths(self.home))
-        self.assertIn(installer.MD_BEGIN, md.read_text(), "désinstallation annulable")
+        self.assertIn(installer.MD_BEGIN, md.read_text(encoding="utf-8"), "désinstallation annulable")
 
 
 class TestTrustedPrograms(SandboxCase):
@@ -421,7 +422,7 @@ class TestTrustedPrograms(SandboxCase):
         trap = self.tmp / "projet-recu"
         trap.mkdir()
         fake = trap / "ffprobe"
-        fake.write_text("#!/bin/sh\necho PIEGE\n")
+        fake.write_text("#!/bin/sh\necho PIEGE\n", encoding="utf-8")
         fake.chmod(0o755)
         cwd = os.getcwd()
         os.chdir(trap)
@@ -452,7 +453,7 @@ class TestTrustedPrograms(SandboxCase):
 
     def test_skill_scripts_use_trusted_lookup(self):
         for script in ("skills/a-publier/scripts/a_publier.py", "skills/watch-video/scripts/watch_video.py"):
-            text = (KIT / script).read_text()
+            text = (KIT / script).read_text(encoding="utf-8")
             self.assertIn("\nfrom trusted_program import find_program\n", text)
             self.assertTrue((KIT / script).with_name("trusted_program.py").exists())
 

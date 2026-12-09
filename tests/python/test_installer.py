@@ -59,7 +59,7 @@ class TestProfiles(unittest.TestCase):
                 self.assertTrue(c["url"].startswith("https://"), cid)
 
     def test_python_lock_has_hashes(self):
-        lock = (KIT / "manifests/python/requirements.lock").read_text()
+        lock = (KIT / "manifests/python/requirements.lock").read_text(encoding="utf-8")
         pkgs = [l for l in lock.splitlines() if l and not l.startswith((" ", "#"))]
         self.assertGreater(len(pkgs), 10)
         self.assertEqual(lock.count("--hash=sha256:") >= len(pkgs), True)
@@ -73,7 +73,7 @@ class TestPlatformRequirements(SandboxCase):
                                                 "required_platforms": ["darwin", "linux"],
                                                 "packages": {"brew": "x"}, "check": {"cmd": ["vk-outil-inexistant"]}}
         mpath = self.tmp / "c.json"
-        mpath.write_text(json.dumps(manifest))
+        mpath.write_text(json.dumps(manifest), encoding="utf-8")
         plat = Platform()
         plat.os, plat.pm = os_name, "winget" if os_name == "win32" else "none"
         opts = installer.Options(only=["outil-test"], open_folder=False, manifest=mpath)
@@ -125,7 +125,7 @@ class TestDownload(SandboxCase):
                                                 "url": f"{self.srv.url}/m.bin", "dest": "{models}/m.bin",
                                                 "size": len(self.payload), "sha256": self.sha}
         mpath = self.tmp / "components.json"
-        mpath.write_text(json.dumps(manifest))
+        mpath.write_text(json.dumps(manifest), encoding="utf-8")
         dest = self.home / ".claude/models/m.bin"
         dest.parent.mkdir(parents=True)
         dest.write_bytes(b"corrompu")
@@ -141,7 +141,7 @@ class TestDownload(SandboxCase):
                                                 "url": f"{self.srv.url}/m.bin", "dest": "{models}/m.bin",
                                                 "size": len(self.payload), "sha256": "f" * 64}
         mpath = self.tmp / "components.json"
-        mpath.write_text(json.dumps(manifest))
+        mpath.write_text(json.dumps(manifest), encoding="utf-8")
         self.assertEqual(install(self.home, ["model-test"], manifest=mpath), 2)
 
 
@@ -150,34 +150,34 @@ class TestSkillsInstall(SandboxCase):
         self.assertEqual(install(self.home, ["skills-core"]), 0)
         for name in ("a-publier", "watch-video"):
             self.assertEqual(tree_hash(self.home / ".claude/skills" / name), tree_hash(KIT / "skills" / name))
-        state = json.loads((self.home / ".claude/video-kit/state.json").read_text())
+        state = json.loads((self.home / ".claude/video-kit/state.json").read_text(encoding="utf-8"))
         n_actions = len(state["transactions"][-1]["actions"])
         self.assertEqual(install(self.home, ["skills-core"]), 0)
-        state = json.loads((self.home / ".claude/video-kit/state.json").read_text())
+        state = json.loads((self.home / ".claude/video-kit/state.json").read_text(encoding="utf-8"))
         self.assertEqual(state["transactions"][-1]["actions"], [], "2e passage : aucune action")
         self.assertGreater(n_actions, 0)
 
     def test_skill_modified_outside_kit_is_kept(self):
         install(self.home, ["skills-core"])
         md = self.home / ".claude/skills/watch-video/SKILL.md"
-        md.write_text(md.read_text() + "\n# modifié par l'utilisateur\n")
+        md.write_text(md.read_text(encoding="utf-8") + "\n# modifié par l'utilisateur\n", encoding="utf-8")
         install(self.home, ["skills-core"])
-        self.assertIn("modifié par l'utilisateur", md.read_text())
+        self.assertIn("modifié par l'utilisateur", md.read_text(encoding="utf-8"))
 
     def test_force_replaces_with_backup_outside_skills_dir(self):
         install(self.home, ["skills-core"])
         md = self.home / ".claude/skills/watch-video/SKILL.md"
-        md.write_text("version utilisateur")
+        md.write_text("version utilisateur", encoding="utf-8")
         install(self.home, ["skills-core"], force=True)
-        self.assertNotEqual(md.read_text(), "version utilisateur")
+        self.assertNotEqual(md.read_text(encoding="utf-8"), "version utilisateur")
         saved = list((self.home / ".claude/video-kit/backups").rglob("watch-video/SKILL.md"))
-        self.assertEqual([p.read_text() for p in saved], ["version utilisateur"])
+        self.assertEqual([p.read_text(encoding="utf-8") for p in saved], ["version utilisateur"])
         self.assertFalse(any(".bak" in p.name for p in (self.home / ".claude/skills").iterdir()))
 
     def test_legacy_bak_dirs_are_moved_out(self):
         legacy = self.home / ".claude/skills/hyperframes.bak.1700000000"
         legacy.mkdir(parents=True)
-        (legacy / "SKILL.md").write_text("---\nname: hyperframes\ndescription: x\n---\n")
+        (legacy / "SKILL.md").write_text("---\nname: hyperframes\ndescription: x\n---\n", encoding="utf-8")
         install(self.home, ["skills-core"])
         self.assertFalse(legacy.exists())
         self.assertTrue(list((self.home / ".claude/video-kit/backups").rglob("hyperframes.bak.1700000000")))
@@ -189,59 +189,71 @@ class TestSkillsInstall(SandboxCase):
 
 
 class TestShellProfile(SandboxCase):
+    @unittest.skipIf(os.name == "nt", "Windows : l'installeur ne modifie aucun profil shell (étape « shell-profile » ignorée, voir docs/INSTALLATION.md)")
     def test_block_added_legacy_line_migrated_and_idempotent(self):
         rc = self.home / ".zshrc"
         original = 'export FOO=1\nexport PATH="/opt/homebrew/opt/ffmpeg-full/bin:$PATH"  # ffmpeg-full (kit montage vidéo)\n'
-        rc.write_text(original)
+        rc.write_text(original, encoding="utf-8")
         install(self.home, ["shell-profile"])
-        text = rc.read_text()
+        text = rc.read_text(encoding="utf-8")
         self.assertIn(installer.BLOCK_BEGIN, text)
         self.assertIn("export FOO=1", text)
         self.assertNotIn("# ffmpeg-full (kit montage vidéo)", text, "ancienne ligne migrée dans le bloc")
         self.assertIn("HYPERFRAMES_NO_TELEMETRY=1", text)
         install(self.home, ["shell-profile"])
-        self.assertEqual(rc.read_text(), text)
-        self.assertEqual(rc.read_text().count(installer.BLOCK_BEGIN), 1)
+        self.assertEqual(rc.read_text(encoding="utf-8"), text)
+        self.assertEqual(rc.read_text(encoding="utf-8").count(installer.BLOCK_BEGIN), 1)
 
+    @unittest.skipIf(os.name == "nt", "Windows : l'installeur ne modifie aucun profil shell (étape « shell-profile » ignorée, voir docs/INSTALLATION.md)")
     def test_telemetry_flag_keeps_telemetry(self):
         install(self.home, ["shell-profile"], telemetry=True)
-        self.assertNotIn("HYPERFRAMES_NO_TELEMETRY", (self.home / ".zshrc").read_text())
+        self.assertNotIn("HYPERFRAMES_NO_TELEMETRY", (self.home / ".zshrc").read_text(encoding="utf-8"))
+
+
+    @unittest.skipUnless(os.name == "nt", "comportement propre à Windows")
+    def test_windows_leaves_shell_profiles_untouched(self):
+        install(self.home, ["shell-profile"])
+        for name in (".zshrc", ".bashrc", ".bash_profile"):
+            self.assertFalse((self.home / name).exists(), name)
 
 
 class TestRollbackUninstall(SandboxCase):
     def test_rollback_restores_previous_state_without_deleting(self):
         rc = self.home / ".zshrc"
-        rc.write_text("export FOO=1\n")
+        rc.write_text("export FOO=1\n", encoding="utf-8")
         legacy = self.home / ".claude/skills/old.bak.123"
         legacy.mkdir(parents=True)
         install(self.home, ["skills-core", "shell-profile"])
         md = self.home / ".claude/skills/watch-video/SKILL.md"
-        md.write_text("modif après installation")
+        md.write_text("modif après installation", encoding="utf-8")
         self.assertEqual(installer.rollback(paths=Paths(self.home)), 0)
-        self.assertEqual(rc.read_text(), "export FOO=1\n")
+        self.assertEqual(rc.read_text(encoding="utf-8"), "export FOO=1\n")
         self.assertTrue(legacy.exists(), "ancienne sauvegarde remise en place")
         self.assertFalse((self.home / ".claude/skills/watch-video").exists())
         kept = list((self.home / ".claude/video-kit/backups").rglob("watch-video/SKILL.md"))
-        self.assertEqual([p.read_text() for p in kept], ["modif après installation"],
+        self.assertEqual([p.read_text(encoding="utf-8") for p in kept], ["modif après installation"],
                          "le rollback ne détruit pas les modifications")
         self.assertEqual(installer.rollback(paths=Paths(self.home)), 0, "rien d'autre à annuler")
 
     def test_rollback_of_forced_update_restores_user_version(self):
         install(self.home, ["skills-core"])
         md = self.home / ".claude/skills/watch-video/SKILL.md"
-        md.write_text("version utilisateur")
+        md.write_text("version utilisateur", encoding="utf-8")
         install(self.home, ["skills-core"], force=True)
         installer.rollback(paths=Paths(self.home))
-        self.assertEqual(md.read_text(), "version utilisateur")
+        self.assertEqual(md.read_text(encoding="utf-8"), "version utilisateur")
 
     def test_uninstall_keeps_modified_skills_and_is_reversible(self):
         install(self.home, ["skills-core", "shell-profile"])
         md = self.home / ".claude/skills/a-publier/SKILL.md"
-        md.write_text("perso")
+        md.write_text("perso", encoding="utf-8")
         self.assertEqual(installer.uninstall(paths=Paths(self.home)), 0)
         self.assertFalse((self.home / ".claude/skills/watch-video").exists())
-        self.assertEqual(md.read_text(), "perso", "skill modifiée conservée")
-        self.assertNotIn(installer.BLOCK_BEGIN, (self.home / ".zshrc").read_text())
+        self.assertEqual(md.read_text(encoding="utf-8"), "perso", "skill modifiée conservée")
+        if os.name == "nt":  # aucun profil shell n'est écrit sous Windows
+            self.assertFalse((self.home / ".zshrc").exists())
+        else:
+            self.assertNotIn(installer.BLOCK_BEGIN, (self.home / ".zshrc").read_text(encoding="utf-8"))
         installer.rollback(paths=Paths(self.home))
         self.assertTrue((self.home / ".claude/skills/watch-video/SKILL.md").exists(), "désinstallation annulable")
 
@@ -255,7 +267,7 @@ class TestRollbackUninstall(SandboxCase):
 class TestCli(SandboxCase):
     def _cli(self, *args):
         env = {**os.environ, "PYTHONPATH": str(KIT / "tools")}
-        return subprocess.run([sys.executable, "-m", "video_kit", *args], capture_output=True, text=True, env=env)
+        return subprocess.run([sys.executable, "-m", "video_kit", *args], capture_output=True, text=True, env=env, encoding="utf-8")
 
     def test_dry_run_creates_nothing(self):
         r = self._cli("install", "--profil", "complet", "--dry-run")
@@ -274,8 +286,23 @@ class TestCli(SandboxCase):
 
     def test_uninstall_refuses_without_confirmation_when_not_a_tty(self):
         r = subprocess.run([sys.executable, "-m", "video_kit", "uninstall"], capture_output=True, text=True,
-                           stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONPATH": str(KIT / "tools")})
+                           stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONPATH": str(KIT / "tools")}, encoding="utf-8")
         self.assertEqual(r.returncode, 2)
+
+    def test_uninstall_refuses_when_tty_stdin_hits_eof(self):
+        # Sous Windows, NUL passe pour un terminal : isatty() vrai, puis fin de fichier à la lecture.
+        import io
+        from unittest import mock
+        from video_kit import cli
+
+        class FakeTty(io.StringIO):
+            def isatty(self):
+                return True
+
+        with mock.patch.object(sys, "stdin", FakeTty("")), mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            rc = cli.main(["uninstall"])
+        self.assertEqual(rc, 2)
+        self.assertIn("Refusé", out.getvalue())
 
     def test_doctor_json(self):
         r = self._cli("doctor", "--json", "--profil", "minimal")

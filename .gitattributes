@@ -1,0 +1,26 @@
+# Fins de ligne LF partout, y compris sur un clone Windows (core.autocrlf=true) :
+# les empreintes SHA-256 des skills (doctor --integrite, migration, rollback) et
+# les scripts bash (install.sh, bin/video-kit) dépendent d'un contenu identique sur
+# toutes les plateformes.
+* text=auto eol=lf
+
+# Binaires (jamais convertis).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.wav binary
+*.m4a binary
+*.mp4 binary
+*.mov binary
+*.webm binary
+*.pdf binary
+*.zip binary
+*.onnx binary

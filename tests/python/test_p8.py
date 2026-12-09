@@ -31,7 +31,7 @@ def _make_sample_video(path: Path) -> None:
         "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25:d=1.5",
         "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:d=1.5",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(path),
-    ], capture_output=True, text=True, timeout=60)
+    ], capture_output=True, text=True, timeout=60, encoding="utf-8")
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr[-250:])
 

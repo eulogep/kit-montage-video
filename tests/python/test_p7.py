@@ -51,7 +51,7 @@ def _make_mp4(path: Path, vf_filter: str = "color=c=#2563EB:s=320x180:r=25:d=1.6
         cmd.extend(["-i", str(wav_path), "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(path)])
     else:
         cmd.extend(["-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)])
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, encoding="utf-8")
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr[-300:])
 
@@ -115,7 +115,7 @@ class TestP7ReverseEngineering(unittest.TestCase):
                 "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]",
                 "-map", "[v]", "-map", "3:a", "-shortest",
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(vid),
-            ], capture_output=True, text=True, timeout=60)
+            ], capture_output=True, text=True, timeout=60, encoding="utf-8")
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
             ana = reverse.analyze_video(str(vid), scene_threshold=0.25)
@@ -152,7 +152,7 @@ class TestP7Enhance(unittest.TestCase):
                 ffmpeg, "-y", "-v", "error", "-i", str(master),
                 "-vf", "scale=320:180:flags=bilinear,noise=alls=6:allf=t",
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", str(deg),
-            ], capture_output=True, text=True, timeout=60)
+            ], capture_output=True, text=True, timeout=60, encoding="utf-8")
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
             ana = enhance.analyze_for_enhancement(str(deg))
@@ -193,14 +193,14 @@ class TestP7CLI(unittest.TestCase):
             r1 = subprocess.run(
                 [sys.executable, "-m", "video_kit", "rythme", "analyser", str(wav), "--json"],
                 capture_output=True, text=True, env=env, timeout=30,
-            )
+             encoding="utf-8")
             self.assertEqual(r1.returncode, 0, r1.stderr)
             self.assertAlmostEqual(json.loads(r1.stdout)["bpm"], 120.0, delta=6.0)
 
             r2 = subprocess.run(
                 [sys.executable, "-m", "video_kit", "rythme", "styles", "--json"],
                 capture_output=True, text=True, env=env, timeout=15,
-            )
+             encoding="utf-8")
             self.assertEqual(r2.returncode, 0, r2.stderr)
             self.assertEqual(len(json.loads(r2.stdout)["styles"]), 7)
 

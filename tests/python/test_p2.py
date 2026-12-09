@@ -54,7 +54,7 @@ def p2_media() -> Path:
 def frame_indices(path: Path):
     out = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-vf",
                           "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"],
-                         capture_output=True, text=True).stdout
+                         capture_output=True, text=True, encoding="utf-8").stdout
     return [round((float(v) - 16) / 2) for v in re.findall(r"YAVG=([\d.]+)", out)]
 
 
@@ -95,14 +95,16 @@ class TestTimelineModel(unittest.TestCase):
             pass
 
     def test_otio_roundtrip(self):
-        tl = Timeline("rt", "30000/1001", 640, 360, [Clip("/m/a b.mp4", 3, 33), Clip("/m/c.mp4", 20, 45, has_audio=False)])
-        data = json.loads(json.dumps(tl.to_otio({"/m/a b.mp4": 4.0})))
+        # Chemins absolus de la plateforme (« /m/a b.mp4 » sous POSIX, « D:\\m\\a b.mp4 » sous Windows).
+        a, c = os.path.abspath("/m/a b.mp4"), os.path.abspath("/m/c.mp4")
+        tl = Timeline("rt", "30000/1001", 640, 360, [Clip(a, 3, 33), Clip(c, 20, 45, has_audio=False)])
+        data = json.loads(json.dumps(tl.to_otio({a: 4.0})))
         self.assertEqual(data["OTIO_SCHEMA"], "Timeline.1")
         audio = data["tracks"]["children"][1]["children"]
         self.assertEqual([x["OTIO_SCHEMA"] for x in audio], ["Clip.2", "Gap.1"])
         back = Timeline.from_otio(data, 640, 360)
         self.assertEqual([(c.media, c.src_in, c.src_out) for c in back.clips],
-                         [("/m/a b.mp4", 3, 33), ("/m/c.mp4", 20, 45)])
+                         [(a, 3, 33), (c, 20, 45)])
         self.assertEqual(back.rate, Fraction(30000, 1001))
 
     @unittest.skipUnless(os.environ.get("OTIO_PYTHON"), "OTIO_PYTHON (interpréteur avec opentimelineio) non défini")
@@ -111,9 +113,9 @@ class TestTimelineModel(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         try:
             tl = Timeline("ref", 30, 320, 180, [Clip("/m/a.mp4", 10, 40), Clip("/m/a.mp4", 70, 100)])
-            (tmp / "t.otio").write_text(json.dumps(tl.to_otio({"/m/a.mp4": 4.0})))
-            (tmp / "t.edl").write_text(tl.to_edl())
-            (tmp / "t.fcpxml").write_text(tl.to_fcpxml({"/m/a.mp4": 4.0}))
+            (tmp / "t.otio").write_text(json.dumps(tl.to_otio({"/m/a.mp4": 4.0})), encoding="utf-8")
+            (tmp / "t.edl").write_text(tl.to_edl(), encoding="utf-8")
+            (tmp / "t.fcpxml").write_text(tl.to_fcpxml({"/m/a.mp4": 4.0}), encoding="utf-8")
             code = ("import opentimelineio as o,sys,json\n"
                     "r=[]\n"
                     "for f,kw in (('t.otio',{}),('t.edl',{'rate':30}),('t.fcpxml',{})):\n"
@@ -121,7 +123,7 @@ class TestTimelineModel(unittest.TestCase):
                     "  t=t if isinstance(t,o.schema.Timeline) else t[0]\n"
                     "  r.append([(c.source_range.start_time.to_frames(),c.source_range.duration.to_frames()) for c in t.video_tracks()[0] if isinstance(c,o.schema.Clip)])\n"
                     "print(json.dumps(r))")
-            out = subprocess.run([os.environ["OTIO_PYTHON"], "-c", code, str(tmp)], capture_output=True, text=True)
+            out = subprocess.run([os.environ["OTIO_PYTHON"], "-c", code, str(tmp)], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertEqual(json.loads(out.stdout), [[[10, 30], [70, 30]]] * 3)
         finally:
@@ -324,7 +326,7 @@ class TestCaptions(unittest.TestCase):
             for f in files.values():
                 out = tmp / (Path(f).suffix[1:] + ".srt")
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, str(out)], check=True)
-                self.assertEqual(out.read_text().count("-->"), len(cues), f)
+                self.assertEqual(out.read_text(encoding="utf-8").count("-->"), len(cues), f)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -377,9 +379,9 @@ class TestWatchVideoMeasures(SandboxCase):
         out = self.tmp / "wv"
         r = subprocess.run([sys.executable, str(KIT / "skills/watch-video/scripts/watch_video.py"),
                             str(p2_media() / "plans.mp4"), "--out", str(out), "--no-transcript", "--sans-cache"],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr)
-        m = json.loads((out / "manifest.json").read_text())
+        m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
         cuts = m["plans_debuts_s"] + [c["t"] for c in m["coupes_probables_non_comptees"]]
         for t in (2.0, 4.0):
             self.assertTrue(any(abs(c - t) < 0.25 for c in cuts), (t, cuts))

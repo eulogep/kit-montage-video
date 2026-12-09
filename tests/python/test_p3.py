@@ -173,7 +173,7 @@ class GenerationTests(SandboxCase):
     def setUp(self):
         super().setUp()
         self.wf = self.tmp / "wf.json"
-        self.wf.write_text(json.dumps(WF))
+        self.wf.write_text(json.dumps(WF), encoding="utf-8")
         self.servers = []
 
     def tearDown(self):
@@ -198,7 +198,7 @@ class GenerationTests(SandboxCase):
         with self.assertRaisesRegex(ValueError, "sans emplacement"):
             G.fill(wf, {"prompt": "x", "graine": 1, "autre": 2})
         ui = self.tmp / "ui.json"
-        ui.write_text(json.dumps({"nodes": [], "links": []}))
+        ui.write_text(json.dumps({"nodes": [], "links": []}), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "format API"):
             G.load_workflow(ui)
         self.assertEqual(G.parse_values(["graine=7", "cfg=1.5", "prompt=a=b"]), {"graine": 7, "cfg": 1.5, "prompt": "a=b"})
@@ -242,7 +242,7 @@ class GenerationTests(SandboxCase):
         f = Path(res["fichiers"][0]["fichier"])
         self.assertEqual(f.parent, out.resolve())
         self.assertTrue(f.read_bytes().startswith(b"\x89PNG-fake-"))
-        prov = json.loads(Path(str(f) + ".provenance.json").read_text())
+        prov = json.loads(Path(str(f) + ".provenance.json").read_text(encoding="utf-8"))
         self.assertTrue(prov["genere_par_ia"])
         self.assertEqual(prov["valeurs"], {"prompt": "un chat", "graine": 3})
         self.assertTrue(prov["serveur_local"])
@@ -308,11 +308,11 @@ class DirectorUnitTests(SandboxCase):
     def film(self, scenes, voix="aucune", marque=None, **brief):
         root = self.tmp / "film"
         D.create(root, "Essai", "youtube", marque, brief.pop("duree", None))
-        b = json.loads((root / "brief.json").read_text())
+        b = json.loads((root / "brief.json").read_text(encoding="utf-8"))
         b["voix"]["moteur"] = voix
         b.update(brief)
-        (root / "brief.json").write_text(json.dumps(b))
-        (root / "script.json").write_text(json.dumps({"schema": D.SCRIPT_SCHEMA, "scenes": scenes}))
+        (root / "brief.json").write_text(json.dumps(b), encoding="utf-8")
+        (root / "script.json").write_text(json.dumps({"schema": D.SCRIPT_SCHEMA, "scenes": scenes}), encoding="utf-8")
         return D.Film(root)
 
     def test_create_refuses_overwrite(self):
@@ -399,7 +399,7 @@ class DirectorUnitTests(SandboxCase):
             D.add_feedback(f, "  ")
         script = f.script()
         script["scenes"][0]["duree_s"] = 1.5
-        f.script_path.write_text(json.dumps(script))
+        f.script_path.write_text(json.dumps(script), encoding="utf-8")
         D._update_feedback_after_render(f, script, 2)
         st = {r["id"]: r["statut"] for r in f.retours()}
         self.assertEqual(st[r1["id"]], "a_verifier")
@@ -415,7 +415,7 @@ class DirectorUnitTests(SandboxCase):
         f = self.film([{"id": "a", "narration": "<script>alert(1)</script>", "texte_ecran": "<b>x</b>", "duree_s": 3,
                         "visuel": {"type": "couleur", "couleur": "#123456"}}])
         res = D.storyboard(f)
-        doc = Path(res["storyboard"]).read_text()
+        doc = Path(res["storyboard"]).read_text(encoding="utf-8")
         self.assertNotIn("<script>alert", doc)
         self.assertIn("&lt;script&gt;", doc)
         self.assertIn("#123456", doc)
@@ -426,10 +426,10 @@ class DirectorRenderTests(SandboxCase):
     def make(self, voix, scenes):
         root = self.tmp / "film"
         D.create(root, "Rendu", "youtube", None, None, "fr")
-        b = json.loads((root / "brief.json").read_text())
+        b = json.loads((root / "brief.json").read_text(encoding="utf-8"))
         b["voix"]["moteur"] = voix
-        (root / "brief.json").write_text(json.dumps(b))
-        (root / "script.json").write_text(json.dumps({"schema": D.SCRIPT_SCHEMA, "scenes": scenes}))
+        (root / "brief.json").write_text(json.dumps(b), encoding="utf-8")
+        (root / "script.json").write_text(json.dumps({"schema": D.SCRIPT_SCHEMA, "scenes": scenes}), encoding="utf-8")
         return D.Film(root)
 
     def test_render_silent_exact_frames_cache_and_compare(self):
@@ -444,7 +444,7 @@ class DirectorRenderTests(SandboxCase):
         self.assertEqual([s["images"] for s in r1["scenes"]], [30, 45, 21])
         out = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v", "-show_entries",
                               "stream=nb_read_frames,width,height", "-of", "json", r1["fichiers"]["video"]],
-                             capture_output=True, text=True, check=True).stdout
+                             capture_output=True, text=True, check=True, encoding="utf-8").stdout
         st = json.loads(out)["streams"][0]
         self.assertEqual((int(st["nb_read_frames"]), st["width"], st["height"]), (96, 1920, 1080))
         self.assertTrue(any("motion indisponible" in a for a in r1["alertes"]))
@@ -455,7 +455,7 @@ class DirectorRenderTests(SandboxCase):
         r2 = D.render(f)
         self.assertEqual(r2["scenes_recalculees"], 0)
         scenes[0]["duree_s"] = 2.0
-        f.script_path.write_text(json.dumps({"schema": D.SCRIPT_SCHEMA, "scenes": scenes}))
+        f.script_path.write_text(json.dumps({"schema": D.SCRIPT_SCHEMA, "scenes": scenes}), encoding="utf-8")
         r3 = D.render(f)
         self.assertEqual(r3["scenes_recalculees"], 1)
         cmp = D.compare(f)
@@ -480,13 +480,13 @@ class DirectorRenderTests(SandboxCase):
             onset = next(j for j in range(max(0, i - 15), i + 50) if env[j] > -40) * 0.01
             self.assertLess(abs(onset - c["start"]), 0.05, c)
         streams = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name:stream_tags=language",
-                                  "-of", "csv=p=0", r["fichiers"]["video"]], capture_output=True, text=True).stdout
+                                  "-of", "csv=p=0", r["fichiers"]["video"]], capture_output=True, text=True, encoding="utf-8").stdout
         self.assertIn("mov_text,fra", streams)
         self.assertAlmostEqual(r["sonie"]["lufs"], -14.0, delta=0.5)
         self.assertIn(r["qc"]["code"], (0, 1))
         # licence des voix système Apple : marqueur dans le fichier, alerte, publication non autorisée
         tags = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=comment", "-of", "csv=p=0",
-                               r["fichiers"]["video"]], capture_output=True, text=True).stdout
+                               r["fichiers"]["video"]], capture_output=True, text=True, encoding="utf-8").stdout
         self.assertIn(D.APPLE_VOICE_MARK, tags)
         self.assertFalse(r["publication_autorisee_voix"])
         self.assertTrue(any("licence macOS" in a for a in r["alertes"]))
@@ -500,7 +500,7 @@ class APublierAppleVoiceTests(SandboxCase):
         import os
         import sys
         return subprocess.run([sys.executable, str(self.SCRIPT), *args], capture_output=True, text=True,
-                              env=os.environ.copy())
+                              env=os.environ.copy(), encoding="utf-8")
 
     def test_apple_voice_render_refused_unless_replaced(self):
         v = self.tmp / "maquette.mp4"
@@ -540,7 +540,7 @@ class YoutubeMarketingTests(unittest.TestCase):
             t = p.read_text(encoding="utf-8")
             if any(w in t for w in self.WRITE_TOOLS):
                 self.assertRegex(t, r"(?i)confirmation", f"écriture sans confirmation : {p.relative_to(KIT)}")
-        self.assertNotIn("no manual review needed", (self.ROOT / "sub-skills" / "batch-seo.md").read_text())
+        self.assertNotIn("no manual review needed", (self.ROOT / "sub-skills" / "batch-seo.md").read_text(encoding="utf-8"))
 
     def test_reference_figures_flagged(self):
         for p in (self.ROOT / "references").glob("*.md"):

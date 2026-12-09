@@ -239,7 +239,7 @@ def _synth_segment_piper(text: str, model_path: Path, work: Path, speed: float =
     import subprocess
     proc = subprocess.run(
         [piper_exe, "--model", str(model_path), "--length_scale", str(length_scale), "--output_file", str(raw)],
-        input=text, text=True, capture_output=True, timeout=180,
+        input=text, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=180,
     )
     if proc.returncode != 0 or not raw.is_file():
         raise RuntimeError(f"piper a échoué : {proc.stderr.strip()[-200:]}")

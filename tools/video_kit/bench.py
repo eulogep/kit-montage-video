@@ -257,7 +257,7 @@ def run_benchmarks(paths: Optional[Paths] = None, seconds: int = 30, model: Opti
             def _do_whisper() -> Dict[str, Any]:
                 out_base = work / f"tr-{time.monotonic_ns()}"
                 rr = timed(["whisper-cli", "-m", str(model), "-f", str(wav), "-l", "en", "-otxt", "-of", str(out_base)])
-                txt = Path(str(out_base) + ".txt").read_text(errors="replace") if Path(str(out_base) + ".txt").exists() else ""
+                txt = Path(str(out_base) + ".txt").read_text(encoding="utf-8", errors="replace") if Path(str(out_base) + ".txt").exists() else ""
                 rr["wer_vs_script"] = word_error_rate(SPEECH, txt)
                 return rr
 

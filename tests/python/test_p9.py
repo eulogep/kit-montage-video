@@ -87,7 +87,7 @@ class BuildTests(SandboxCase):
         root.mkdir()
         _write_sb(root)
         AN.create(root, "Test")
-        self.assertEqual(json.loads((root / "storyboard.json").read_text())["name"], "Test Anim")
+        self.assertEqual(json.loads((root / "storyboard.json").read_text(encoding="utf-8"))["name"], "Test Anim")
         with self.assertRaises(AN.AnimationError):
             AN.create(root, "Test")
         with self.assertRaises(AN.AnimationError):
@@ -111,7 +111,7 @@ class VoiceTests(SandboxCase):
         root, aud = self._project_with_audio()
         res = AN.voice(root, audio_dir=aud, lead=0.2, tail=0.3)
         self.assertEqual(res["repliques"], 2)                     # la carte titre muette n'a pas de voix
-        pj = json.loads(Path(res["projet_studio"]).read_text())
+        pj = json.loads(Path(res["projet_studio"]).read_text(encoding="utf-8"))
         d = [s["duration"] for s in pj["scenes"]]
         self.assertEqual(d, [1.5, 3.0, 2.5])                       # 0,2 + voix + 0,3 ; carte titre inchangée
         mix, sr = _samples(Path(res["voix_off"]))
@@ -132,7 +132,7 @@ class VoiceTests(SandboxCase):
     def test_edited_line_marks_voice_stale(self):
         root, aud = self._project_with_audio()
         AN.voice(root, audio_dir=aud)
-        sb = json.loads((root / "storyboard.json").read_text())
+        sb = json.loads((root / "storyboard.json").read_text(encoding="utf-8"))
         sb["scenes"][2]["line"] = "A different sentence now."
         _write_sb(root, sb)
         built = AN.build(root)
@@ -210,7 +210,7 @@ class RealRenderTests(SandboxCase):
         self.assertTrue(Path(str(out) + ".provenance.json").is_file())
         import subprocess
         pix = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                              "stream=pix_fmt", "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout
+                              "stream=pix_fmt", "-of", "csv=p=0", str(out)], capture_output=True, text=True, encoding="utf-8").stdout
         self.assertEqual(pix.strip(), "yuv420p")
         self.assertLessEqual(prov["sonie"]["apres"]["true_peak"], -1.0)
 

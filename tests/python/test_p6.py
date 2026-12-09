@@ -22,7 +22,7 @@ def _cli(home: Path, *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "VIDEO_KIT_HOME": str(home), "PYTHONPATH": str(KIT / "tools"),
            "PYTHONDONTWRITEBYTECODE": "1"}
     import sys
-    return subprocess.run([sys.executable, "-m", "video_kit", *args], capture_output=True, text=True, env=env)
+    return subprocess.run([sys.executable, "-m", "video_kit", *args], capture_output=True, text=True, env=env, encoding="utf-8")
 
 
 class HardwareAndEMPTests(SandboxCase):
@@ -245,7 +245,7 @@ class ResolveAndComfyAndQCTests(SandboxCase):
                      "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "{{prompt}}"}}}
             wf_bad = {"4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "absent.safetensors"}}}
             wfp = self.tmp / "wf.json"
-            wfp.write_text(json.dumps(wf_ok))
+            wfp.write_text(json.dumps(wf_ok), encoding="utf-8")
             pf = generation.preflight_check(wf_ok, url, self.tmp / "out")
             self.assertTrue(pf["ok"], pf)
             pf_bad = generation.preflight_check(wf_bad, url, self.tmp / "out")

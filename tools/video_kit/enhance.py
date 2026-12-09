@@ -208,18 +208,20 @@ def _run_ffmpeg_enhance(
     preview_seconds: Optional[float] = None,
     overwrite: bool = False,
     protected: Sequence[Path] = (),
+    cwd: Optional[Path] = None,
 ) -> Dict[str, Any]:
     ffmpeg = trusted_which("ffmpeg")
     if not ffmpeg:
         raise FileNotFoundError("ffmpeg introuvable")
     safe_dest(dst, [src] + list(protected), overwrite=overwrite)
     dst.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [ffmpeg, "-y" if overwrite else "-n", "-v", "error", "-nostdin", "-i", str(src)]
+    i_src, o_dst = (src.resolve(), dst.resolve()) if cwd else (src, dst)
+    cmd = [ffmpeg, "-y" if overwrite else "-n", "-v", "error", "-nostdin", "-i", str(i_src)]
     if preview_seconds is not None and preview_seconds > 0:
         cmd.extend(["-t", f"{float(preview_seconds):.3f}"])
-    cmd.extend(["-vf", vf, *_video_codec_args(), "-pix_fmt", "yuv420p", "-c:a", "copy", str(dst)])
+    cmd.extend(["-vf", vf, *_video_codec_args(), "-pix_fmt", "yuv420p", "-c:a", "copy", str(o_dst)])
     t0 = time.perf_counter()
-    rc, err = run(cmd, timeout=1800)
+    rc, err = run(cmd, timeout=1800, cwd=cwd)
     elapsed = round(time.perf_counter() - t0, 3)
     if rc != 0:
         raise RuntimeError(f"échec {operation} : {err.strip()[-300:]}")
@@ -313,17 +315,20 @@ def stabilize(
             raise FileNotFoundError("ffmpeg introuvable")
         safe_dest(p_dst, [p_src] + list(protected), overwrite=overwrite)
         with tempfile.TemporaryDirectory(prefix="vk-vidstab-") as td:
-            trf = Path(td) / "transforms.trf"
-            cmd1 = [ffmpeg, "-y", "-v", "error", "-nostdin", "-i", str(p_src)]
+            # Nom relatif + cwd : un chemin absolu dans un filtre casse l'analyse du graphe
+            # (« C: » sous Windows, « : » « , » « ' » ailleurs) ; aucun échappement à maintenir.
+            trf = "transforms.trf"
+            cmd1 = [ffmpeg, "-y", "-v", "error", "-nostdin", "-i", str(p_src.resolve())]
             if preview_seconds and preview_seconds > 0:
                 cmd1.extend(["-t", f"{float(preview_seconds):.3f}"])
             cmd1.extend(["-vf", f"vidstabdetect=shakiness=5:accuracy=10:result={trf}", "-f", "null", "-"])
-            rc1, err1 = run(cmd1, timeout=900)
+            rc1, err1 = run(cmd1, timeout=900, cwd=Path(td))
             if rc1 != 0:
                 raise RuntimeError(f"échec vidstabdetect : {err1[-250:]}")
             return _run_ffmpeg_enhance(
                 p_src, p_dst, f"vidstabtransform=smoothing=15:input={trf}", "stabiliser",
                 {"moteur": "ffmpeg-vidstab"}, preview_seconds=preview_seconds, overwrite=True, protected=protected,
+                cwd=Path(td),
             )
     if engs["ffmpeg-deshake"]["disponible"]:
         return _run_ffmpeg_enhance(

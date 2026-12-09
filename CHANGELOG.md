@@ -1,5 +1,23 @@
 # Journal des modifications
 
+## 3.2.0-p9.1 — 2026-12-09 (branche `video-agent-os/p9-consolidation`, tag avant : `restore/pre-p9-consolidation`)
+
+### Corrigé (Windows — 19 échecs du CI depuis P8)
+- **Encodage** : lectures/écritures de texte et sorties de sous-processus en UTF-8 explicite (`doctor`, `installer`,
+  `core.run`, `bench`, Piper, `a-publier`, `watch-video`) ; sous Windows, la valeur par défaut cp1252 produisait du
+  texte illisible (« dÃ©pense ») ou un `stdout` vide. Les tests lisent et écrivent aussi en UTF-8 explicite
+  (sans `PYTHONUTF8`, qui masquerait ces défauts).
+- **Fins de ligne** : `.gitattributes` (`eol=lf`) ; un clone Windows en CRLF changeait les empreintes SHA-256 des
+  skills (`doctor --integrite`, migration, rollback) et cassait `install.sh`.
+- **Stabilisation** (`ameliorer stabiliser`, vidstab) : fichier de transformations passé en nom relatif avec un
+  dossier de travail ; le chemin absolu `C:\…` cassait l'analyse du filtre ffmpeg.
+- **Confirmation** (`uninstall`, `_confirm`) : sous Windows, `NUL` se présente comme un terminal ; une fin de
+  fichier vaut désormais refus (code 2) au lieu d'une erreur (code 1).
+- **Tests propres à Unix** ignorés sous Windows avec leur raison (profil shell : l'installeur n'en modifie aucun
+  sous Windows ; `install.sh` : Windows passe par `install.ps1`) ; ils restent exécutés sous macOS et Linux.
+  Ajouts : refus sur fin de fichier, profils shell intacts sous Windows, scripts extraits en LF ; test OTIO avec
+  des chemins absolus de la plateforme.
+
 ## 3.2.0-p9 — 2026-12-09 (branche `video-agent-os/p9-animation`, tag avant P9 : `restore/pre-p9`)
 
 ### Ajouté

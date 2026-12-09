@@ -146,11 +146,11 @@ class DiscoveryTests(SandboxCase):
         # un brief.json étranger (autre schéma) n'est pas un film
         other = self.tmp / "racine" / "autre"
         other.mkdir()
-        (other / "brief.json").write_text('{"schema": "autre/1"}')
+        (other / "brief.json").write_text('{"schema": "autre/1"}', encoding="utf-8")
         # un film rangé dans les rendus d'un autre film n'est pas exploré
         nested = f1 / "rendus" / "copie"
         nested.mkdir(parents=True)
-        (nested / "brief.json").write_text((f1 / "brief.json").read_text())
+        (nested / "brief.json").write_text((f1 / "brief.json").read_text(encoding="utf-8"), encoding="utf-8")
         # un film rangé dans un projet est trouvé ; une copie dans un dossier technique (silver) ne l'est pas
         FilmBuilder(self.tmp / "racine" / "b" / "projet" / "films").film("teaser", SCENES)
         FilmBuilder(self.tmp / "racine" / "b" / "projet" / "silver").film("copie", SCENES)
@@ -168,7 +168,7 @@ class ReadOnlyTests(SandboxCase):
         fb = FilmBuilder(ws)
         f = fb.film("film", SCENES)
         fb.fake_render(f)
-        (f / "retours.json").write_text(json.dumps([{"id": 1, "scene": "a", "note": "x", "statut": "ouvert"}]))
+        (f / "retours.json").write_text(json.dumps([{"id": 1, "scene": "a", "note": "x", "statut": "ouvert"}]), encoding="utf-8")
         p = Project.create(ws / "projet", "P")
         src = self.tmp / "src.bin"
         src.write_bytes(b"abc" * 100)
@@ -210,16 +210,16 @@ class ActionRuleTests(SandboxCase):
 
     def test_render_states(self):
         ok = self.fb.film("ok", SCENES, titre="Ok")
-        (ok / "storyboard.html").write_text("x")
+        (ok / "storyboard.html").write_text("x", encoding="utf-8")
         self.fb.fake_render(ok, qc_code=1)
         nc = self.fb.film("nc", SCENES, titre="NonConforme")
-        (nc / "storyboard.html").write_text("x")
+        (nc / "storyboard.html").write_text("x", encoding="utf-8")
         self.fb.fake_render(nc, qc_code=2)
         apple = self.fb.film("apple", SCENES, titre="Apple")
-        (apple / "storyboard.html").write_text("x")
+        (apple / "storyboard.html").write_text("x", encoding="utf-8")
         self.fb.fake_render(apple, qc_code=0, voix_ok=False)
         old = self.fb.film("old", SCENES, titre="Perime")
-        (old / "storyboard.html").write_text("x")
+        (old / "storyboard.html").write_text("x", encoding="utf-8")
         self.fb.fake_render(old, qc_code=2, fresh=False)
         s = self.snap(ok, nc, apple, old)
         self.assertEqual([p for p, _ in messages(s, "Ok")], [T.P_SUGGESTION])
@@ -234,13 +234,13 @@ class ActionRuleTests(SandboxCase):
     def test_storyboard_stale_and_feedback(self):
         f = self.fb.film("f", SCENES, titre="Retours")
         sb = f / "storyboard.html"
-        sb.write_text("x")
+        sb.write_text("x", encoding="utf-8")
         os.utime(sb, (1_000_000_000, 1_000_000_000))  # plus ancien que le script
         self.fb.fake_render(f, qc_code=0)
         (f / "retours.json").write_text(json.dumps([
             {"id": 1, "scene": "a", "note": "<b>trop long</b>", "statut": "ouvert"},
             {"id": 2, "scene": None, "note": "titre", "statut": "a_verifier"},
-            {"id": 3, "scene": "b", "note": "ok", "statut": "clos"}]))
+            {"id": 3, "scene": "b", "note": "ok", "statut": "clos"}]), encoding="utf-8")
         s = self.snap(f)
         msgs = {m for _, m in messages(s, "Retours")}
         self.assertIn("storyboard à (re)faire puis à faire valider", msgs)
@@ -284,7 +284,7 @@ class ActionRuleTests(SandboxCase):
         src = self.tmp / "s.bin"
         src.write_bytes(b"x" * 50)
         mont.import_media(src)
-        (mont.root / "silver" / "m001.sans-silences.timeline.json").write_text("{}")
+        (mont.root / "silver" / "m001.sans-silences.timeline.json").write_text("{}", encoding="utf-8")
         T.register(mont.root, "projet")
         s = T.collect()
         self.assertEqual(messages(s, "Vide"), [(T.P_A_FAIRE, "aucun média importé")])
@@ -320,7 +320,7 @@ class ActionRuleTests(SandboxCase):
     def test_unreadable_film_is_reported_not_hidden(self):
         f = self.fb.film("casse", SCENES, titre="Casse")
         T.register(f, "film")
-        (f / "brief.json").write_text("{cassé")
+        (f / "brief.json").write_text("{cassé", encoding="utf-8")
         s = T.collect()
         self.assertEqual(s["introuvables"], [])
         self.assertEqual([e["chemin"] for e in s["erreurs"]], [str(f.resolve())])
@@ -346,7 +346,7 @@ class PageTests(SandboxCase):
         fb = FilmBuilder(self.tmp / "dossier avec espace")
         f = fb.film("f", SCENES, titre=evil)
         video = fb.fake_render(f)
-        (f / "retours.json").write_text(json.dumps([{"id": 1, "scene": "a", "note": evil, "statut": "ouvert"}]))
+        (f / "retours.json").write_text(json.dumps([{"id": 1, "scene": "a", "note": evil, "statut": "ouvert"}]), encoding="utf-8")
         store = BrandStore()
         b = template(evil[:40], "test")
         b["couleurs"].update(fond="#FFFFFF", texte="#000000")

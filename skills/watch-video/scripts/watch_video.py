@@ -49,7 +49,7 @@ def run(cmd, **kw):
     exe = cmd[0] if os.path.isabs(cmd[0]) else trouve(cmd[0])
     if not exe:
         return subprocess.CompletedProcess(cmd, 127, '', f'{cmd[0]} introuvable')
-    return subprocess.run([exe, *cmd[1:]], capture_output=True, text=True, errors='replace', **kw)
+    return subprocess.run([exe, *cmd[1:]], capture_output=True, text=True, encoding='utf-8', errors='replace', **kw)
 
 
 def probe(src):
@@ -369,12 +369,12 @@ def main():
     cache_utilise = []
 
     if not a.sans_cache and (cache / 'plans.json').exists():
-        plans = json.loads((cache / 'plans.json').read_text())['plans']
+        plans = json.loads((cache / 'plans.json').read_text(encoding='utf-8'))['plans']
         cache_utilise.append('plans')
     else:
         plans = detecter_plans(src, a.seuil_scene)
         cache.mkdir(parents=True, exist_ok=True)
-        (cache / 'plans.json').write_text(json.dumps({'seuil': a.seuil_scene, 'plans': plans}))
+        (cache / 'plans.json').write_text(json.dumps({'seuil': a.seuil_scene, 'plans': plans}), encoding='utf-8')
 
     hook = min(a.hook, duree)
     planches = planches_hook(src, work / 'hook', hook, a.hook_fps)

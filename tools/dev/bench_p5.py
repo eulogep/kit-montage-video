@@ -31,7 +31,7 @@ def ff(*args: str) -> None:
 
 
 def vk(*args: str, env: dict) -> subprocess.CompletedProcess:
-    return subprocess.run([str(BIN), *args], env=env, capture_output=True, text=True)
+    return subprocess.run([str(BIN), *args], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def build(work: Path, env: dict) -> dict:

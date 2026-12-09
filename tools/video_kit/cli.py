@@ -82,10 +82,11 @@ def _cmd_rollback(a: argparse.Namespace) -> int:
 def _cmd_uninstall(a: argparse.Namespace) -> int:
     from .installer import uninstall
     if not a.dry_run and not a.oui:
-        if not sys.stdin.isatty():
+        rep = _ask("Retirer les composants installés par le kit ? [o/N] ")
+        if rep is None:
             print("Refusé : ajouter --oui pour confirmer (ou --dry-run pour voir ce qui serait retiré).")
             return 2
-        if input("Retirer les composants installés par le kit ? [o/N] ").strip().lower() not in ("o", "oui", "y"):
+        if rep not in ("o", "oui", "y"):
             return 1
     return uninstall(remove_models=a.modeles, remove_packages=a.paquets, force=a.force, dry_run=a.dry_run)
 
@@ -207,10 +208,22 @@ def _cmd_profiles(_a: argparse.Namespace) -> int:
 def _confirm(a: argparse.Namespace, question: str) -> bool:
     if getattr(a, "oui", False):
         return True
-    if not sys.stdin.isatty():
+    rep = _ask(question + " [o/N] ")
+    if rep is None:
         print("Refusé : ajouter --oui pour confirmer.")
         return False
-    return input(question + " [o/N] ").strip().lower() in ("o", "oui", "y")
+    return rep in ("o", "oui", "y")
+
+
+def _ask(prompt: str) -> Optional[str]:
+    """Réponse en minuscules, ou None sans terminal interactif. Sous Windows, NUL passe pour un
+    terminal (isatty() vrai) : une fin de fichier à la lecture compte donc aussi comme « pas de terminal »."""
+    if not sys.stdin or not sys.stdin.isatty():
+        return None
+    try:
+        return input(prompt).strip().lower()
+    except EOFError:
+        return None
 
 
 def _cmd_plan(a: argparse.Namespace) -> int:

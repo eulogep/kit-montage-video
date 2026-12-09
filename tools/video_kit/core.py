@@ -306,7 +306,7 @@ def run(cmd: Sequence[str], timeout: int = 600, env: Optional[Dict[str, str]] = 
         cmd[0] = exe
     preexec = _make_preexec(max_cpu_s, nice)
     kw: Dict[str, Any] = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT,
-                          "text": True, "errors": "replace",
+                          "text": True, "encoding": "utf-8", "errors": "replace",
                           "env": {**os.environ, **(env or {})}, "cwd": cwd}
     if os.name == "posix":
         kw["start_new_session"] = True

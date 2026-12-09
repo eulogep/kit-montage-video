@@ -28,7 +28,7 @@ from video_kit.memory import Memory, MemoryError_
 
 def _cli(home: Path, *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "VIDEO_KIT_HOME": str(home), "PYTHONPATH": str(KIT / "tools")}
-    return subprocess.run([sys.executable, "-m", "video_kit", *args], capture_output=True, text=True, env=env)
+    return subprocess.run([sys.executable, "-m", "video_kit", *args], capture_output=True, text=True, env=env, encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------- sécurité
@@ -147,7 +147,7 @@ class TestSecurityHardening(SandboxCase):
         self.assertIn("délai dépassé", out)
         # Attendre brièvement que le noyau nettoie le petit-fils
         self.assertTrue(pid_file.exists())
-        child_pid = int(pid_file.read_text().strip())
+        child_pid = int(pid_file.read_text(encoding="utf-8").strip())
         alive = True
         for _ in range(20):
             try:
@@ -163,6 +163,7 @@ class TestSecurityHardening(SandboxCase):
                 pass
         self.assertFalse(alive, "le sous-processus enfant doit être tué avec son groupe au timeout")
 
+    @unittest.skipIf(os.name == "nt", "Windows : l'installeur ne modifie aucun profil shell (étape « shell-profile » ignorée, voir docs/INSTALLATION.md)")
     def test_remotion_telemetry_disabled_and_respects_flag(self):
         opts = installer.Options(only=["shell-profile"], open_folder=False)
         installer.Installer(opts, paths=Paths(self.home)).run()
@@ -501,7 +502,7 @@ class TestPackaging(SandboxCase):
         env["VIDEO_KIT_HOME"] = str(self.home)
         for cmd in (["--version"], ["registry"], ["sbom", "--verifier", "--profil", "minimal"]):
             r = subprocess.run([sys.executable, "-m", "video_kit", *cmd], capture_output=True, text=True,
-                               env=env, cwd=str(self.tmp))
+                               env=env, cwd=str(self.tmp), encoding="utf-8")
             self.assertEqual(r.returncode, 0, f"{cmd}: {r.stdout}\n{r.stderr}")
 
     def test_homebrew_formula_generation_and_validation(self):
@@ -576,7 +577,7 @@ class TestWatchVideoRhythm(SandboxCase):
             # Bout en bout via watch_video.py
             out = self.tmp / "watch-out"
             r = subprocess.run([sys.executable, str(self.SCRIPT), str(v120), "--out", str(out), "--no-transcript"],
-                               capture_output=True, text=True, env=os.environ.copy())
+                               capture_output=True, text=True, env=os.environ.copy(), encoding="utf-8")
             self.assertEqual(r.returncode, 0, r.stderr)
             m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
             self.assertAlmostEqual(m["rythme_audio"]["bpm_estime"], 120.0, delta=2.0)

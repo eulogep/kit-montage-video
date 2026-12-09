@@ -17,7 +17,7 @@ from video_kit.core import tree_hash  # noqa: E402
 
 
 def commits():
-    out = subprocess.check_output(["git", "-C", str(KIT), "rev-list", "--reverse", "HEAD", "--", "skills"], text=True)
+    out = subprocess.check_output(["git", "-C", str(KIT), "rev-list", "--reverse", "HEAD", "--", "skills"], text=True, encoding="utf-8")
     return out.split()
 
 

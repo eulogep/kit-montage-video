@@ -68,7 +68,7 @@ def duree(fichier):
     try:
         s = float(subprocess.check_output(
             [find_program('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(fichier)],
-            text=True).strip())
+            text=True, encoding='utf-8', errors='replace').strip())
         return f'{int(s // 60)}:{int(s % 60):02d}'
     except Exception:
         return '?'
@@ -78,7 +78,7 @@ def resolution(fichier):
     try:
         return subprocess.check_output(
             [find_program('ffprobe'), '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
-             '-of', 'csv=s=x:p=0', str(fichier)], text=True).strip().replace('x', '×')
+             '-of', 'csv=s=x:p=0', str(fichier)], text=True, encoding='utf-8', errors='replace').strip().replace('x', '×')
     except Exception:
         return '?'
 
@@ -95,13 +95,13 @@ def controle_qualite(video, srt=None):
     extra = ['qc', str(video), '--brief', 'youtube'] + (['--srt', str(srt)] if srt else [])
     if kit and (kit / 'tools' / 'video_kit').is_dir():
         env = {**os.environ, 'PYTHONPATH': str(kit / 'tools')}
-        r = subprocess.run([sys.executable, '-m', 'video_kit', *extra], capture_output=True, text=True, env=env)
+        r = subprocess.run([sys.executable, '-m', 'video_kit', *extra], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
         return r.returncode, (r.stdout + r.stderr).strip()
     try:
         vk = find_program('video-kit')
     except FileNotFoundError:
         return None, 'contrôle qualité indisponible (kit non installé avec video-kit)'
-    r = subprocess.run([vk, *extra], capture_output=True, text=True)
+    r = subprocess.run([vk, *extra], capture_output=True, text=True, encoding='utf-8', errors='replace')
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -114,7 +114,7 @@ def voix_apple(video):
     try:
         out = subprocess.check_output(
             [find_program('ffprobe'), '-v', 'error', '-show_entries', 'format_tags=comment', '-of', 'csv=p=0',
-             str(video)], text=True)
+             str(video)], text=True, encoding='utf-8', errors='replace')
     except Exception:
         return False
     if APPLE_VOICE_MARK in out:
