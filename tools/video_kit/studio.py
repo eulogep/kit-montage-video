@@ -214,14 +214,22 @@ def _render_studio_html(token: str) -> str:
     --btn-fg: {lt['btn_fg']}; --ok: {lt['ok']}; --warn: {lt['warn']}; --err: {lt['err']};
   }}
   * {{ box-sizing: border-box; }}
-  body {{ margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.45; }}
+  body {{ display: flex; flex-direction: column; min-height: 100vh; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.45; }}
   @media (prefers-reduced-motion: reduce) {{ * {{ transition: none !important; animation: none !important; }} }}
   header {{ display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); gap: 12px; flex-wrap: wrap; }}
   h1 {{ font-size: 1.05rem; margin: 0; }}
   .badge {{ font-size: .78rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }}
-  main {{ display: grid; grid-template-columns: 310px 1fr 340px; gap: 14px; padding: 14px; max-width: 1480px; margin: 0 auto; }}
+  main {{ flex: 1; display: grid; grid-template-columns: 310px 1fr 340px; gap: 14px; padding: 14px; width: 100%; max-width: 1480px; margin: 0 auto; }}
   @media (max-width: 1024px) {{ main {{ grid-template-columns: 1fr; }} }}
-  section.card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }}
+  section.card {{ display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }}
+  .grow {{ flex: 1; }}
+  .shortcuts {{ white-space: nowrap; }}
+  @media (max-width: 1180px) {{ .shortcuts {{ display: none; }} }}
+  .player-empty {{ display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 160px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: .88rem; padding: 12px; }}
+  .player-wrap video {{ display: none; }}
+  .player-wrap.has-media video {{ display: block; }}
+  .player-wrap.has-media .player-empty {{ display: none; }}
+  .author-row label {{ margin-top: 0; align-self: center; }}
   h2 {{ font-size: .95rem; margin: 0 0 10px 0; }}
   label {{ display: block; font-size: .82rem; color: var(--muted); margin-top: 8px; }}
   input, select, textarea, button {{ font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }}
@@ -233,7 +241,7 @@ def _render_studio_html(token: str) -> str:
   .list-item {{ padding: 8px; border: 1px solid var(--border); border-radius: 6px; margin-top: 6px; font-size: .85rem; }}
   .list-item button {{ padding: 4px 8px; font-size: .78rem; margin-top: 4px; }}
   video {{ width: 100%; max-height: 360px; background: #000; border-radius: 8px; }}
-  pre.log {{ background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: .8rem; overflow: auto; max-height: 220px; white-space: pre-wrap; }}
+  pre.log {{ flex: 1; min-height: 120px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: .8rem; overflow: auto; max-height: 50vh; white-space: pre-wrap; margin-bottom: 0; }}
   .status-banner {{ font-size: .82rem; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); margin-top: 8px; }}
   .ok {{ color: var(--ok); }} .warn {{ color: var(--warn); }} .err {{ color: var(--err); }}
   .kbd {{ font-family: monospace; font-size: .75rem; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; }}
@@ -245,10 +253,10 @@ def _render_studio_html(token: str) -> str:
     <h1>Video Agent OS Studio <span class="badge">v{ver} · Local-first · Budget 0 € par défaut</span></h1>
   </div>
   <div class="row" style="margin-top:0">
-    <span class="badge">Raccourcis : <span class="kbd">Espace</span>/<span class="kbd">J</span>/<span class="kbd">K</span>/<span class="kbd">L</span> vidéo · <span class="kbd">M</span> son · <span class="kbd">/</span> demande · <span class="kbd">Ctrl+Z</span> annuler</span>
+    <span class="badge shortcuts">Raccourcis : <span class="kbd">Espace</span>/<span class="kbd">J</span>/<span class="kbd">K</span>/<span class="kbd">L</span> vidéo · <span class="kbd">M</span> son · <span class="kbd">/</span> demande · <span class="kbd">Ctrl+Z</span> annuler</span>
     <button type="button" id="undoBtn">Annuler</button>
     <button type="button" id="redoBtn">Rétablir</button>
-    <button type="button" id="themeBtn">Thème clair/sombre</button>
+    <button type="button" id="themeBtn" aria-label="Basculer thème clair ou sombre">Thème</button>
   </div>
 </header>
 <main>
@@ -258,6 +266,7 @@ def _render_studio_html(token: str) -> str:
       <button type="button" id="refreshBtn">Actualiser</button>
     </div>
     <div id="projectsList" aria-live="polite"><p class="badge">Chargement…</p></div>
+    <p id="projectsHint" style="font-size:.8rem;color:var(--muted);margin:6px 0 0 0">Liste = projets déjà vus par le kit (« video-kit tableau »). Vos dossiers ailleurs n'y figurent qu'une fois créés ou importés comme projet.</p>
     <label for="projectSelect">Projet actif</label>
     <select id="projectSelect"></select>
     <div class="row">
@@ -287,7 +296,7 @@ def _render_studio_html(token: str) -> str:
     <div class="row">
       <button type="button" id="silencesBtn" title="Supprimer les blancs trop longs dans silver/">Couper les silences</button>
       <button type="button" id="cleanAudioBtn" title="Débruiter et normaliser à -14 LUFS dans gold/">Nettoyer le son</button>
-      <button type="button" id="enhancePrevBtn" title="Aperçu restauration 3 secondes dans silver/">Aperçu amélioration 3 s</button>
+      <button type="button" id="enhancePrevBtn" title="Réduit le bruit de l'image, ajuste légèrement le contraste et la netteté sur 3 secondes ; copie dans silver/, l'original n'est pas touché">Aperçu image nettoyée (3 s)</button>
       <button type="button" id="qcBtn" title="Vérifier lisibilité, durée, sonie et format">Contrôle qualité</button>
     </div>
     <details style="margin-top:8px">
@@ -296,10 +305,11 @@ def _render_studio_html(token: str) -> str:
       <select id="presetSelect"><option value="youtube">YouTube (16:9)</option><option value="shorts">Shorts (9:16)</option><option value="tiktok">TikTok (9:16)</option></select>
     </details>
     <div id="statusBanner" class="status-banner" role="status" aria-live="polite">Prêt. Sélectionnez un projet ou un média pour commencer.</div>
-    <div style="margin-top:10px">
+    <div id="playerWrap" class="player-wrap" style="margin-top:10px">
+      <div class="player-empty">Aucun média sélectionné : cliquez « Prévisualiser » sur un média du projet (colonne 1).</div>
       <video id="player" controls preload="metadata"></video>
     </div>
-    <h2>Journal &amp; Décision EAES</h2>
+    <h2 style="margin-top:12px">Résultat de la dernière opération</h2>
     <pre id="outputLog" class="log" aria-live="polite">Aucune opération exécutée pour l'instant.</pre>
   </section>
 
@@ -308,15 +318,17 @@ def _render_studio_html(token: str) -> str:
     <div id="budgetBox" class="list-item">Budget : chargement…</div>
     <label for="commentText">Ajouter une note au timecode actuel du lecteur</label>
     <input id="commentText" type="text" placeholder="Ex : baisser la musique ici">
-    <div class="row">
-      <input id="commentAuthor" type="text" value="Imran" aria-label="Auteur" style="max-width:120px">
+    <div class="row author-row">
+      <label for="commentAuthor">Votre nom</label>
+      <input id="commentAuthor" type="text" value="Imran" style="max-width:140px">
       <button type="button" id="addCommentBtn">Noter au timecode</button>
     </div>
     <div class="row">
       <button type="button" id="approveBtn">Approuver version</button>
       <button type="button" class="primary" id="deliverBtn">Préparer livraison</button>
     </div>
-    <div id="commentsList"></div>
+    <h2 style="margin-top:12px">Retours</h2>
+    <div id="commentsList" class="grow"><p class="badge">Aucun retour pour l'instant.</p></div>
   </section>
 </main>
 <script>
@@ -338,6 +350,15 @@ def _render_studio_html(token: str) -> str:
   let state = {{ projects: [], currentMedia: null, currentVersion: null }};
 
   function setStatus(msg) {{ statusEl.textContent = msg; }}
+  const eur = n => Number(n || 0).toLocaleString('fr-FR', {{ style: 'currency', currency: 'EUR' }});
+  function fmtTc(sec) {{
+    const t = Math.round(Math.max(0, Number(sec) || 0) * 10);
+    const m = Math.floor(t / 600), r = t - m * 600;
+    return m + ':' + String(Math.floor(r / 10)).padStart(2, '0') + ',' + (r % 10);
+  }}
+  const STATUTS = {{ ouvert: 'À corriger', a_verifier: 'À vérifier', resolu: 'Résolu', note: 'Note' }};
+  function authorName() {{ return document.getElementById('commentAuthor').value.trim() || 'Imran'; }}
+  const playerWrap = document.getElementById('playerWrap');
   function show(obj) {{
     out.textContent = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
   }}
@@ -356,7 +377,7 @@ def _render_studio_html(token: str) -> str:
 
   async function loadWorkspace() {{
     const projDir = projSel.value;
-    commentsList.innerHTML = '';
+    commentsList.innerHTML = '<p class="badge">Aucun retour pour l’instant.</p>';
     mediaList.innerHTML = '';
     if (!projDir) return;
     try {{
@@ -374,6 +395,7 @@ def _render_studio_html(token: str) -> str:
         btn.textContent = 'Prévisualiser ' + (m.id || m.nom_origine || m.nom || m.chemin);
         btn.onclick = () => {{
           state.currentMedia = m.chemin_absolu || m.chemin;
+          playerWrap.classList.add('has-media');
           player.src = '/api/media?project=' + encodeURIComponent(projDir) + '&path=' + encodeURIComponent(state.currentMedia);
           setStatus('Média actif : ' + (m.nom_origine || m.id));
         }};
@@ -385,18 +407,19 @@ def _render_studio_html(token: str) -> str:
       const vers = ec.versions || [];
       state.currentVersion = vers.length ? vers[vers.length - 1].version : null;
       const coms = ec.commentaires || [];
+      if (coms.length) commentsList.innerHTML = '';
       coms.forEach(c => {{
         const div = document.createElement('div');
         div.className = 'list-item';
-        const tc = c.timestamp_s != null ? ('@ ' + c.timestamp_s.toFixed(1) + 's ') : '';
-        div.textContent = `[${{c.statut}}] ${{tc}}${{c.auteur}}: ${{c.texte}} `;
+        const tc = c.timestamp_s != null ? (' · ' + fmtTc(c.timestamp_s)) : '';
+        div.textContent = `${{STATUTS[c.statut] || c.statut}}${{tc}} — ${{c.auteur}} : ${{c.texte}} `;
         if (c.statut !== 'resolu') {{
           const rbtn = document.createElement('button');
           rbtn.type = 'button';
           rbtn.textContent = 'Marquer résolu';
           rbtn.onclick = async () => {{
             try {{
-              show(await api('/api/workspace/resolve', {{ project: projDir, comment_id: c.comment_id, validateur: 'Imran' }}));
+              show(await api('/api/workspace/resolve', {{ project: projDir, comment_id: c.comment_id, validateur: authorName() }}));
               await loadWorkspace();
             }} catch (e) {{ show('Erreur : ' + e.message); }}
           }};
@@ -412,8 +435,8 @@ def _render_studio_html(token: str) -> str:
       const s = await api('/api/state');
       state.projects = s.projets || [];
       const b = s.budget || {{}};
-      budgetBox.textContent = `Budget : ${{(b.depense || 0).toFixed(2)}} / ${{(b.budget || 0).toFixed(2)}} € (restant ${{(b.reste || 0).toFixed(2)}} €)`;
-      projectsList.innerHTML = state.projects.length ? '' : '<p class="badge">Aucun projet enregistré dans le tableau local.</p>';
+      budgetBox.textContent = `Budget du mois : ${{eur(b.depense)}} dépensés sur ${{eur(b.budget)}} (reste ${{eur(b.reste)}})`;
+      projectsList.innerHTML = state.projects.length ? '' : '<p class="badge">Aucun projet connu. Créez-en un ci-dessous, ou lancez « video-kit projet creer » puis Actualiser.</p>';
       const prev = projSel.value;
       projSel.innerHTML = '';
       state.projects.forEach(p => {{
@@ -477,7 +500,7 @@ def _render_studio_html(token: str) -> str:
   }};
   document.getElementById('enhancePrevBtn').onclick = () => {{
     if (!projSel.value || !state.currentMedia) return show('Sélectionnez un média.');
-    return runStep('Aperçu amélioration 3 s', () => api('/api/actions/enhance-preview', {{ project: projSel.value, media: state.currentMedia }}));
+    return runStep('Aperçu image nettoyée', () => api('/api/actions/enhance-preview', {{ project: projSel.value, media: state.currentMedia }}));
   }};
   document.getElementById('qcBtn').onclick = () => {{
     if (!state.currentMedia) return show('Sélectionnez un média.');
@@ -489,7 +512,7 @@ def _render_studio_html(token: str) -> str:
     document.getElementById('commentText').value = '';
     return runStep('Ajout retour', () => api('/api/workspace/comment', {{
       project: projSel.value,
-      auteur: document.getElementById('commentAuthor').value || 'Imran',
+      auteur: authorName(),
       texte: txt,
       timestamp_s: player.currentTime || 0
     }}));
@@ -497,7 +520,7 @@ def _render_studio_html(token: str) -> str:
   document.getElementById('approveBtn').onclick = () => {{
     if (!projSel.value || !state.currentVersion) return show('Aucune version enregistrée à approuver.');
     return runStep('Approbation', () => api('/api/workspace/approve', {{
-      project: projSel.value, version: state.currentVersion, validateur: 'Imran', commercial: false
+      project: projSel.value, version: state.currentVersion, validateur: authorName(), commercial: false
     }}));
   }};
   document.getElementById('deliverBtn').onclick = () => {{

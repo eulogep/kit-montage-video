@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "type": "P8StudioWorkflowBenchmark",
-  "genere_le": "2026-12-09T19:24:36+00:00",
+  "genere_le": "2026-12-09T19:38:01+00:00",
   "kit_version": "3.1.0-p8",
   "niveau_preuve": "L6 (workflow complet 10 étapes exécuté via HTTP loopback réel + captures Chrome ; validation UX Imran NOT_TESTED)",
   "environnement": {
@@ -133,18 +133,18 @@
   "workflow_10_etapes": {
     "total": 10,
     "reussies": 10,
-    "duree_totale_s": 0.861,
+    "duree_totale_s": 0.843,
     "etapes": [
       {
         "id": "S01",
         "etape": "Création projet via API",
-        "duree_s": 0.013,
+        "duree_s": 0.011,
         "ok": true
       },
       {
         "id": "S02",
         "etape": "Import média protégé dans raw/",
-        "duree_s": 0.033,
+        "duree_s": 0.032,
         "ok": true
       },
       {
@@ -156,25 +156,25 @@
       {
         "id": "S04",
         "etape": "Nettoyer le son (afftdn + loudnorm -14 LUFS)",
-        "duree_s": 0.342,
+        "duree_s": 0.336,
         "ok": true
       },
       {
         "id": "S05",
         "etape": "Couper les silences + Undo + Redo",
-        "duree_s": 0.064,
+        "duree_s": 0.063,
         "ok": true
       },
       {
         "id": "S06",
         "etape": "Aperçu amélioration vidéo 3 s",
-        "duree_s": 0.213,
+        "duree_s": 0.208,
         "ok": true
       },
       {
         "id": "S07",
         "etape": "Version v001 + commentaire horodaté 1.2s",
-        "duree_s": 0.005,
+        "duree_s": 0.006,
         "ok": true
       },
       {
@@ -186,13 +186,13 @@
       {
         "id": "S09",
         "etape": "Contrôle qualité QC",
-        "duree_s": 0.08,
+        "duree_s": 0.077,
         "ok": true
       },
       {
         "id": "S10",
         "etape": "Approbation & dossier de livraison",
-        "duree_s": 0.006,
+        "duree_s": 0.005,
         "ok": true
       }
     ],
@@ -201,22 +201,22 @@
   "captures_visuelles": [
     {
       "fichier": "evidence/visual-reviews/studio-dark-1440x900.png",
-      "taille_octets": 120304,
-      "sha256": "34ef92baa74df8a300cfca511146c9ba6f1b921788feac9264b342b60bee273a",
+      "taille_octets": 145266,
+      "sha256": "5a3196f926bf508149e5bd0cdf9ef8913e323c96daa142b95d119cbf6046632e",
       "resolution": "1440,900",
       "statut": "VERIFIED"
     },
     {
       "fichier": "evidence/visual-reviews/studio-light-1440x900.png",
-      "taille_octets": 117726,
-      "sha256": "a6fc8217e212edd7fdf6f770d27a2d0054b0c0a1f093717fcf7365e716bc244d",
+      "taille_octets": 142294,
+      "sha256": "e9a731ce40d3b82fe647b06112256104b4d2898f231a4e167cf021dd26a7c832",
       "resolution": "1440,900",
       "statut": "VERIFIED"
     },
     {
       "fichier": "evidence/visual-reviews/studio-tablet-768x1024.png",
-      "taille_octets": 93808,
-      "sha256": "2130f3ee2e5acb9ede1f426bc91aed0e4c5ae1bdc1618545399b1c4ad68aaf94",
+      "taille_octets": 98378,
+      "sha256": "33f80ce46984239821038abc66140e2d28dffa9aff2c3de2bce6df30eb6745da",
       "resolution": "768,1024",
       "statut": "VERIFIED"
     }
