@@ -83,6 +83,7 @@ Les règles de qualité sont dans `skills/a-publier/references/qualite.md`.
 ## Outils locaux
 - Modèles : `~/.claude/models/` (Whisper, Kokoro). Python : `~/.claude/video-venv/bin/python`.
 - Voix gratuites : Kokoro (anglais, `kokoro-onnx`), Supertonic (FR/EN, `supertonic` — dépôt archivé, modèle OpenRAIL-M).
+- Voix des personnages en local : `qwen3-tts-mlx` (Apple Silicon, clone d'une voix de référence conçue, Apache-2.0) ; mesures dans `docs/VOIX_BANC_FR.md`. Publiable seulement après écoute humaine et validation dans l'ADN vocal.
 - 3D : Blender (`/Applications/Blender.app/Contents/MacOS/Blender -b …` pour rendre sans interface).
 - Remotion : licence entreprise obligatoire au-delà de 3 salariés (voir `docs/LICENSE_AUDIT.md`).
 

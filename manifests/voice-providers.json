@@ -93,6 +93,22 @@
       "consent_requirements": "Publication et usage commercial interdits par licence Apple §2.F"
     },
     {
+      "provider_id": "qwen3-tts-mlx",
+      "languages": ["fr", "en", "de", "es", "it", "pt"],
+      "voices": ["reference-wav-du-personnage"],
+      "model_version": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16@1eccf1cb2519b5a4e8a95b5f0544f3303568164f",
+      "license": "Apache-2.0 (poids Qwen3-TTS) + MIT (mlx-audio, en sous-processus)",
+      "commercial_status": "CONDITIONAL",
+      "publishable": true,
+      "local_or_remote": "local",
+      "hardware_requirements": "Apple Silicon (MLX) ; mesuré sur M1 16 Go : ~3,1 Go RAM résidente, ~1,6 × le temps réel ; poids ~1,8 Go dans ~/.claude/models/hf",
+      "supported_controls": ["voix_de_reference", "pauses_naturelles", "paragraphes", "lexique_prononciation"],
+      "cost": "0 EUR (local gratuit)",
+      "latency": "mesurée : 12 phrases FR (73,7 s d'audio) en 118 s sur M1 (hors chargement du modèle)",
+      "quality_evidence": "L4 : banc FR local 12 phrases, WER Whisper 0,051 (Kokoro 0,081, say 0,082), voir docs/VOIX_BANC_FR.md ; écoute humaine à l'aveugle en attente",
+      "consent_requirements": "Référence = voix synthétique conçue (Qwen3-TTS VoiceDesign, déclarée dans <ref>.json) ou personne réelle avec preuve de consentement écrite ; jamais de voix d'un tiers"
+    },
+    {
       "provider_id": "elevenlabs",
       "languages": ["fr", "en"],
       "voices": ["configurable-via-api"],

@@ -1,0 +1,16 @@
+{
+  "id": "REA-011",
+  "phase": "P9.2 voix et QC",
+  "date": "2026-12-09",
+  "probleme_observe": "Compte ElevenLabs bloqué (paiement) : aucune voix publiable pour les personnages ; la seule voix locale française testée (say) est non publiable (licence Apple §2.F).",
+  "preuve": "Licences vérifiées sur les fiches des modèles : Voxtral TTS, F5-TTS, Fish S1-mini, XTTS-v2 non commerciales ; OpenVoice V2 sans français ; Qwen3-TTS, Kokoro, Chatterbox, VoxCPM2 compatibles.",
+  "hypothese": "Une voix conçue par description (Qwen3-TTS VoiceDesign 1.7B, Apache-2.0) puis clonée pour chaque réplique (Qwen3-TTS Base 0.6B) donne une voix cohérente, intelligible et publiable, en local sur M1.",
+  "solution_proposee": "Fournisseur local qwen3-tts-mlx (sous-processus mlx-audio, révision épinglée, hors ligne), référence = wav + transcription + origine déclarée, consentement exigé pour une personne réelle, cache et provenance incluant l'empreinte de la référence.",
+  "risques": "Lenteur (≈ 1,6 × temps réel) ; RAM ≈ 3 Go ; Apple Silicon seulement ; qualité perçue non prouvée par le WER ; vitesse non réglable (signalée dans la provenance).",
+  "baseline": "say Thomas (WER 0,082, non publiable) et Kokoro ff_siwis (WER 0,081) sur les mêmes 12 phrases.",
+  "methode_test": "12 phrases FR identiques, transcription Whisper large-v3-turbo locale, WER/CER ; temps et RAM mesurés ; 4 tests unitaires (consentement, transcription exigée, registre/disponibilité, refus avant tout travail) + 1 synthèse réelle opt-in ; suite complète ; CI 3 OS.",
+  "critere_acceptation": "WER ≤ baseline, 0 €, licence compatible, aucun repli silencieux, tests verts. Publication seulement après écoute humaine.",
+  "resultat": "PARTIEL : WER 0,051 (10/12 phrases parfaites) contre 0,081 (Kokoro) et 0,082 (say) ; 73,7 s d'audio en 118,4 s ; 247 tests OK. Écoute humaine à l'aveugle NON faite ; Chatterbox et VoxCPM2 non testés (téléchargement trop lent).",
+  "decision": "ADOPT comme fournisseur disponible (maquettes et candidats) ; aucune voix publiable tant que l'ADN vocal n'a pas d'échantillon validé par l'humain.",
+  "rollback": "git revert du commit du fournisseur (aucune donnée migrée) ; le routeur repasse sur Kokoro/say en maquette."
+}

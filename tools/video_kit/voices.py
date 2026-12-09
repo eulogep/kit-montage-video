@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import time
 import wave
 from pathlib import Path
@@ -22,6 +23,10 @@ GAP_PARAGRAPH = 0.65
 GAP_SENTENCE = 0.35
 GAP_CHUNK = 0.18
 PUBLISH_STATUSES = ("VERIFIED", "CONDITIONAL", "UNKNOWN", "RESTRICTED", "BLOCKED")
+# Qwen3-TTS Base 0.6B (Apache-2.0) via mlx-audio (MIT) : clonage d'une voix de référence, Apple Silicon seulement.
+MLX_TTS_MODEL = "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16"
+MLX_TTS_REVISION = "1eccf1cb2519b5a4e8a95b5f0544f3303568164f"
+MLX_LANG = {"fr": "french", "en": "english", "de": "german", "es": "spanish", "it": "italian", "pt": "portuguese"}
 
 
 class VoicePermissionError(RuntimeError):
@@ -65,6 +70,16 @@ def provider_availability(provider_id: str, paths: Optional[Paths] = None) -> Di
         voices_bin = paths.models / "kokoro" / "voices-v1.0.bin"
         avail = vpy.is_file() and mdl.is_file() and voices_bin.is_file()
         reason = "venv + modèles kokoro présents" if avail else "venv vidéo ou poids kokoro-v1.0.onnx absents"
+    elif pid == "qwen3-tts-mlx":
+        import platform
+        py = _mlx_audio_python(paths)
+        snap = _mlx_snapshot(paths)
+        apple = sys.platform == "darwin" and platform.machine() == "arm64"
+        avail = apple and py is not None and snap.is_dir()
+        reason = ("mlx-audio + Qwen3-TTS 0.6B présents" if avail else
+                  "Apple Silicon requis" if not apple else
+                  "Python avec mlx-audio absent (VIDEO_KIT_MLX_AUDIO_PYTHON)" if py is None else
+                  f"poids absents : {MLX_TTS_MODEL}@{MLX_TTS_REVISION[:7]} dans {paths.models / 'hf'}")
     elif pid == "elevenlabs":
         avail = bool(os.environ.get("ELEVENLABS_API_KEY"))
         reason = "clé ELEVENLABS_API_KEY configurée" if avail else "ELEVENLABS_API_KEY absente"
@@ -275,6 +290,69 @@ def _synth_segment_kokoro(text: str, lang: str, voice: str, speed: float, work: 
     return data
 
 
+def _mlx_audio_python(paths: Paths) -> Optional[Path]:
+    env = os.environ.get("VIDEO_KIT_MLX_AUDIO_PYTHON")
+    for c in ([Path(env)] if env else []) + [paths.claude / "mlx-audio-venv" / "bin" / "python",
+                                             paths.claude / "voice-lab-venv" / "bin" / "python"]:
+        if c.is_file():
+            return c
+    return None
+
+
+def _mlx_snapshot(paths: Paths) -> Path:
+    return (paths.models / "hf" / "hub" / ("models--" + MLX_TTS_MODEL.replace("/", "--")) / "snapshots"
+            / MLX_TTS_REVISION)
+
+
+def mlx_reference(voice: Optional[str], consent_proof: Optional[str]) -> Dict[str, Any]:
+    """Référence d'une voix clonée : `<ref>.wav` + `<ref>.txt` (transcription exacte) + `<ref>.json` (origine).
+    Une voix de personne réelle exige une preuve de consentement ; une voix synthétique conçue (VoiceDesign) non."""
+    if not voice:
+        raise ValueError("qwen3-tts-mlx : --voix <reference.wav> requis (échantillon de référence du personnage)")
+    wav = Path(voice).expanduser().resolve()
+    txt, meta = wav.with_suffix(".txt"), wav.with_suffix(".json")
+    if not wav.is_file() or not txt.is_file():
+        raise FileNotFoundError(f"référence vocale incomplète : {wav.name} + {txt.name} (transcription exacte) requis")
+    origin = json.loads(meta.read_text(encoding="utf-8")) if meta.is_file() else {}
+    if origin.get("origine") != "voix_synthetique_concue" and not (consent_proof or "").strip():
+        raise VoicePermissionError("clonage refusé : référence d'une personne réelle sans preuve de consentement "
+                                   "(ou déclarer `\"origine\": \"voix_synthetique_concue\"` dans " + meta.name + ")")
+    h = hashlib.sha256(wav.read_bytes()).hexdigest()
+    return {"wav": str(wav), "texte": txt.read_text(encoding="utf-8").strip(), "sha256": h, "origine": origin}
+
+
+_MLX_SCRIPT = r"""
+import json, sys
+import numpy as np, soundfile as sf
+from mlx_audio.tts.utils import load_model
+job = json.load(open(sys.argv[1], encoding="utf-8"))
+model = load_model(job["model_path"])
+for it in job["items"]:
+    res = list(model.generate(text=it["text"], ref_audio=job["ref_audio"], ref_text=job["ref_text"],
+                              lang_code=job["lang"], verbose=False))
+    audio = np.concatenate([np.asarray(r.audio, dtype=np.float32).reshape(-1) for r in res])
+    sf.write(it["out"], audio, getattr(res[-1], "sample_rate", 24000))
+"""
+
+
+def _synth_segments_mlx(texts: Sequence[str], lang: str, ref: Dict[str, Any], work: Path,
+                        paths: Paths) -> List[array.array]:
+    py = _mlx_audio_python(paths)
+    snap = _mlx_snapshot(paths)
+    if py is None or not snap.is_dir():
+        raise FileNotFoundError("qwen3-tts-mlx : Python mlx-audio ou poids absents (voir `video-kit voix fournisseurs`)")
+    job = {"model_path": str(snap), "ref_audio": ref["wav"], "ref_text": ref["texte"],
+           "lang": MLX_LANG.get(lang.split("-")[0], "auto"),
+           "items": [{"text": t, "out": str(work / f"mlx-{i:03d}.wav")} for i, t in enumerate(texts)]}
+    (work / "job.json").write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
+    (work / "mlx_tts.py").write_text(_MLX_SCRIPT, encoding="utf-8")
+    env = {"HF_HOME": str(paths.models / "hf"), "HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1"}
+    rc, log = run([str(py), "-I", str(work / "mlx_tts.py"), str(work / "job.json")], timeout=1800, env=env)
+    if rc != 0:
+        raise RuntimeError(f"qwen3-tts-mlx a échoué : {log.strip()[-300:]}")
+    return [_trim_to_pcm48k(Path(it["out"]), work / f"seg-{i:03d}.wav") for i, it in enumerate(job["items"])]
+
+
 def synthesize(
     text: str,
     out_wav: Path,
@@ -331,9 +409,11 @@ def synthesize(
         else ("ff_siwis" if (provider_id == "kokoro-onnx" and lang.startswith("fr")) else "af_heart")
     )
 
+    mlx_ref = mlx_reference(voice, consent_proof) if provider_id == "qwen3-tts-mlx" else None
     cache_key = hashlib.sha256(json.dumps({
         "provider_id": provider_id, "lang": lang, "voice": chosen_voice,
         "speed": float(speed), "lexicon": lexicon or {}, "text": text,
+        **({"reference_sha256": mlx_ref["sha256"], "modele": MLX_TTS_REVISION} if mlx_ref else {}),
     }, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:24]
 
     cache_dir = paths.state_dir / "cache" / "voices" / cache_key
@@ -355,10 +435,16 @@ def synthesize(
         timeline_cues: List[Dict[str, Any]] = []
         pieces: List[Tuple[int, array.array]] = []
         t_cur = 0.0
-        for item in cues_src:
+        pre: List[array.array] = []
+        if mlx_ref:  # un seul chargement du modèle pour toutes les répliques
+            pre = _synth_segments_mlx([apply_pronunciation(c["text"], lexicon) for c in cues_src], lang, mlx_ref,
+                                      work, paths)
+        for n_item, item in enumerate(cues_src):
             display_txt = item["text"]
             spoken_txt = apply_pronunciation(display_txt, lexicon)
-            if provider_id == "say":
+            if mlx_ref:
+                seg = pre[n_item]
+            elif provider_id == "say":
                 seg = _synth_segment_say(spoken_txt, chosen_voice, work, speed=speed)
             elif provider_id == "espeak-ng":
                 seg = _synth_segment_espeak(spoken_txt, lang, chosen_voice, work, speed=speed)
@@ -400,6 +486,10 @@ def synthesize(
             "publishable": rights["publishable"],
             "commercial_allowed": rights["commercial_allowed"],
             "consent_proof": consent_proof,
+            **({"reference": {"sha256": mlx_ref["sha256"], "origine": mlx_ref["origine"]},
+                "modele": f"{MLX_TTS_MODEL}@{MLX_TTS_REVISION}",
+                **({"avertissement": f"vitesse {speed} ignorée : qwen3-tts-mlx parle à son débit naturel"}
+                   if abs(float(speed) - 1.0) > 1e-6 else {})} if mlx_ref else {}),
             "metadata_tag": voice_tag_for_metadata(provider_id, rights["commercial_status"]),
             "duration_s": round(total_samples / SR, 3),
             "latency_s": round(time.monotonic() - t0, 3),
