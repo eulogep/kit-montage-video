@@ -47,6 +47,8 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
 - `voix choisir <adn.json> --usage maquette|publication` : routeur de voix d'un personnage (ADN vocal dans le
   projet privé, `voix adn <dossier>` pour le vérifier) ; code 3 = la voix n'est pas celle validée : la faire écouter
   et valider, ne jamais la publier en silence. `voix echec <fournisseur> --message …` note un compte bloqué ou un quota.
+- `animation voix <dossier> --adn <projets/…/voix> [--usage publication]` : chaque personnage parle avec la voix de
+  son ADN vocal (un chargement de modèle par film, répliques inchangées reprises) ; code 3 = voix non validée à l'écoute.
 - QC : documenter les plans fixes voulus (`"plan_fixe": "raison"` dans le storyboard, `plans_fixes` dans un brief) ;
   « image bloquée (défaut de rendu) » est critique, « images figées » est une alerte à expliquer.
 - `generer serveur|lancer` (ComfyUI) : local gratuit ; serveur distant seulement avec l'accord explicite de

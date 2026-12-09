@@ -353,6 +353,60 @@ def _synth_segments_mlx(texts: Sequence[str], lang: str, ref: Dict[str, Any], wo
     return [_trim_to_pcm48k(Path(it["out"]), work / f"seg-{i:03d}.wav") for i, it in enumerate(job["items"])]
 
 
+def _default_voice(provider_id: str, lang: str, voice: Optional[str]) -> str:
+    return voice or (
+        ("Thomas" if lang.startswith("fr") else "Samantha") if provider_id == "say"
+        else ("ff_siwis" if (provider_id == "kokoro-onnx" and lang.startswith("fr")) else "af_heart")
+    )
+
+
+def _cache_key(provider_id: str, lang: str, chosen_voice: str, speed: float, lexicon: Optional[Dict[str, str]],
+               text: str, mlx_ref: Optional[Dict[str, Any]]) -> str:
+    return hashlib.sha256(json.dumps({
+        "provider_id": provider_id, "lang": lang, "voice": chosen_voice,
+        "speed": float(speed), "lexicon": lexicon or {}, "text": text,
+        **({"reference_sha256": mlx_ref["sha256"], "modele": MLX_TTS_REVISION} if mlx_ref else {}),
+    }, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:24]
+
+
+def synthesize_batch(items: Sequence[Dict[str, Any]], *, provider_id: str, lang: str = "fr",
+                     use_cache: bool = True, paths: Optional[Paths] = None, **common: Any) -> List[Dict[str, Any]]:
+    """Plusieurs répliques d'un film. Chaque élément : `text`, `out` et, au besoin, `voice`, `speed`, `lexicon`,
+    `consent_proof`. Pour qwen3-tts-mlx, les répliques absentes du cache sont synthétisées en **un seul**
+    chargement du modèle par voix de référence ; les autres fournisseurs passent réplique par réplique."""
+    paths = paths or Paths()
+    pre: Dict[int, List[array.array]] = {}
+    if provider_id == "qwen3-tts-mlx":
+        groups: Dict[str, List[Tuple[int, List[str]]]] = {}
+        refs: Dict[str, Dict[str, Any]] = {}
+        for n, it in enumerate(items):
+            ref = mlx_reference(it.get("voice"), it.get("consent_proof"))
+            key = _cache_key(provider_id, lang, _default_voice(provider_id, lang, it.get("voice")),
+                             it.get("speed", 1.0), it.get("lexicon"), it["text"], ref)
+            if use_cache and (paths.state_dir / "cache" / "voices" / key / "voice.wav").is_file():
+                continue
+            cues = [apply_pronunciation(c["text"], it.get("lexicon")) for c in split_paragraphs_and_cues(it["text"])]
+            groups.setdefault(ref["sha256"], []).append((n, cues))
+            refs[ref["sha256"]] = ref
+        for sha, members in groups.items():
+            work = paths.new_tmpdir("voice-batch-")
+            flat = [c for _, cues in members for c in cues]
+            try:
+                segs = _synth_segments_mlx(flat, lang, refs[sha], work, paths)
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
+            k = 0
+            for n, cues in members:
+                pre[n] = segs[k:k + len(cues)]
+                k += len(cues)
+    out = []
+    for n, it in enumerate(items):
+        kw = {k: it[k] for k in ("voice", "speed", "lexicon", "consent_proof") if it.get(k) is not None}
+        out.append(synthesize(it["text"], Path(it["out"]), provider_id=provider_id, lang=lang, use_cache=use_cache,
+                              paths=paths, _pre_segments=pre.get(n), **common, **kw))
+    return out
+
+
 def synthesize(
     text: str,
     out_wav: Path,
@@ -373,8 +427,10 @@ def synthesize(
     model_path: Optional[Path] = None,
     use_cache: bool = True,
     paths: Optional[Paths] = None,
+    _pre_segments: Optional[List[array.array]] = None,
 ) -> Dict[str, Any]:
-    """Synthétise un texte avec contrôle des droits, cache déterministe, pauses naturelles et alignement des répliques."""
+    """Synthétise un texte avec contrôle des droits, cache déterministe, pauses naturelles et alignement des répliques.
+    `_pre_segments` : segments déjà synthétisés par `synthesize_batch` (un seul chargement du modèle par film)."""
     paths = paths or Paths()
     prov = get_provider(provider_id)
     rights = resolve_voice_rights(provider_id, voice=voice, obligations_met=obligations_met)
@@ -404,17 +460,9 @@ def synthesize(
     if not cues_src:
         raise ValueError("texte vide à synthétiser")
 
-    chosen_voice = voice or (
-        ("Thomas" if lang.startswith("fr") else "Samantha") if provider_id == "say"
-        else ("ff_siwis" if (provider_id == "kokoro-onnx" and lang.startswith("fr")) else "af_heart")
-    )
-
+    chosen_voice = _default_voice(provider_id, lang, voice)
     mlx_ref = mlx_reference(voice, consent_proof) if provider_id == "qwen3-tts-mlx" else None
-    cache_key = hashlib.sha256(json.dumps({
-        "provider_id": provider_id, "lang": lang, "voice": chosen_voice,
-        "speed": float(speed), "lexicon": lexicon or {}, "text": text,
-        **({"reference_sha256": mlx_ref["sha256"], "modele": MLX_TTS_REVISION} if mlx_ref else {}),
-    }, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:24]
+    cache_key = _cache_key(provider_id, lang, chosen_voice, speed, lexicon, text, mlx_ref)
 
     cache_dir = paths.state_dir / "cache" / "voices" / cache_key
     cached_wav = cache_dir / "voice.wav"
@@ -436,7 +484,11 @@ def synthesize(
         pieces: List[Tuple[int, array.array]] = []
         t_cur = 0.0
         pre: List[array.array] = []
-        if mlx_ref:  # un seul chargement du modèle pour toutes les répliques
+        if mlx_ref and _pre_segments is not None:
+            if len(_pre_segments) != len(cues_src):
+                raise RuntimeError("segments pré-synthétisés incohérents avec le découpage du texte")
+            pre = list(_pre_segments)
+        elif mlx_ref:  # un seul chargement du modèle pour toutes les phrases de la réplique
             pre = _synth_segments_mlx([apply_pronunciation(c["text"], lexicon) for c in cues_src], lang, mlx_ref,
                                       work, paths)
         for n_item, item in enumerate(cues_src):

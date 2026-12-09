@@ -22,7 +22,7 @@ import sys
 import unicodedata
 import wave
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .core import Paths, atomic_write, now_iso, run, trusted_which
 
@@ -52,6 +52,14 @@ SILENT_SPEAKERS = {"", "ON SCREEN", "—", "-"}
 
 class AnimationError(ValueError):
     """Storyboard invalide, projet absent ou étape impossible (message destiné à l'utilisateur)."""
+
+
+class VoiceValidationRequired(AnimationError):
+    """Publication demandée avec une voix différente de celle validée à l'écoute : rien n'est synthétisé."""
+
+    def __init__(self, message: str, decisions: Dict[str, Any]):
+        super().__init__(message)
+        self.decisions = decisions
 
 
 # ---------------------------------------------------------------- projet
@@ -219,17 +227,43 @@ def load_storyboard(root: Path) -> Dict[str, Any]:
         raise AnimationError(f"{p} : JSON invalide ({exc})") from exc
 
 
+def _accepted_identities(v: Dict[str, Any]) -> Optional[Dict[str, set]]:
+    """Empreintes de voix encore acceptables par locuteur, d'après les ADN vocaux (None : voix sans ADN).
+    Publication : seulement l'empreinte validée à l'écoute. Maquette : tout candidat encore déclaré dans l'ADN."""
+    if not v.get("adn"):
+        return None
+    from . import voice_dna as VD
+    folder = Path(v["adn"])
+    try:
+        cast = VD.load_cast(folder) if folder.is_dir() else {}
+    except (VD.VoiceDNAError, ValueError):
+        cast = {}
+    out: Dict[str, set] = {}
+    for speaker in {x.get("locuteur") for x in (v.get("scenes") or {}).values()}:
+        dna = _speaker_dna(cast, speaker or "")
+        if dna is None:
+            out[speaker] = set()
+            continue
+        declared = {VD.identity_fingerprint(c) for c in [dna["fournisseur"]] + list(dna.get("alternatives") or [])}
+        # publication : la voix validée, et seulement tant qu'elle reste déclarée dans l'ADN
+        out[speaker] = declared & {dna.get("empreinte_validee")} if v.get("usage") == "publication" else declared
+    return out
+
+
 def _valid_voice_durations(data: Dict[str, Any], sb: Dict[str, Any]) -> Dict[str, Any]:
-    """Durées vocales encore valables (réplique inchangée depuis la voix) et scènes dont la voix est périmée."""
+    """Durées vocales encore valables et scènes dont la voix est périmée : réplique modifiée, ou identité de voix
+    qui n'est plus celle de l'ADN vocal du personnage (voix changée, référence remplacée, validation retirée)."""
     v = data.get("voix") or {}
     by_idx = {int(k): x for k, x in (v.get("scenes") or {}).items()}
+    accepted = _accepted_identities(v)
     ok: Dict[int, float] = {}
     stale: List[int] = []
     for i, s in enumerate(sb.get("scenes", []), 1):
         x = by_idx.get(i)
         if not x:
             continue
-        if x.get("hash") == line_hash(s):
+        voice_ok = accepted is None or x.get("empreinte") in accepted.get(x.get("locuteur"), set())
+        if x.get("hash") == line_hash(s) and voice_ok:
             ok[i] = float(x["duree_scene"])
         else:
             stale.append(i)
@@ -279,11 +313,94 @@ def _find_audio(folder: Path, i: int) -> Optional[Path]:
     return None
 
 
+def _speaker_dna(cast: Dict[str, Dict[str, Any]], speaker: str) -> Optional[Dict[str, Any]]:
+    """ADN du locuteur d'une réplique : champ `locuteur`, nom (« Dr. Cortex » ↔ DR. CORTEX) ou id."""
+    sp = speaker.strip().upper()
+    for d in cast.values():
+        if sp and sp in {str(d.get("locuteur", "")).strip().upper(), str(d.get("nom", "")).strip().upper()}:
+            return d
+    for d in cast.values():
+        if d["id"] == slug(speaker):
+            return d
+    return None
+
+
+def _file_sha256(p: Path) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def _resolve_candidate(cand: Dict[str, Any], base: Optional[Path]) -> Dict[str, Any]:
+    """Voix effective d'un candidat. Une voix clonée pointe vers une référence dont l'empreinte SHA-256 est déclarée
+    dans l'ADN : une référence remplacée ou absente change l'identité et est refusée (jamais en silence)."""
+    c = dict(cand)
+    if c.get("provider_id") == "qwen3-tts-mlx":
+        if not c.get("voix"):
+            raise AnimationError("qwen3-tts-mlx : `voix` (fichier de référence .wav) manquant dans l'ADN")
+        ref = Path(str(c["voix"])).expanduser()
+        if not ref.is_absolute() and base is not None:
+            ref = base / ref
+        if not ref.is_file():
+            raise AnimationError(f"référence vocale introuvable : {ref}")
+        sha = _file_sha256(ref)
+        if base is not None and not c.get("reference_sha256"):
+            raise AnimationError(f"ADN : déclarer \"reference_sha256\": \"{sha}\" pour {ref.name} (identité de la voix)")
+        if c.get("reference_sha256") and c["reference_sha256"] != sha:
+            raise AnimationError(f"référence vocale modifiée depuis l'ADN : {ref.name} (SHA-256 différent) — "
+                                 "réécouter et revalider la voix")
+        c["reference_sha256"] = sha
+        c["voix"] = str(ref.resolve())
+    return c
+
+
+def _plan_voices(speakers: Sequence[str], engine: str, cast: Dict[str, str], adn_dir: Optional[Path], usage: str,
+                 speed: float, paths: Optional[Paths]) -> Dict[str, Dict[str, Any]]:
+    """Voix de chaque locuteur : routeur des ADN vocaux, ou moteur unique + `--voix LOCUTEUR=VOIX`."""
+    from . import voice_dna as VD
+    plan: Dict[str, Dict[str, Any]] = {}
+    if adn_dir is None:
+        for sp in speakers:
+            c = _resolve_candidate({"provider_id": engine, "voix": cast.get(sp)}, None)
+            plan[sp] = {"candidat": c, "empreinte": VD.identity_fingerprint(c), "vitesse": speed, "lexique": None,
+                        "consentement": None, "statut": "MOTEUR_UNIQUE"}
+        return plan
+    try:
+        dnas = VD.load_cast(adn_dir)
+    except (VD.VoiceDNAError, ValueError) as exc:
+        raise AnimationError(f"ADN vocal invalide : {exc}") from exc
+    missing = [sp for sp in speakers if _speaker_dna(dnas, sp) is None]
+    if missing:
+        raise AnimationError(f"aucun ADN vocal pour {missing} dans {adn_dir} (champ `locuteur` ou `nom`)")
+    blocked: Dict[str, Any] = {}
+    for sp in speakers:
+        dna = _speaker_dna(dnas, sp)
+        r = VD.route(dna, usage, paths=paths)
+        if r["statut"] in ("AUCUNE_VOIX", "VALIDATION_REQUISE"):
+            blocked[sp] = {"statut": r["statut"], "message": r["message"], "rejets": r["rejets"]}
+            continue
+        c = _resolve_candidate(r["choix"], adn_dir)
+        plan[sp] = {"candidat": c, "empreinte": r["choix"]["empreinte"], "vitesse": float(dna.get("vitesse", 1.0)),
+                    "lexique": dna.get("prononciation") or None,
+                    "consentement": (dna.get("consentement") or {}).get("preuve"), "statut": r["statut"],
+                    "adn": dna["id"], "rejets": r["rejets"]}
+    if blocked:
+        detail = "; ".join(f"{sp} : {b['statut']} ({b['message']})" for sp, b in blocked.items())
+        if any(b["statut"] == "VALIDATION_REQUISE" for b in blocked.values()):
+            raise VoiceValidationRequired(f"voix non validée pour la publication — {detail}", blocked)
+        raise AnimationError(f"aucune voix autorisée — {detail}")
+    return plan
+
+
 def voice(root: Path, engine: str = "say", voices: Optional[Dict[str, str]] = None, audio_dir: Optional[Path] = None,
-          lead: float = 0.15, tail: float = 0.35, speed: float = 1.0, paths: Optional[Paths] = None) -> Dict[str, Any]:
-    """Une voix par réplique (moteur local du Voice Studio, ou fichiers `scene-NN.*` fournis), puis durée de
-    chaque scène = voix + respirations, voix off assemblée dans silver/voix-off.wav et projet reconstruit."""
+          lead: float = 0.15, tail: float = 0.35, speed: float = 1.0, paths: Optional[Paths] = None,
+          adn_dir: Optional[Path] = None, usage: str = "maquette") -> Dict[str, Any]:
+    """Une voix par réplique (ADN vocaux des personnages via le routeur, moteur local du Voice Studio, ou fichiers
+    `scene-NN.*` fournis), puis durée de chaque scène = voix + respirations, voix off assemblée dans
+    silver/voix-off.wav et projet reconstruit. Une réplique dont le texte et la voix n'ont pas changé est reprise
+    telle quelle ; les autres sont synthétisées en un seul passage par fournisseur (un chargement de modèle)."""
+    from . import voice_dna as VD
     from . import voices as V
+    if usage not in VD.USAGES:
+        raise AnimationError(f"usage attendu : {', '.join(VD.USAGES)}")
     root = Path(root).expanduser().resolve()
     data = load(root)
     sb = load_storyboard(root)
@@ -295,45 +412,77 @@ def voice(root: Path, engine: str = "say", voices: Optional[Dict[str, str]] = No
         audio_dir = Path(audio_dir).expanduser().resolve()
         if not audio_dir.is_dir():
             raise AnimationError(f"dossier audio introuvable : {audio_dir}")
-    scenes_meta: Dict[str, Any] = {}
-    rights: Dict[str, Any] = {}
-    missing: List[int] = []
+    if adn_dir is not None:
+        adn_dir = Path(adn_dir).expanduser().resolve()
+        if not adn_dir.is_dir():
+            raise AnimationError(f"dossier ADN vocal introuvable : {adn_dir}")
+    lines = []
     for i, s in enumerate(sb.get("scenes", []), 1):
         line, speaker = (s.get("line") or "").strip(), (s.get("speaker") or "").strip().upper()
-        if not line or speaker in SILENT_SPEAKERS:
-            continue
+        if line and speaker not in SILENT_SPEAKERS:
+            lines.append((i, s, line, speaker))
+    plan = {} if audio_dir is not None else _plan_voices(sorted({sp for *_, sp in lines}), engine, cast, adn_dir,
+                                                         usage, speed, paths)
+    old = {int(k): x for k, x in ((data.get("voix") or {}).get("scenes") or {}).items()}
+    scenes_meta: Dict[str, Any] = {}
+    todo: Dict[str, List[Tuple[int, Dict[str, Any]]]] = {}
+    missing: List[int] = []
+    reused = 0
+    for i, s, line, speaker in lines:
         out = vdir / f"scene-{i:02d}.wav"
+        base = {"fichier": str(out.relative_to(root)), "locuteur": speaker, "hash": line_hash(s)}
         if audio_dir is not None:
             src = _find_audio(audio_dir, i)
             if src is None:
                 missing.append(i)
                 continue
             _to_pcm48k(src, out)
-            prov = {"provider_id": "voix-enregistree", "voice": src.name, "publishable": None,
-                    "commercial_status": "UNKNOWN", "license": "fourni par l'utilisateur"}
-        else:
-            prov = V.synthesize(line, out, provider_id=engine, lang=lang, voice=cast.get(speaker), speed=speed,
-                                paths=paths)
-        dur_voice = _wav_duration(out)
-        scenes_meta[str(i)] = {
-            "fichier": str(out.relative_to(root)), "locuteur": speaker, "hash": line_hash(s),
-            "duree_voix": round(dur_voice, 3), "duree_scene": round(lead + dur_voice + tail, 1),
-            "fournisseur": prov.get("provider_id"), "voix": prov.get("voice"),
-        }
-        rights[f"{prov.get('provider_id')}/{prov.get('voice')}"] = {
-            "statut": prov.get("commercial_status"), "publiable": prov.get("publishable"),
-            "licence": prov.get("license")}
+            scenes_meta[str(i)] = {**base, "fournisseur": "voix-enregistree", "voix": src.name,
+                                   "droits": {"statut": "UNKNOWN", "publiable": None, "licence": "fourni par l'utilisateur"}}
+            continue
+        p = plan[speaker]
+        key = VD.line_cache_key(line, p["candidat"], p["vitesse"], p["lexique"])
+        meta = {**base, "cle_voix": key, "empreinte": p["empreinte"], "fournisseur": p["candidat"]["provider_id"]}
+        prev = old.get(i) or {}
+        if prev.get("cle_voix") == key and prev.get("droits") and out.is_file():
+            scenes_meta[str(i)] = {**meta, "voix": prev.get("voix"), "droits": prev["droits"]}
+            reused += 1
+            continue
+        scenes_meta[str(i)] = meta
+        todo.setdefault(p["candidat"]["provider_id"], []).append(
+            (i, {"text": line, "out": out, "voice": p["candidat"].get("voix"), "speed": p["vitesse"],
+                 "lexicon": p["lexique"], "consent_proof": p["consentement"]}))
     if missing:
         raise AnimationError(f"fichiers audio absents pour les scènes {missing} (attendu : scene-NN.wav/.mp3 dans "
                              f"{audio_dir})")
-    data["voix"] = {"moteur": "fichiers" if audio_dir else engine, "langue": lang, "scenes": scenes_meta,
-                    "droits": rights, "avance_s": lead, "date": now_iso(),
-                    "publiable": all(r.get("publiable") is True for r in rights.values()) if rights else False}
+    for provider_id, items in todo.items():
+        provs = V.synthesize_batch([it for _, it in items], provider_id=provider_id, lang=lang, paths=paths)
+        for (i, _), prov in zip(items, provs):
+            scenes_meta[str(i)].update({"voix": prov.get("voice"), "droits": {
+                "statut": prov.get("commercial_status"), "publiable": prov.get("publishable"),
+                "licence": prov.get("license")}})
+    rights: Dict[str, Any] = {}
+    for x in scenes_meta.values():
+        d = x.pop("droits")
+        dur_voice = _wav_duration(root / x["fichier"])
+        x.update({"duree_voix": round(dur_voice, 3), "duree_scene": round(lead + dur_voice + tail, 1), "droits": d})
+        rights[f"{x['fournisseur']}/{Path(str(x.get('voix') or '-')).name}"] = d
+    publishable = all(r.get("publiable") is True for r in rights.values()) if rights else False
+    if adn_dir is not None and usage != "publication":
+        publishable = False  # maquette : voix routées sans exigence de validation humaine
+    personnages = {sp: {k: p.get(k) for k in ("adn", "statut", "empreinte", "rejets")} | {
+        "fournisseur": p["candidat"]["provider_id"]} for sp, p in plan.items()}
+    data["voix"] = {"moteur": "fichiers" if audio_dir else ("adn" if adn_dir else engine), "langue": lang,
+                    "scenes": scenes_meta, "droits": rights, "avance_s": lead, "date": now_iso(),
+                    "adn": str(adn_dir) if adn_dir else None, "usage": usage if adn_dir else None,
+                    "personnages": personnages, "publiable": publishable}
     save(root, data)
     built = build(root)
     vo = assemble_voiceover(root)
-    return {**built, "voix_off": str(vo), "repliques": len(scenes_meta), "droits": rights,
-            "publiable": data["voix"]["publiable"]}
+    replis = [sp for sp, p in personnages.items() if p.get("statut") == "REPLI_AUTOMATIQUE"]
+    return {**built, "voix_off": str(vo), "repliques": len(scenes_meta), "reprises": reused,
+            "synthetisees": sum(len(v) for v in todo.values()), "droits": rights, "personnages": personnages,
+            "replis_maquette": replis, "publiable": publishable}
 
 
 def assemble_voiceover(root: Path) -> Path:

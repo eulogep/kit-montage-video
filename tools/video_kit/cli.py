@@ -151,8 +151,18 @@ def _cmd_animation(a: argparse.Namespace) -> int:
             k, _, v = raw.partition("=")
             if k and v:
                 cast[k.strip().upper()] = v.strip()
-        res = AN.voice(root, engine=a.moteur, voices=cast,
-                       audio_dir=Path(a.dossier_audio) if a.dossier_audio else None, speed=a.vitesse)
+        try:
+            res = AN.voice(root, engine=a.moteur, voices=cast,
+                           audio_dir=Path(a.dossier_audio) if a.dossier_audio else None, speed=a.vitesse,
+                           adn_dir=Path(a.adn) if a.adn else None, usage=a.usage)
+        except AN.VoiceValidationRequired as exc:
+            if a.json:
+                print(json.dumps({"statut": "VALIDATION_REQUISE", "message": str(exc), "personnages": exc.decisions},
+                                 indent=2, ensure_ascii=False))
+            else:
+                print(f"✗ {exc}\n  Faire écouter l'échantillon, puis valider l'ADN vocal du personnage ; rien n'a été "
+                      "synthétisé.", file=sys.stderr)
+            return 3
     elif a.action == "apercu":
         res = AN.render(root, preview=True, scenes=a.scenes)
     elif a.action == "rendre":
@@ -2310,6 +2320,9 @@ def build_parser() -> argparse.ArgumentParser:
     y.add_argument("--moteur", default="say", help="fournisseur local du Voice Studio (say, kokoro-onnx, piper…)")
     y.add_argument("--voix", action="append", metavar="LOCUTEUR=VOIX")
     y.add_argument("--dossier-audio", help="utiliser des fichiers scene-NN.wav/.mp3 (voix enregistrée ou générée)")
+    y.add_argument("--adn", help="dossier des ADN vocaux des personnages (projet privé) : voix choisie par le routeur")
+    y.add_argument("--usage", choices=("maquette", "publication"), default="maquette",
+                   help="publication : seulement des voix validées à l'écoute (sinon code 3, rien n'est synthétisé)")
     y.add_argument("--vitesse", type=float, default=1.0)
     y.add_argument("--json", action="store_true")
     y = asp.add_parser("apercu", help="images de scènes + planche contact (Chrome sans interface)")

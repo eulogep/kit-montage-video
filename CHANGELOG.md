@@ -1,5 +1,31 @@
 # Journal des modifications
 
+## 3.3.0-p10.0 — 2026-12-10 (branche `video-agent-os/p10-0-voix-adn`, tag avant : `restore/pre-p10-0`)
+
+### Ajouté
+- **`video-kit animation voix --adn <dossier> [--usage maquette|publication]`** : chaque personnage parle avec la
+  voix choisie par le routeur de son ADN vocal (champ `locuteur`, ou nom « Dr. Cortex » ↔ `DR. CORTEX`). Maquette :
+  repli automatique signalé (`replis_maquette`), jamais publiable. Publication : une voix non validée à l'écoute est
+  refusée **avant toute synthèse** (code 3) ; sans voix publiable disponible : `AUCUNE_VOIX`.
+- **Un seul chargement du modèle par film** (`voices.synthesize_batch`) : toutes les répliques absentes du cache
+  d'une même voix de référence sont dites en un passage ; aucun chargement si tout est en cache.
+- **Clé par réplique = texte + identité de voix + vitesse + lexique** (`cle_voix`) : une réplique inchangée est
+  reprise telle quelle, seule une réplique modifiée est refaite (`reprises` / `synthetisees`).
+- **Voix périmée si l'identité change** : une voix retirée de l'ADN, ou (publication) qui n'est plus celle validée,
+  rend ses scènes périmées ; le rendu refuse alors une voix off désynchronisée ou non validée.
+- **Référence vocale verrouillée** : une voix clonée déclare `reference_sha256` dans l'ADN ; un fichier de
+  référence remplacé est refusé (« référence vocale modifiée », jamais utilisé en silence).
+
+### Corrigé
+- `voice_dna.load_cast` lisait tous les `.json` du dossier (dont les métadonnées `<ref>.json` des références) :
+  seuls les fichiers qui déclarent le schéma `video-kit-voice-dna/1` sont des ADN ; un ADN invalide reste une erreur.
+- `animation voix` avec `qwen3-tts-mlx` rechargeait le modèle à chaque réplique.
+
+### Preuves
+- `tests/python/test_p10_voix.py` : 9 tests (synthèse MLX simulée, toutes plateformes) ; 8/8 mutations tuées
+  (reprise, refus en publication, péremption après changement d'ADN, référence remplacée, contrôle d'identité,
+  maquette non publiable, cache du lot, filtre des ADN).
+
 ## 3.2.0-p9.2 — 2026-12-09 (branche `video-agent-os/p9-2-voix-qc`)
 
 ### Ajouté

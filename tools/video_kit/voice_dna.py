@@ -125,8 +125,20 @@ def save(dna: Dict[str, Any], folder: Path) -> Path:
     return out
 
 
+def _is_dna_file(p: Path) -> bool:
+    """Un ADN déclare son schéma ; les autres JSON du dossier (métadonnées d'une référence `<ref>.json`…) sont
+    ignorés. Un fichier qui déclare le schéma mais est invalide reste une erreur (jamais ignoré en silence)."""
+    if p.name.startswith("._"):
+        return False
+    try:
+        head = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError:
+        return False
+    return isinstance(head, dict) and head.get("schema") == SCHEMA
+
+
 def load_cast(folder: Path) -> Dict[str, Dict[str, Any]]:
-    return {d["id"]: d for d in (load(p) for p in sorted(Path(folder).glob("*.json")) if not p.name.startswith("._"))}
+    return {d["id"]: d for d in (load(p) for p in sorted(Path(folder).glob("*.json")) if _is_dna_file(p))}
 
 
 # ---------------------------------------------------------------------------- état observé des fournisseurs
