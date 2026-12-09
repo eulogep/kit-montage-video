@@ -29,6 +29,14 @@ remplacent la première.
   modifié puis un second rendu sont suivis par le tableau (rendu périmé, puis retour « à vérifier ») ; « où en
   suis-je ? » mène `video-kit plan` au seul tableau, sans skill.
 
+### CI : test upstream instable
+Après le commit du README (2026-12-09), la CI macOS a échoué sur `skills/media-use/audio/scripts/lib/bgm.test.mjs`
+(skill HyperFrames, non modifiée par le kit), Linux restant vert. `run_all.sh` n'affichait pas le nom du test en
+échec : Node, sans terminal, écrit au format TAP. Le format « spec » est désormais imposé et les échecs inattendus
+sont détaillés (nom + message). Résultat : « local MusicGen starts in the home folder… » échoue par concurrence
+(la boucle qui devait attendre un processus détaché fait son assertion au premier tour) : 1 échec sur 3 exécutions
+identiques en CI, 0 sur 12 en local. Toléré dans `tests/known-failures.json` (1 échec au plus), cause documentée.
+
 ### Non testé en P5
 - Affichage dans Chrome, Firefox, Safari et sous Windows (seul WebKit via l'aperçu macOS a été regardé) ; lecteurs
   d'écran ; lecture des vidéos `file://` dans chaque navigateur ; durée de `--integrite` sur de gros médias.
