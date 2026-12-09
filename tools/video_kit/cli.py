@@ -2400,6 +2400,10 @@ def build_parser() -> argparse.ArgumentParser:
     yy.add_argument("--limite", type=int, default=10)
     yy.add_argument("--complet", action="store_true", help="exclure les prompts signalés partiels")
     yy.add_argument("--recreation", action="store_true", help="seulement les références avec une recréation")
+    yy = csp.add_parser("suggerer", help="recettes originales proposées scène par scène depuis un storyboard")
+    yy.add_argument("storyboard")
+    yy.add_argument("--par-scene", type=int, default=2)
+    yy.add_argument("--brief", help="texte du brief (style, musique, 3D…)")
     x.set_defaults(func=_cmd_creatif)
     return p
 

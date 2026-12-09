@@ -20,10 +20,17 @@
   Sur la vidéo réelle « biais de confirmation » : 26 segments signalés « figés » par freezedetect, tous reconnus
   comme animation subtile (bouches, yeux, bras), vérifié à l'image.
 
+- **Recettes créatives originales** (`manifests/creative-recipes.json`, 14 recettes : accroche par question, chiffre
+  clé, barres, étapes, écran partagé, schéma de mécanisme, carte d'étude, déclic, carton de section, foule, appel à
+  l'abonnement, coupes sur les temps, objet 3D, fond d'ambiance) et `video-kit creatif suggerer <storyboard.json>` :
+  propositions scène par scène sur indices explicites (section, ponctuation, mots entiers, nombres, accessoires,
+  cartons, brief), déterministes, avec les tags du catalogue pour l'inspiration. Statut NON_VALIDE : aucun bénéfice
+  créatif mesuré ; le planificateur ne les impose pas.
+
 ### Preuves
 - `tests/python/test_voice_dna.py` (14 tests, 6/6 mutations tuées après retrait d'une branche morte),
   `tests/python/test_qc_freeze.py` (9 tests dont 5 sur vidéos ffmpeg réelles, 7/7 mutations tuées),
-  `test_p9` + 1 test (`qc_context`). Suite : 240 tests OK (3 ignorés).
+  `test_p9` + 1 test (`qc_context`), `test_creative` + 2 tests (recettes). Suite : 242 tests OK (3 ignorés).
 
 ## 3.2.0-p9.1 — 2026-12-09 (branche `video-agent-os/p9-consolidation`, tag avant : `restore/pre-p9-consolidation`)
 
