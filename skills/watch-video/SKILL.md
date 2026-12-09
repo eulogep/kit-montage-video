@@ -35,7 +35,8 @@ Le script :
 - écrit `manifest.json` : durée, résolution, nombre de plans, coupes/minute, durée moyenne de plan,
   coupes dans le hook, liste des images avec leur temps exact ;
 - mesure chaque plan (`mesures_par_plan` : luminance, saturation, teinte, mouvement 0-255), l'énergie audio par
-  minute (`energie_audio_par_minute` : pics = secondes nettement plus fortes) et signale les
+  minute (`energie_audio_par_minute` : pics = secondes nettement plus fortes), la périodicité rythmique
+  (`rythme_audio` : `bpm_estime` si régularité ≥ 0,35, sinon `null`, et `temps_forts_s`), et signale les
   `coupes_probables_non_comptees` (saut de couleur que le score de scène a manqué : vérifier sur l'image).
   `--sans-mesures` pour s'en passer ; `--ocr` lit le texte à l'écran si tesseract est installé (non testé).
 

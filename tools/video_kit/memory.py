@@ -59,7 +59,9 @@ CREATE TABLE IF NOT EXISTS depenses (
   devise TEXT NOT NULL,
   projet TEXT,
   detail TEXT,
-  source TEXT NOT NULL
+  source TEXT NOT NULL,
+  montant_estime REAL,
+  reconcilie_le TEXT
 );
 """
 
@@ -89,6 +91,11 @@ class Memory:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys = ON")
         self.db.executescript(SCHEMA)
+        cols = {r["name"] for r in self.db.execute("PRAGMA table_info(depenses)").fetchall()}
+        if "montant_estime" not in cols:
+            self.db.execute("ALTER TABLE depenses ADD COLUMN montant_estime REAL")
+        if "reconcilie_le" not in cols:
+            self.db.execute("ALTER TABLE depenses ADD COLUMN reconcilie_le TEXT")
         self.db.execute("INSERT OR IGNORE INTO meta VALUES ('schema', '1')")
         self.db.commit()
 
@@ -200,20 +207,42 @@ class Memory:
 
     # ------------------------------------------------------------------ budget et dépenses
     def config(self) -> Dict[str, Any]:
-        cfg = {"budget_mensuel": 0.0, "devise": "EUR"}
+        cfg: Dict[str, Any] = {"budget_mensuel": 0.0, "devise": "EUR", "seuil_alerte_pct": 80.0,
+                               "budgets_projets": {}}
         if self.config_file.exists():
             cfg.update(load_json(self.config_file))
         return cfg
 
-    def set_budget(self, montant: float, devise: str = "EUR") -> Dict[str, Any]:
-        if montant < 0:
-            raise MemoryError_("budget négatif")
-        cfg = self.config()
-        cfg.update({"budget_mensuel": float(montant), "devise": devise.upper(), "budget_defini_le": now_iso()})
+    def _save_config(self, cfg: Dict[str, Any]) -> Dict[str, Any]:
         tmp = self.config_file.with_suffix(".tmp")
         tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self.config_file)
         return cfg
+
+    def set_budget(self, montant: float, devise: Optional[str] = None) -> Dict[str, Any]:
+        if montant < 0:
+            raise MemoryError_("budget négatif")
+        cfg = self.config()
+        dev = (devise or cfg.get("devise") or "EUR").upper()
+        cfg.update({"budget_mensuel": float(montant), "devise": dev, "budget_defini_le": now_iso()})
+        return self._save_config(cfg)
+
+    def set_alert_threshold(self, pct: float) -> Dict[str, Any]:
+        if not 0 < float(pct) <= 100:
+            raise MemoryError_("seuil d'alerte hors de ]0, 100]")
+        cfg = self.config()
+        cfg["seuil_alerte_pct"] = round(float(pct), 1)
+        return self._save_config(cfg)
+
+    def set_project_budget(self, projet: str, montant: float) -> Dict[str, Any]:
+        projet = _check_text("projet", projet)
+        if montant < 0:
+            raise MemoryError_("budget de projet négatif")
+        cfg = self.config()
+        pb = dict(cfg.get("budgets_projets") or {})
+        pb[projet] = float(montant)
+        cfg["budgets_projets"] = pb
+        return self._save_config(cfg)
 
     def add_expense(self, fournisseur: str, montant: float, devise: str, source: str,
                     projet: Optional[str] = None, detail: Optional[str] = None) -> int:
@@ -226,6 +255,66 @@ class Memory:
         self.db.commit()
         return int(cur.lastrowid)
 
+    def list_expenses(self, month: Optional[str] = None, fournisseur: Optional[str] = None,
+                      projet: Optional[str] = None) -> List[Dict[str, Any]]:
+        sql, args = "SELECT * FROM depenses WHERE 1=1", []
+        if month:
+            sql += " AND substr(cree,1,7) = ?"
+            args.append(month)
+        if fournisseur:
+            sql += " AND lower(fournisseur) = lower(?)"
+            args.append(fournisseur)
+        if projet:
+            sql += " AND projet = ?"
+            args.append(projet)
+        sql += " ORDER BY id DESC"
+        return [dict(r) for r in self.db.execute(sql, args)]
+
+    def reconcile_expense(self, expense_id: int, actual_amount: float, source: str,
+                          note: Optional[str] = None) -> Dict[str, Any]:
+        """Remplace une estimation par le montant réellement facturé, en conservant l'estimation initiale."""
+        if actual_amount < 0:
+            raise MemoryError_("montant négatif")
+        source = _check_text("source", source)
+        row = self.db.execute("SELECT * FROM depenses WHERE id = ?", (expense_id,)).fetchone()
+        if not row:
+            raise MemoryError_(f"dépense inconnue : {expense_id}")
+        est = row["montant_estime"] if row["montant_estime"] is not None else row["montant"]
+        detail = row["detail"] or ""
+        if note:
+            detail = (detail + " | " + _check_text("note", note)).strip(" |")
+        t = now_iso()
+        self.db.execute(
+            "UPDATE depenses SET montant = ?, montant_estime = ?, source = ?, detail = ?, reconcilie_le = ? WHERE id = ?",
+            (float(actual_amount), float(est), source, detail, t, expense_id))
+        self.db.commit()
+        return dict(self.db.execute("SELECT * FROM depenses WHERE id = ?", (expense_id,)).fetchone())
+
+    def project_budget_status(self, projet: str) -> Dict[str, Any]:
+        cfg = self.config()
+        dev = cfg["devise"]
+        cap = (cfg.get("budgets_projets") or {}).get(projet)
+        rows = self.db.execute(
+            "SELECT devise, SUM(montant) AS total FROM depenses WHERE projet = ? GROUP BY devise", (projet,)
+        ).fetchall()
+        spent = {r["devise"]: round(r["total"], 2) for r in rows}
+        main_spent = spent.get(dev, 0.0)
+        other = {d: v for d, v in spent.items() if d != dev}
+        remaining = round(float(cap) - main_spent, 2) if cap is not None else None
+        pct = round(100.0 * main_spent / float(cap), 1) if cap and cap > 0 else None
+        thr = float(cfg.get("seuil_alerte_pct", 80.0))
+        return {
+            "projet": projet,
+            "devise": dev,
+            "plafond": float(cap) if cap is not None else None,
+            "depense": main_spent,
+            "reste": remaining,
+            "autres_devises": other,
+            "pourcentage_utilise": pct,
+            "alerte_seuil": bool(pct is not None and pct >= thr),
+            "depasse": bool(cap is not None and remaining is not None and remaining <= 0),
+        }
+
     def budget_status(self, today: Optional[_dt.date] = None) -> Dict[str, Any]:
         cfg = self.config()
         today = today or _dt.datetime.now(_dt.timezone.utc).date()
@@ -236,10 +325,35 @@ class Memory:
         dev = cfg["devise"]
         other = {d: v for d, v in spent.items() if d != dev}
         budget = float(cfg["budget_mensuel"])
-        remaining = round(budget - spent.get(dev, 0.0), 2)
-        return {"mois": month, "budget": budget, "devise": dev, "depense": spent.get(dev, 0.0),
+        main_spent = spent.get(dev, 0.0)
+        remaining = round(budget - main_spent, 2)
+        thr = float(cfg.get("seuil_alerte_pct", 80.0))
+        pct = round(100.0 * main_spent / budget, 1) if budget > 0 else None
+        by_prov: Dict[str, Dict[str, float]] = {}
+        for r in self.db.execute(
+            "SELECT fournisseur, devise, SUM(montant) AS total FROM depenses WHERE substr(cree,1,7) = ? "
+            "GROUP BY fournisseur, devise", (month,)
+        ).fetchall():
+            by_prov.setdefault(r["fournisseur"], {})[r["devise"]] = round(r["total"], 2)
+        by_proj: Dict[str, Dict[str, float]] = {}
+        for r in self.db.execute(
+            "SELECT COALESCE(projet, '(hors projet)') AS p, devise, SUM(montant) AS total FROM depenses "
+            "WHERE substr(cree,1,7) = ? GROUP BY p, devise", (month,)
+        ).fetchall():
+            by_proj.setdefault(r["p"], {})[r["devise"]] = round(r["total"], 2)
+        unrec = self.db.execute(
+            "SELECT COUNT(*) FROM depenses WHERE substr(cree,1,7) = ? AND reconcilie_le IS NULL "
+            "AND (lower(COALESCE(detail,'')) LIKE '%estimation%' OR lower(source) LIKE '%estimation%')",
+            (month,)
+        ).fetchone()[0]
+        return {"mois": month, "budget": budget, "devise": dev, "depense": main_spent,
                 "reste": remaining, "autres_devises": other,
-                "payant_autorise": budget > 0 and remaining > 0}
+                "payant_autorise": budget > 0 and remaining > 0,
+                "pourcentage_utilise": pct, "seuil_alerte_pct": thr,
+                "alerte_seuil": bool(pct is not None and pct >= thr),
+                "depasse": bool(budget > 0 and remaining <= 0),
+                "par_fournisseur": by_prov, "par_projet": by_proj,
+                "estimations_non_reconciliees": int(unrec)}
 
     # ------------------------------------------------------------------ export / import / réinitialisation
     def export(self) -> Dict[str, Any]:

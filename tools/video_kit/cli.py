@@ -102,7 +102,14 @@ def _cmd_qc(a: argparse.Namespace) -> int:
         brief["palette_min"] = a.palette_min
     if a.tolerance is not None:
         brief["palette_tolerance"] = a.tolerance
-    rep = run_qc(Path(a.fichier), brief, Path(a.srt) if a.srt else None)
+    if (a.vmaf_min is not None or a.ssim_min is not None) and not a.reference:
+        raise ValueError("--vmaf-min et --ssim-min demandent --reference <vidéo>")
+    if a.vmaf_min is not None:
+        brief["vmaf_min"] = a.vmaf_min
+    if a.ssim_min is not None:
+        brief["ssim_min"] = a.ssim_min
+    rep = run_qc(Path(a.fichier), brief, Path(a.srt) if a.srt else None,
+                 Path(a.reference) if a.reference else None)
     if a.json:
         print(json.dumps(rep.to_dict(), indent=2, ensure_ascii=False, default=str))
     else:
@@ -111,8 +118,15 @@ def _cmd_qc(a: argparse.Namespace) -> int:
 
 
 def _cmd_benchmark(a: argparse.Namespace) -> int:
-    from .bench import run_benchmarks
-    res = run_benchmarks(seconds=a.secondes, model=Path(a.modele) if a.modele else None)
+    from .bench import compare_benchmarks, run_benchmarks
+    if a.comparer:
+        before = json.loads(Path(a.comparer[0]).read_text(encoding="utf-8"))
+        after = json.loads(Path(a.comparer[1]).read_text(encoding="utf-8"))
+        res = compare_benchmarks(before, after, threshold_pct=a.seuil_regression)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res["ok"] else 1
+    res = run_benchmarks(seconds=a.secondes, model=Path(a.modele) if a.modele else None,
+                         repetitions=a.repetitions, warmup=a.warmup, include_quality=not a.sans_qualite)
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if "error" not in res else 2
 
@@ -166,24 +180,162 @@ def _cmd_plan(a: argparse.Namespace) -> int:
 
 
 def _cmd_budget(a: argparse.Namespace) -> int:
+    from .costs import export_csv, is_estimate_expense, supervision_report, video_cost
     from .memory import Memory
     with Memory() as mem:
         if a.definir is not None:
             mem.set_budget(a.definir, a.devise)
+        if a.seuil_alerte is not None:
+            mem.set_alert_threshold(a.seuil_alerte)
+        if a.plafond_projet is not None:
+            if not a.projet:
+                print("--projet est obligatoire avec --plafond-projet")
+                return 2
+            mem.set_project_budget(a.projet, a.plafond_projet)
         if a.depense is not None:
             if not a.fournisseur:
                 print("--fournisseur est obligatoire avec --depense")
                 return 2
             mem.add_expense(a.fournisseur, a.depense, a.devise or mem.config()["devise"], source=a.source,
                             projet=a.projet, detail=a.detail)
+        if a.corriger is not None:
+            if a.montant is None:
+                print("--montant est obligatoire avec --corriger")
+                return 2
+            rec = mem.reconcile_expense(a.corriger, a.montant, a.source, a.detail)
+            if a.json:
+                print(json.dumps(rec, indent=2, ensure_ascii=False))
+            else:
+                print(f"dépense #{rec['id']} réconciliée : {rec['montant_estime']:g} → {rec['montant']:g} {rec['devise']} "
+                      f"(source : {rec['source']})")
+            return 0
+        if a.video:
+            vc = video_cost(Path(a.video), mem)
+            if a.json:
+                print(json.dumps(vc, indent=2, ensure_ascii=False))
+            else:
+                print(f"Coût vidéo ({vc['type']}) : {vc['titre']}")
+                couts = ", ".join(f"{v:g} {k}" for k, v in vc["couts_monetaires"].items()) or "0 (aucune dépense enregistrée)"
+                print(f"  coûts monétaires   : {couts}"
+                      + (f"  ({vc['estimations_non_reconciliees']} estimation(s) à réconcilier)"
+                         if vc["estimations_non_reconciliees"] else ""))
+                if vc["duree_finale_s"]:
+                    print(f"  durée finale       : {vc['duree_finale_s']:.2f} s ({vc['iterations_rendu']} rendu(s))")
+                if vc["cout_par_minute_video"]:
+                    cpm = ", ".join(f"{v:g} {k}/min" for k, v in vc["cout_par_minute_video"].items())
+                    print(f"  coût / minute      : {cpm}")
+                print(f"  calcul local       : {vc['temps_calcul_local_s']} s"
+                      + (f" ({vc['calcul_s_par_minute_video']} s/min vidéo)" if vc["calcul_s_par_minute_video"] else ""))
+                print(f"  note : {vc['note']}")
+            return 0
+        if a.csv:
+            rows = mem.list_expenses(month=a.mois, fournisseur=a.fournisseur, projet=a.projet)
+            out = export_csv(rows, Path(a.csv))
+            print(f"exporté : {out} ({len(rows)} dépense(s))")
+            return 0
+        if a.liste:
+            rows = mem.list_expenses(month=a.mois, fournisseur=a.fournisseur, projet=a.projet)
+            if a.json:
+                print(json.dumps(rows, indent=2, ensure_ascii=False))
+            else:
+                if not rows:
+                    print("aucune dépense enregistrée")
+                for r in rows:
+                    tag = " [estimation]" if is_estimate_expense(r) else (" [réconciliée]" if r.get("reconcilie_le") else "")
+                    proj = f" · projet {r['projet']}" if r.get("projet") else ""
+                    print(f"#{r['id']} {r['cree'][:10]}  {r['fournisseur']}  {r['montant']:g} {r['devise']}{tag}{proj}"
+                          f"  ({r['source']})")
+            return 0
+        if a.rapport:
+            rep = supervision_report(mem, month=a.mois, projet=a.projet)
+            if a.json:
+                print(json.dumps(rep, indent=2, ensure_ascii=False))
+            else:
+                st = rep["budget"]
+                print(f"Supervision {rep['mois']} : {st['depense']:g} / {st['budget']:g} {st['devise']}"
+                      + (f" ({st['pourcentage_utilise']:g} %)" if st["pourcentage_utilise"] is not None else ""))
+                if rep["par_fournisseur"]:
+                    print("  par fournisseur :")
+                    for f, devs in sorted(rep["par_fournisseur"].items()):
+                        print(f"    {f:<18} " + ", ".join(f"{v:g} {d}" for d, v in sorted(devs.items())))
+                if rep["par_projet"]:
+                    print("  par projet :")
+                    for p, devs in sorted(rep["par_projet"].items()):
+                        print(f"    {p:<18} " + ", ".join(f"{v:g} {d}" for d, v in sorted(devs.items())))
+                for al in rep["alertes"]:
+                    print("  ⚠ " + al)
+            return 0
         st = mem.budget_status()
     if a.json:
         print(json.dumps(st, indent=2, ensure_ascii=False))
     else:
-        print(f"Budget {st['mois']} : {st['budget']:g} {st['devise']} · dépensé {st['depense']:g} · reste {st['reste']:g}"
+        pct = f" ({st['pourcentage_utilise']:g} %)" if st.get("pourcentage_utilise") is not None else ""
+        print(f"Budget {st['mois']} : {st['budget']:g} {st['devise']} · dépensé {st['depense']:g}{pct} · reste {st['reste']:g}"
               + ("" if st["payant_autorise"] else "  → aucune action payante possible"))
+        if st.get("alerte_seuil") and not st.get("depasse"):
+            print(f"  ⚠ seuil d'alerte atteint ({st['seuil_alerte_pct']:g} %)")
+        if st.get("estimations_non_reconciliees"):
+            print(f"  · {st['estimations_non_reconciliees']} estimation(s) non réconciliée(s) (--liste / --corriger)")
         for d, v in st["autres_devises"].items():
             print(f"  aussi dépensé : {v:g} {d} (devise différente, non déduite)")
+    return 0
+
+
+def _cmd_sbom(a: argparse.Namespace) -> int:
+    from .sbom import generate_sbom, verify_sbom
+    doc = generate_sbom(profile=a.profil, include_python_lock=not a.sans_verrou_python,
+                        include_provenance=a.provenance)
+    if a.sortie:
+        out = Path(a.sortie).expanduser()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(out.suffix + ".tmp")
+        tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(out)
+    audit = verify_sbom(doc)
+    if a.json and not (a.verifier or a.resume):
+        print(json.dumps(doc, indent=2, ensure_ascii=False))
+    elif a.verifier or a.resume:
+        if a.json:
+            print(json.dumps(audit, indent=2, ensure_ascii=False))
+        else:
+            r = audit["resume"]
+            print(f"SBOM CycloneDX {doc['specVersion']} (profil « {a.profil} ») : "
+                  f"{r.get('total_composants', 0)} composants ({r.get('avec_sha256', 0)} avec SHA-256)")
+            if a.sortie:
+                print(f"  écrit : {a.sortie}")
+            for e in audit["erreurs"]:
+                print("  ✗ " + e)
+            for al in audit["alertes"]:
+                print("  ⚠ " + al)
+            if audit["ok"]:
+                print("  ✓ structure CycloneDX 1.5 valide")
+    elif a.sortie:
+        print(f"SBOM écrit : {a.sortie} ({len(doc['components'])} composants)")
+    else:
+        print(json.dumps(doc, indent=2, ensure_ascii=False))
+    if not audit["ok"]:
+        return 2
+    if a.strict and audit["alertes"]:
+        return 1
+    return 0
+
+
+def _cmd_package(a: argparse.Namespace) -> int:
+    from .packaging_tool import build_local_wheel, render_homebrew_formula
+    if not a.wheel and not a.homebrew:
+        raise ValueError("indiquer --wheel <dossier> et/ou --homebrew <fichier.rb>")
+    out: dict = {}
+    if a.wheel:
+        out["wheel"] = build_local_wheel(Path(a.wheel))
+    if a.homebrew:
+        if not a.url or not a.sha256:
+            raise ValueError("--homebrew demande --url https://… et --sha256 <64 hex>")
+        formula = render_homebrew_formula(a.url, a.sha256)
+        dst = Path(a.homebrew).expanduser()
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(formula, encoding="utf-8")
+        out["homebrew"] = str(dst)
+    _print_result(out, a.json)
     return 0
 
 
@@ -536,11 +688,20 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--marque", help="appliquer la sonie, les limites de sous-titres et la palette d'une marque")
     x.add_argument("--palette-min", type=float, help="part minimale (0–1) de pixels proches de la palette ; sinon mesure seulement")
     x.add_argument("--tolerance", type=float, help="écart ΔE00 maximal pour compter un pixel dans la palette (défaut 10)")
+    x.add_argument("--reference", help="vidéo de référence pour mesurer la qualité perceptuelle (VMAF, SSIM, PSNR)")
+    x.add_argument("--vmaf-min", type=float, help="score VMAF minimal (0–100) ; sinon mesure seulement")
+    x.add_argument("--ssim-min", type=float, help="score SSIM minimal (0–1) ; sinon mesure seulement")
     x.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_qc)
-    x = sp.add_parser("benchmark", help="mesures sur médias synthétiques")
+    x = sp.add_parser("benchmark", help="mesures sur médias synthétiques (répétées + comparaison)")
     x.add_argument("--secondes", type=int, default=30)
     x.add_argument("--modele", help="modèle whisper.cpp à mesurer (défaut : ggml-base.bin)")
+    x.add_argument("--repetitions", type=int, default=1, help="nombre d'essais par mesure (médiane, écart-type, CV%%)")
+    x.add_argument("--warmup", action="store_true", help="ajouter un essai à blanc ignoré avant les répétitions")
+    x.add_argument("--sans-qualite", action="store_true", help="ne pas lancer le banc qualité perceptuelle (VMAF/SSIM/PSNR)")
+    x.add_argument("--comparer", nargs=2, metavar=("AVANT", "APRES"),
+                   help="comparer deux rapports JSON et détecter les régressions")
+    x.add_argument("--seuil-regression", type=float, default=15.0, help="ralentissement %% considéré comme régression")
     x.set_defaults(func=_cmd_benchmark)
     x = sp.add_parser("registry", help="vérifier le registre des skills")
     x.add_argument("--write-docs", action="store_true", help="régénérer docs/SKILLS_REGISTRY.md")
@@ -557,16 +718,44 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_plan)
 
-    x = sp.add_parser("budget", help="budget mensuel des services payants et dépenses")
+    x = sp.add_parser("budget", help="budget mensuel, supervision des coûts, réconciliation et coût par vidéo")
     x.add_argument("--definir", type=float, help="budget mensuel (0 = aucune action payante)")
     x.add_argument("--devise", default=None)
+    x.add_argument("--seuil-alerte", type=float, help="seuil d'alerte en %% du budget mensuel (défaut 80)")
+    x.add_argument("--plafond-projet", type=float, help="plafond de dépenses pour --projet")
     x.add_argument("--depense", type=float, help="noter une dépense réelle")
     x.add_argument("--fournisseur")
     x.add_argument("--projet")
     x.add_argument("--detail")
     x.add_argument("--source", default="utilisateur")
+    x.add_argument("--corriger", type=int, metavar="ID", help="réconcilier une estimation avec le montant facturé")
+    x.add_argument("--montant", type=float, help="montant réel facturé (avec --corriger)")
+    x.add_argument("--liste", action="store_true", help="lister les dépenses enregistrées")
+    x.add_argument("--mois", help="filtrer par mois (AAAA-MM)")
+    x.add_argument("--rapport", action="store_true", help="rapport de supervision (fournisseurs, projets, alertes)")
+    x.add_argument("--video", help="coût par vidéo d'un dossier film (`realiser`) ou projet (`projet`)")
+    x.add_argument("--csv", help="exporter les dépenses au format CSV")
     x.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_budget)
+
+    x = sp.add_parser("sbom", help="nomenclature logicielle CycloneDX 1.5 (composants, empreintes, licences)")
+    x.add_argument("--profil", choices=profiles, default="complet")
+    x.add_argument("--sortie", help="fichier JSON CycloneDX à écrire")
+    x.add_argument("--sans-verrou-python", action="store_true", help="ne pas développer les 70 paquets du verrou Python")
+    x.add_argument("--provenance", action="store_true", help="interroger Homebrew en lecture seule (bouteilles/versions)")
+    x.add_argument("--verifier", action="store_true", help="valider le SBOM et afficher l'audit de conformité")
+    x.add_argument("--resume", action="store_true", help="afficher le résumé sans imprimer tout le JSON")
+    x.add_argument("--strict", action="store_true", help="code de sortie 1 s'il reste des alertes licences/épinglage")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_sbom)
+
+    x = sp.add_parser("package", help="construire le wheel pip/pipx ou générer la formule Homebrew")
+    x.add_argument("--wheel", help="dossier où écrire le fichier .whl (PEP 517, sans dépendance)")
+    x.add_argument("--homebrew", help="fichier .rb de formule Homebrew à écrire")
+    x.add_argument("--url", help="URL HTTPS de l'archive source (avec --homebrew)")
+    x.add_argument("--sha256", help="empreinte SHA-256 de l'archive (avec --homebrew)")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=_cmd_package)
 
     x = sp.add_parser("memoire", aliases=["memory"], help="mémoire locale (préférences, recettes, erreurs…)")
     msp = x.add_subparsers(dest="action", required=True)

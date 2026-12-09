@@ -84,20 +84,24 @@ def resolution(fichier):
 
 
 def controle_qualite(video, srt=None):
-    """Lance `video-kit qc` si le kit est installé (emplacement noté dans ~/.claude/video-kit/state.json).
+    """Lance `video-kit qc` si le kit est installé (dépôt noté dans state.json, ou commande `video-kit` du PATH).
     Retourne (code, rapport) ; code None si le contrôle n'est pas disponible."""
     etat = Path(os.environ.get('VIDEO_KIT_HOME', Path.home())) / '.claude' / 'video-kit' / 'state.json'
+    kit = None
     try:
         kit = Path(json.loads(etat.read_text(encoding='utf-8'))['kit_root'])
     except Exception:
+        pass
+    extra = ['qc', str(video), '--brief', 'youtube'] + (['--srt', str(srt)] if srt else [])
+    if kit and (kit / 'tools' / 'video_kit').is_dir():
+        env = {**os.environ, 'PYTHONPATH': str(kit / 'tools')}
+        r = subprocess.run([sys.executable, '-m', 'video_kit', *extra], capture_output=True, text=True, env=env)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    try:
+        vk = find_program('video-kit')
+    except FileNotFoundError:
         return None, 'contrôle qualité indisponible (kit non installé avec video-kit)'
-    if not (kit / 'tools' / 'video_kit').is_dir():
-        return None, f'contrôle qualité indisponible ({kit} introuvable)'
-    cmd = [sys.executable, '-m', 'video_kit', 'qc', str(video), '--brief', 'youtube']
-    if srt:
-        cmd += ['--srt', str(srt)]
-    env = {**os.environ, 'PYTHONPATH': str(kit / 'tools')}
-    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    r = subprocess.run([vk, *extra], capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr).strip()
 
 

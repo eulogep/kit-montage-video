@@ -1,5 +1,49 @@
 # Journal des modifications
 
+## 2.4.0-p4 — 2026-12-09 (branche `video-agent-os/p4`, point de restauration : tag `restore/pre-p4`)
+
+### Ajouté
+- **Qualité perceptuelle** (`tools/video_kit/quality.py`, `video-kit qc --reference <master> [--vmaf-min] [--ssim-min]`) :
+  VMAF (`libvmaf` si compilé dans ffmpeg), SSIM et PSNR en un seul décodage par flux, avec normalisation de cadence et
+  de base de temps (`settb=AVTB,setpts=N/(fps*TB)`) pour éviter les décalages entre conteneurs `.mkv`/`.mp4`/`.mov`.
+- **Benchmarks répétés et détection de régressions** (`video-kit benchmark --repetitions N --warmup`, `--comparer avant.json apres.json`) :
+  médiane, moyenne, écart-type, IQR, CV%, drapeau d'instabilité (> 15 % pour n ≥ 3), courbe qualité perceptuelle
+  (CRF 23 vs CRF 35), code de sortie 1 sur régression de vitesse ou baisse VMAF.
+- **Supervision des coûts et coût par vidéo** (`tools/video_kit/costs.py`, `memory.py`, `video-kit budget`) :
+  seuil d'alerte mensuel (`--seuil-alerte`, 80 % par défaut, relayé dans `plan`), plafonds par projet (`--plafond-projet`),
+  liste filtrable (`--liste`, `--mois`), rapport de supervision (`--rapport`), réconciliation estimation → facture réelle
+  (`--corriger ID --montant … --source …`, en conservant `montant_estime`), calcul du coût par vidéo (`--video <dossier>`,
+  déduplication SQLite/provenance par `prompt_id` + temps de calcul local + coût/min), export CSV neutralisé contre
+  l'injection de formules (`--csv`).
+- **SBOM CycloneDX 1.5 et audit licences/provenance** (`tools/video_kit/sbom.py`, `video-kit sbom --verifier [--provenance] [--sortie …]`) :
+  109 composants (profil `complet`, dont 70 paquets du verrou Python SHA-256 et 10 skills avec empreinte d'arborescence),
+  validation structurelle, signalement des licences manquantes ou restrictives, inspection Homebrew en lecture seule.
+- **Empaquetage `pip`/`pipx` et Homebrew** (`pyproject.toml`, `packaging/kit_build_backend.py`, `packaging/homebrew/video-kit.rb`,
+  `tools/video_kit/packaging_tool.py`, `video-kit package`) : backend PEP 517 sans dépendance embarquant `manifests/`,
+  `skills/` et `third_party/` ; `KIT_ROOT` relocalisable ; `installer.py` et `a_publier.py` compatibles hors dépôt.
+- **watch-video : rythme audio (`rythme_audio`)** : autocorrélation du flux d'énergie (pas 10 ms, lissage triangulaire
+  30 ms, 60–180 BPM) et temps forts ; renvoie `bpm_estime: null` sur signal continu ou sans battement régulier.
+- Capacités `supervision-couts` et `audit-sbom` (27 capacités) ; `controle-qualite` couvre VMAF/SSIM/PSNR.
+- `tools/dev/bench_p4.py`, résultats dans `docs/benchmarks/p4-industrialisation.json`.
+- 21 tests (`tests/python/test_p4.py`, 155 au total), 18 mutations, toutes détectées.
+
+### Modifié / Sécurité
+- **`trusted_which` généralisé** : tous les appels `shutil.which` restants dans `core.py`, `installer.py`, `doctor.py`,
+  `qc.py` et `bench.py` remplacés par `trusted_which` (vérifié par test AST : 0 `shutil.which` nu, 0 `shell=True`).
+- **Liste blanche de domaines et contrôle des redirections** (`download.py`, `manifests/components.json → allowed_download_domains`) :
+  refus des domaines hors liste, des identifiants dans l'URL, des redirections vers des domaines externes et de toute
+  rétrogradation HTTPS → HTTP.
+- **Isolement des sous-processus** (`core.run`) : groupe de processus POSIX dédié (`start_new_session=True`), arrêt de
+  tout l'arbre de processus (`killpg`) en cas de timeout ou d'interruption, limites optionnelles `RLIMIT_CPU` / `nice`.
+- **Télémétrie Remotion** : `REMOTION_DISABLE_TELEMETRY=1` ajouté au bloc `shell-profile` (sauf `--telemetrie`) et
+  affiché dans `video-kit doctor`.
+- CI GitHub Actions : ajout de `video-kit sbom --verifier` et `video-kit package --wheel`.
+
+### Connu / non résolu
+- Publication PyPI / tap Homebrew : décision du propriétaire (et licence du dépôt à définir).
+- Rythme audio testé sur impulsions synthétiques uniquement ; pas de corpus musical réel.
+- Docker optionnel pour ComfyUI et attestations cryptographiques SLSA des paquets Homebrew non implémentés.
+
 ## 2.3.0-p3 — 2026-12-09 (branche `video-agent-os/p3`, point de restauration : tag `restore/pre-p3`)
 
 ### Ajouté

@@ -28,7 +28,9 @@ manque, avec la commande pour corriger.
 | Des sous-titres | « Fais des sous-titres karaoké pour mon short » (SRT, VTT et ASS ; 42 caractères × 2 lignes) |
 | Une vidéo animée | « Fais une vidéo HyperFrames de 30 s en 9:16 pour présenter mon produit » |
 | Une voix off gratuite | « Génère une voix off anglaise avec Kokoro pour ce script » |
-| Vérifier un export | « Contrôle `export.mp4` pour YouTube Shorts » |
+| Vérifier un export | « Contrôle `export.mp4` pour YouTube Shorts » (ou comparé au master : `--reference master.mov`) |
+| Suivre mes coûts | « Montre mon rapport de dépenses du mois » ou « Combien a coûté cette vidéo ? » (`video-kit budget --video <dossier>`) |
+| Auditer les composants | « Génère le SBOM du kit et vérifie les licences » (`video-kit sbom --verifier`) |
 | Préparer la publication | « Prépare la vidéo pour la publication sur ma chaîne *Nom* » |
 | Ranger un tournage | « Crée un projet *Mariage Julie* et importe mes rushes du dossier X » |
 | Garder un style | « Enregistre ma charte : couleurs #112233 et #FFCC00, police Archivo, sous-titres jaunes » |
@@ -59,7 +61,11 @@ Tout ce qui est installé par défaut est gratuit et fonctionne sur votre ordina
 l'identique » ou les modèles de style, voix ElevenLabs, analyse TwelveLabs…).
 - Par défaut, le **budget est à 0** : Claude ne lance aucune action payante et vous propose la solution gratuite.
 - Pour autoriser des dépenses : « Fixe mon budget vidéo à 10 € par mois » (`video-kit budget --definir 10`).
-  Même avec un budget, Claude vous demande votre accord avant chaque action payante.
+  Même avec un budget, Claude vous demande votre accord avant chaque action payante. Un seuil d'alerte à 80 %
+  (réglable par `--seuil-alerte`) prévient avant d'atteindre le plafond, et `--video <dossier>` récapitule le coût
+  monétaire et le temps de calcul d'une vidéo.
+- Quand une dépense était une estimation, « corrige la dépense #3 au montant de la facture » (`--corriger 3 --montant … --source …`)
+  met à jour le montant tout en gardant l'estimation initiale dans l'historique.
 - Si on vous demande une « clé API » ou de vous connecter à HeyGen, c'est un service en ligne, souvent payant.
 
 ## 6 bis. Vos projets et votre marque

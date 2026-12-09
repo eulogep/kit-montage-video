@@ -32,8 +32,18 @@ Windows (PowerShell) : `powershell -ExecutionPolicy Bypass -File .\install.ps1` 
 | `bin/video-kit status` | profil installé, skills gérées, dernières transactions |
 | `bin/video-kit rollback [--liste] [--transaction ID]` | annule la dernière installation (voir `ROLLBACK.md`) |
 | `bin/video-kit uninstall [--modeles] [--paquets] [--dry-run]` | retire ce que le kit a installé |
-| `bin/video-kit benchmark` | mesures sur médias synthétiques |
-| `bin/video-kit qc fichier.mp4 [--brief youtube\|shorts\|tiktok\|brief.json] [--srt fichier.srt]` | contrôle qualité |
+| `bin/video-kit benchmark [--repetitions N --warmup \| --comparer a.json b.json]` | mesures répétées (médiane, écart-type, CV%, VMAF) et détection de régressions |
+| `bin/video-kit qc fichier.mp4 [--brief youtube\|shorts\|tiktok\|brief.json] [--srt fichier.srt] [--reference master.mov]` | contrôle qualité (+ palette de marque, VMAF/SSIM/PSNR) |
+| `bin/video-kit sbom [--profil P] [--verifier] [--provenance] [--sortie sbom.cdx.json]` | nomenclature CycloneDX 1.5 et audit des licences |
+| `bin/video-kit package --wheel dist/ \| --homebrew formule.rb --url … --sha256 …` | construire le paquet `pip`/`pipx` ou générer une formule Homebrew |
+
+## Installer `video-kit` globalement (`pipx` / `pip` / Homebrew)
+Le paquet Python utilise un backend PEP 517 embarqué sans dépendance (`packaging/kit_build_backend.py`) qui inclut `manifests/`, `skills/` et `third_party/` :
+```bash
+pipx install .                                    # ou :
+pip install --no-build-isolation --no-deps .      # hors ligne, Python 3.9+
+```
+Formule Homebrew pour un tap : `packaging/homebrew/video-kit.rb` (générée par `video-kit package --homebrew`, non publiée sur un tap tant que le propriétaire n'a pas créé de release).
 
 Codes de sortie : 0 = tout va bien ; 1 = composants optionnels en échec ou alertes ; 2 = composant obligatoire en échec
 ou point critique. Le message final ne dit « terminée et vérifiée » que si c'est vrai.
@@ -66,7 +76,7 @@ TwelveLabs et Replicate (dans ce plugin) sont payants. ECC n'est plus recommand�
 (voir `docs/SKILLS_REGISTRY.md`).
 
 ## Télémétrie et version de HyperFrames
-Par défaut le kit ajoute `HYPERFRAMES_NO_TELEMETRY=1` dans un bloc délimité de `~/.zshrc` (ou `~/.bashrc`) et lance
+Par défaut le kit ajoute `HYPERFRAMES_NO_TELEMETRY=1` et `REMOTION_DISABLE_TELEMETRY=1` dans un bloc délimité de `~/.zshrc` (ou `~/.bashrc`) et lance
 `hyperframes telemetry disable` (réglage persistant dans `~/.hyperframes/config.json`, sauvegardé avant). Pour garder
 la télémétrie : `--telemetrie`. Le même bloc fixe `HYPERFRAMES_STANDALONE_CLI_VERSION` : sans lui, les skills
 HyperFrames lanceraient la dernière version publiée du CLI au lieu de celle testée avec elles. Sous Windows (pas de

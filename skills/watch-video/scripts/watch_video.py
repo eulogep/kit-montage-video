@@ -13,8 +13,10 @@
 - Sortie : manifest.json (mesures objectives) + images + transcription. Python standard uniquement.
 """
 import argparse
+import array
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -204,6 +206,104 @@ def energie_audio(src, duree):
     return minutes
 
 
+def rythme_audio(src, max_duree=120.0):
+    """Périodicité rythmique de la bande son (autocorrélation du flux d'énergie, 60–180 BPM, 120 premières s).
+    Mesure physique de régularité : `bpm_estime` n'est rempli que si la régularité ≥ 0,35 (une voix parlée
+    ou un bruit sans battement régulier renvoie `bpm_estime: null`)."""
+    exe = trouve('ffmpeg')
+    if not exe:
+        return None
+    sr = 16000
+    proc = subprocess.run(
+        [exe, '-hide_banner', '-v', 'error', '-t', str(max_duree), '-i', str(src),
+         '-vn', '-ac', '1', '-ar', str(sr), '-f', 's16le', 'pipe:1'],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    if proc.returncode != 0 or len(proc.stdout) < sr * 2 * 3:  # < 3 s
+        return {'bpm_estime': None, 'regularite': 0.0, 'temps_forts_s': [], 'note': 'audio trop court (< 3 s)'}
+    samples = array.array('h')
+    nbytes = len(proc.stdout) - (len(proc.stdout) % 2)
+    samples.frombytes(proc.stdout[:nbytes])
+    if sys.byteorder != 'little':
+        samples.byteswap()
+
+    fps = 100.0
+    hop = sr // int(fps)  # 10 ms → 100 images/s (évite les erreurs d'octave dues à la quantification de trame)
+    n_frames = len(samples) // hop
+    if n_frames < 300:
+        return {'bpm_estime': None, 'regularite': 0.0, 'temps_forts_s': [], 'note': 'audio trop court'}
+    rms = []
+    for i in range(n_frames):
+        seg = samples[i * hop:(i + 1) * hop]
+        s2 = sum(x * x for x in seg)
+        rms.append(math.sqrt(s2 / hop))
+    if max(rms) < 200.0:
+        return {'bpm_estime': None, 'regularite': 0.0, 'temps_forts_s': [], 'note': 'signal silencieux'}
+
+    log_e = [math.log1p(v) for v in rms]
+    raw_flux = [0.0] + [max(0.0, log_e[i] - log_e[i - 1]) for i in range(1, n_frames)]
+    win = 30  # 300 ms
+    flux = []
+    for i in range(n_frames):
+        lo, hi = max(0, i - win), min(n_frames, i + win + 1)
+        mean_loc = sum(raw_flux[lo:hi]) / (hi - lo)
+        flux.append(max(0.0, raw_flux[i] - mean_loc))
+
+    if not flux or max(flux) < 0.25 or sum(x * x for x in flux) <= 1e-6:
+        return {'bpm_estime': None, 'regularite': 0.0, 'temps_forts_s': [], 'note': 'aucune attaque rythmique marquée'}
+
+    # Lissage léger (noyau triangulaire 30 ms) : rend l'autocorrélation robuste aux périodes non entières (ex. 140 BPM)
+    smooth = [flux[0]] + [0.25 * flux[i - 1] + 0.5 * flux[i] + 0.25 * flux[i + 1] for i in range(1, n_frames - 1)] + [flux[-1]]
+
+    lag_min = max(1, int(round(fps * 60.0 / 180.0)))  # 180 BPM → 33
+    lag_max = min(n_frames // 2, int(round(fps * 60.0 / 60.0)))  # 60 BPM → 100
+    corrs = {}
+    for lag in range(lag_min, lag_max + 1):
+        m = n_frames - lag
+        a = smooth[:m]
+        b = smooth[lag:lag + m]
+        num = sum(x * y for x, y in zip(a, b))
+        da = math.sqrt(sum(x * x for x in a))
+        db = math.sqrt(sum(y * y for y in b))
+        corrs[lag] = (num / (da * db)) if (da > 0 and db > 0) else 0.0
+
+    max_corr = max(corrs.values()) if corrs else 0.0
+    # Préfère la période fondamentale la plus courte parmi les pics ≥ 90 % du maximum (évite la sous-harmonique /2)
+    best_lag = max(corrs, key=corrs.get)
+    for lag in range(lag_min, lag_max + 1):
+        c = corrs[lag]
+        if c >= 0.90 * max_corr and c >= corrs.get(lag - 1, -1.0) and c >= corrs.get(lag + 1, -1.0):
+            best_lag = lag
+            break
+    # Raffinement parabolique autour du pic
+    lag_est = float(best_lag)
+    if best_lag - 1 in corrs and best_lag + 1 in corrs:
+        y0, y1, y2 = corrs[best_lag - 1], corrs[best_lag], corrs[best_lag + 1]
+        denom = y0 - 2 * y1 + y2
+        if abs(denom) > 1e-9:
+            lag_est = best_lag + max(-0.5, min(0.5, 0.5 * (y0 - y2) / denom))
+
+    regularite = round(corrs[best_lag], 3)
+    bpm = round(60.0 * fps / lag_est, 1) if regularite >= 0.35 else None
+
+    # Pics d'attaque (temps forts physiques) : seuil = moyenne + 1,5 écart-type, espacés d'au moins 0,2 s
+    mf = sum(flux) / n_frames
+    sf = math.sqrt(sum((x - mf) ** 2 for x in flux) / n_frames)
+    thr = mf + 1.5 * sf
+    peaks = []
+    last_p = -20
+    for i in range(1, n_frames - 1):
+        if flux[i] > thr and flux[i] >= flux[i - 1] and flux[i] > flux[i + 1] and i - last_p >= 20:
+            peaks.append(round(i / fps, 2))
+            last_p = i
+    return {
+        'bpm_estime': bpm,
+        'regularite': regularite,
+        'temps_forts_s': peaks[:40],
+        'nombre_attaques': len(peaks),
+    }
+
+
 def ocr_images(images, langues='fra+eng'):
     """Texte à l'écran par tesseract, s'il est installé (sinon None). Non testé sur la machine de développement
     (tesseract absent) : résultats à vérifier en regardant l'image."""
@@ -299,12 +399,13 @@ def main():
         raison = 'pas de piste audio'
 
     bornes = [0.0] + plans + [duree]
-    par_plan = energie = None
+    par_plan = energie = rythme = None
     coupes_probables = []
     ocr = 'non demandé (--ocr)'
     if not a.sans_mesures:
         par_plan, coupes_probables = mesures_image(src, bornes)
         energie = energie_audio(src, duree) if info['has_audio'] else None
+        rythme = rythme_audio(src) if info['has_audio'] else None
     if a.ocr:
         ocr = 'fait' if ocr_images(images) else 'tesseract introuvable'
     durees = [round(b - a_, 2) for a_, b in zip(bornes, bornes[1:]) if b - a_ > 0.05]
@@ -320,7 +421,8 @@ def main():
         'source': a.source, 'fichier_analyse': str(src), 'empreinte': cle, 'dossier': str(work),
         'cache_utilise': cache_utilise, 'video': info, 'mesures_objectives': mesures,
         'plans_debuts_s': plans, 'mesures_par_plan': par_plan,
-        'coupes_probables_non_comptees': coupes_probables, 'energie_audio_par_minute': energie, 'ocr': ocr,
+        'coupes_probables_non_comptees': coupes_probables, 'energie_audio_par_minute': energie,
+        'rythme_audio': rythme, 'ocr': ocr,
         'hook': {'duree_s': hook, 'planches': planches}, 'images_corps': images,
         'transcription': transcription, 'transcription_absente_raison': None if transcription else raison,
         'avertissements': [

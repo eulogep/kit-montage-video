@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 
 from .core import (KIT_ROOT, MANIFEST_DIR, SKILLS_SRC, Paths, Platform, State, applies_to, copytree_clean,
                    is_required, load_components, load_json, now_iso, resolve_profile, run, say, sha256_file, step,
-                   tree_hash)
+                   tree_hash, trusted_which)
 from .download import IntegrityError, verified_download
 
 BLOCK_BEGIN = "# >>> kit-montage-video >>>"
@@ -201,7 +201,7 @@ class Installer:
             if any((Path(base) / chk["app"]).exists() for base in ("/Applications", str(self.paths.home / "Applications"))):
                 return True
         if "cmd" in chk:
-            exe = shutil.which(chk["cmd"][0])
+            exe = trusted_which(chk["cmd"][0])
             if not exe:
                 return False
             rc, _ = run(chk["cmd"], timeout=60)
@@ -221,9 +221,9 @@ class Installer:
         if self._check(comp):
             self._result(cid, PRESENT)
             return
-        if shutil.which("npm"):
+        if trusted_which("npm"):
             rc, out = run(["npm", "install", "-g", "@anthropic-ai/claude-code"], timeout=900)
-            if rc == 0 and shutil.which("claude"):
+            if rc == 0 and trusted_which("claude"):
                 assert self.tx is not None
                 self.state.record(self.tx, type="npm-global", name="@anthropic-ai/claude-code")
                 self._result(cid, OK)
@@ -276,7 +276,7 @@ class Installer:
         if marker.exists() and marker.read_text().strip() == lock_hash and _venv_python(dest).exists():
             self._result(cid, PRESENT, "conforme au verrou")
             return
-        uv = shutil.which("uv")
+        uv = trusted_which("uv")
         if not uv:
             self._result(cid, FAILED, "uv introuvable (composant « uv » requis)")
             return
@@ -305,7 +305,7 @@ class Installer:
 
     # ------------------------------------------------------------------ npm (cache npx)
     def _do_npm(self, cid: str, comp: Dict[str, Any]) -> None:
-        if not shutil.which("npx"):
+        if not trusted_which("npx"):
             self._result(cid, FAILED, "npx introuvable (Node.js requis)")
             return
         env = {"HYPERFRAMES_SKIP_SKILLS": "1"}  # ne pas laisser le CLI remplacer les skills épinglées
@@ -349,7 +349,7 @@ class Installer:
 
     # ------------------------------------------------------------------ MCP
     def _do_mcp(self, cid: str, comp: Dict[str, Any]) -> None:
-        claude = shutil.which("claude")
+        claude = trusted_which("claude")
         name = comp["name"]
         if not claude:
             self._result(cid, PENDING, "Claude Code absent : relancer `video-kit install` une fois installé")
@@ -489,7 +489,7 @@ class Installer:
             lines.append(f"export {k}={self._pin_value(v)}  # version épinglée par le kit (manifests/components.json)")
         if not self.opts.telemetry:
             for k, v in comp.get("exports", {}).items():
-                lines.append(f"export {k}={v}  # télémétrie HyperFrames/media-use désactivée (video-kit install --telemetrie pour la garder)")
+                lines.append(f"export {k}={v}  # télémétrie désactivée par le kit (video-kit install --telemetrie pour la garder)")
         block = "\n".join([BLOCK_BEGIN, *lines, BLOCK_END])
         original = rc_file.read_text(encoding="utf-8") if rc_file.exists() else ""
         stripped = _remove_block(original)
@@ -515,7 +515,12 @@ class Installer:
         Le reste du fichier n'est jamais modifié ; il est sauvegardé avant toute écriture."""
         target = Path(self.paths.expand(comp["path"], self.plat))
         rules = (KIT_ROOT / comp["source"]).read_text(encoding="utf-8").strip()
-        rules = rules.replace("{video_kit}", str(KIT_ROOT / "bin" / "video-kit"))
+        vk_bin = KIT_ROOT / "bin" / "video-kit"
+        venv_bin = Path(sys.executable).parent / ("video-kit.exe" if sys.platform == "win32" else "video-kit")
+        vk_cmd = (str(vk_bin) if vk_bin.is_file()
+                  else str(venv_bin) if venv_bin.is_file()
+                  else (trusted_which("video-kit") or "video-kit"))
+        rules = rules.replace("{video_kit}", vk_cmd)
         block = "\n".join([MD_BEGIN, rules, MD_END])
         original = target.read_text(encoding="utf-8") if target.exists() else ""
         stripped = _remove_block(original, MD_BEGIN, MD_END)
@@ -624,7 +629,7 @@ def _undo(act: Dict[str, Any], state: State, dry_run: bool, graveyard: Path) -> 
         say("ok", "annulé : " + label)
         return True
     if t == "mcp":
-        claude = shutil.which("claude")
+        claude = trusted_which("claude")
         if not claude:
             say("warn", f"claude absent : retirer à la main le MCP {act['name']}")
             return False
@@ -693,7 +698,7 @@ def uninstall(paths: Optional[Paths] = None, remove_models: bool = False, remove
     added_mcp = {a["name"] for t in state.data["transactions"] if not t.get("reverted")
                  for a in t["actions"] if a["type"] == "mcp"}
     for name in sorted(added_mcp):
-        claude = shutil.which("claude")
+        claude = trusted_which("claude")
         if dry_run or not claude:
             say("info", f"MCP {name} : {'retirerait' if dry_run else 'claude absent, à retirer à la main'}")
             continue

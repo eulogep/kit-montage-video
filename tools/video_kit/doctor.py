@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .core import (SKILLS_SRC, Paths, Platform, State, applies_to, is_required, load_components, resolve_profile, run,
-                   sha256_file, tree_hash)
+                   sha256_file, tree_hash, trusted_which)
 from .registry import installed_duplicates
 
 
@@ -53,7 +53,7 @@ def doctor(paths: Optional[Paths] = None, integrity: bool = False, profile: Opti
                 present = Path(paths.expand(chk["path"], plat)).exists()
             if not present and "app" in chk and plat.os == "darwin":
                 present = any((Path(b) / chk["app"]).exists() for b in ("/Applications", str(paths.home / "Applications")))
-            if not present and "cmd" in chk and shutil.which(chk["cmd"][0]):
+            if not present and "cmd" in chk and trusted_which(chk["cmd"][0]):
                 rc, out = run(chk["cmd"], timeout=60)
                 present = rc == 0 or (chk["cmd"][-1] == "--help" and rc in (0, 1))
                 m = re.search(chk.get("regex", r"$^"), out)
@@ -94,7 +94,7 @@ def doctor(paths: Optional[Paths] = None, integrity: bool = False, profile: Opti
                 add(f"skill {name}", "info", True, "identique au kit" if same else
                     "différente du kit (modifiée ou mise à jour par un autre outil)")
         elif kind == "mcp":
-            claude = shutil.which("claude")
+            claude = trusted_which("claude")
             if not claude:
                 add(cid, "alerte", False, "Claude Code introuvable dans le PATH : vérification impossible")
                 continue
@@ -145,6 +145,10 @@ def doctor(paths: Optional[Paths] = None, integrity: bool = False, profile: Opti
         ("désactivée dans ce terminal" if tele_env else "variable absente dans ce terminal") +
         ("; désactivée de façon persistante" if tele_cfg is False else
          "; configuration persistante : " + ("active" if tele_cfg else "pas encore créée")))
+    rem_tele = os.environ.get("REMOTION_DISABLE_TELEMETRY") == "1"
+    add("télémétrie Remotion", "info", True,
+        "désactivée dans ce terminal (REMOTION_DISABLE_TELEMETRY=1)" if rem_tele
+        else "variable REMOTION_DISABLE_TELEMETRY absente dans ce terminal")
 
     critical = [c for c in checks if not c["ok"] and c["level"] == "critique"]
     warn = [c for c in checks if not c["ok"] and c["level"] == "alerte"]

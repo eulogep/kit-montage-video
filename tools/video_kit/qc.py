@@ -11,12 +11,11 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .core import run
+from .core import run, trusted_which
 
 CRITICAL, WARNING, INFO = "critique", "alerte", "info"
 
@@ -185,12 +184,13 @@ def check_subtitles(rep: Report, srt: Path, duration: Optional[float], max_chars
 
 
 # ---------------------------------------------------------------------------------------------------
-def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Path] = None) -> Report:
+def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Path] = None,
+           reference: Optional[Path] = None) -> Report:
     brief = dict(brief or {})
     if brief.get("preset"):
         brief = {**PRESETS[brief["preset"]], **{k: v for k, v in brief.items() if k != "preset"}}
     rep = Report(path)
-    if not shutil.which("ffprobe") or not shutil.which("ffmpeg"):
+    if not trusted_which("ffprobe") or not trusted_which("ffmpeg"):
         rep.add("outils", False, CRITICAL, "ffmpeg/ffprobe introuvables : contrôle impossible")
         return rep
     if not path.exists():
@@ -298,10 +298,50 @@ def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Pat
                 rep.add("marge de crête", tp <= -1.0, WARNING, f"{tp:.1f} dBTP (recommandé ≤ −1 dBTP)")
     if v is not None and brief.get("palette"):
         check_palette(rep, path, brief, {"duration": duration, "width": m["width"], "height": m["height"]})
+    if v is not None and reference is not None:
+        check_quality(rep, path, Path(reference), brief)
     if srt:
         check_subtitles(rep, Path(srt), duration, int(brief.get("subtitle_max_chars", 42)),
                         float(brief.get("subtitle_max_cps", 20.0)))
     return rep
+
+
+def check_quality(rep: Report, path: Path, reference: Path, brief: Dict[str, Any]) -> None:
+    """Qualité perceptuelle (VMAF, SSIM, PSNR) contre une vidéo de référence.
+    Information seulement, sauf si `vmaf_min` ou `ssim_min` est demandé (alerte en dessous)."""
+    from .quality import compare_quality
+    try:
+        res = compare_quality(path, reference)
+    except (ValueError, FileNotFoundError) as e:
+        rep.add("qualité perceptuelle", False, WARNING, f"mesure impossible : {e}")
+        return
+    rep.measures["quality"] = res
+    parts = []
+    if res["vmaf"] is not None:
+        parts.append(f"VMAF {res['vmaf']:.2f}")
+    else:
+        parts.append("VMAF indisponible (libvmaf absent)")
+    parts.append(f"SSIM {res['ssim']:.4f}")
+    parts.append(f"PSNR {res['psnr_db']} dB")
+    if res["redimensionne"]:
+        parts.append(f"redimensionné {res['resolution_testee']} → {res['resolution_reference']}")
+    summary = " · ".join(parts)
+
+    vmaf_min = brief.get("vmaf_min")
+    ssim_min = brief.get("ssim_min")
+    if vmaf_min is None and ssim_min is None:
+        rep.add("qualité perceptuelle", True, INFO, summary + " (mesure seulement : aucun minimum demandé)")
+        return
+    if vmaf_min is not None:
+        if res["vmaf"] is None:
+            rep.add("qualité perceptuelle (VMAF)", False, WARNING,
+                    f"libvmaf absent dans ffmpeg : seuil VMAF ≥ {vmaf_min:g} non vérifiable ({summary})")
+        else:
+            rep.add("qualité perceptuelle (VMAF)", res["vmaf"] >= float(vmaf_min), WARNING,
+                    f"VMAF {res['vmaf']:.2f} (minimum demandé {float(vmaf_min):g}) · {summary}")
+    if ssim_min is not None:
+        rep.add("qualité perceptuelle (SSIM)", res["ssim"] >= float(ssim_min), WARNING,
+                f"SSIM {res['ssim']:.4f} (minimum demandé {float(ssim_min):g}) · {summary}")
 
 
 def check_palette(rep: Report, path: Path, brief: Dict[str, Any], info: Dict[str, Any]) -> None:

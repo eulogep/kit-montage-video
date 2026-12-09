@@ -6,7 +6,7 @@ skills : il ajoute (1) un outillage déterministe et testé (`video-kit`), (2) d
 capacités disponibles, (3) des règles globales pour Claude. Tout ce qui peut être calculé (installer, vérifier,
 mesurer, contrôler, planifier) l'est par du code, pas par un modèle.
 
-## État après P1
+## État après P4
 
 ```
 Claude Code ──lit──> ~/.claude/CLAUDE.md : bloc de règles du kit (argent, envois, vérité, originaux) — partout
@@ -25,12 +25,15 @@ Claude Code ──lit──> ~/.claude/CLAUDE.md : bloc de règles du kit (argen
                        installer · doctor · qc · bench · registry       (P0)
                        planner   · memory · brand · project             (P1)
                        timeline  · editing · captions · audio · workflows (P2)
-                       core.run / trusted_which : programmes pris dans le PATH, jamais dans le dossier courant
+                       colors    · generation · director                  (P3)
+                       quality   · costs · sbom · packaging_tool          (P4)
+                       core.run / trusted_which : programmes pris dans le PATH (0 shutil.which nu), groupe POSIX tué au timeout
 
-manifests/  components.json (dépendances, versions, empreintes, profils, skills retirées)
-            capabilities.json (23 capacités) · skills.json · skills-history.json · external-projects.json
+manifests/  components.json (dépendances, versions, empreintes, domaines autorisés, profils, skills retirées)
+            capabilities.json (27 capacités) · skills.json · skills-history.json · external-projects.json
             claude-rules.md · python/requirements.lock
-~/.claude/video-kit/  state.json · memory.db · config.json (budget) · marques/ · backups/ · cache/watch/ · benchmarks/
+packaging/  kit_build_backend.py (PEP 517 sans dépendance) · homebrew/video-kit.rb
+~/.claude/video-kit/  state.json · memory.db · config.json (budget, seuils, plafonds) · marques/ · backups/ · cache/watch/ · benchmarks/
 ```
 
 ### Planificateur (`video-kit plan`)
@@ -91,6 +94,17 @@ retours.json : ouvert → à vérifier (scène modifiée) → clos (utilisateur)
 generation.py : workflow API ComfyUI + valeurs ──> authorise (local | https + confirmation + coût ≤ budget)
    ──> /prompt → /history → /view ──> fichiers + .provenance.json ; dépense estimée notée (même après échec)
 colors.py : sRGB → Lab → CIEDE2000 ; pixels échantillonnés par ffmpeg ; contraste WCAG
+```
+
+### Industrialisation (P4)
+```
+quality.py : alignement cadence + AVTB (conteneurs différents) → VMAF + SSIM + PSNR en 1 décodage → qc --reference
+bench.py   : répétitions + warmup → médiane, écart-type, IQR, CV%, instabilité · --comparer avant.json apres.json
+costs.py   : supervision mensuelle (seuils d'alerte, plafonds projet, réconciliation factures) · coût par vidéo
+             (SQLite + .provenance.json dédupliqués par prompt_id + temps de calcul local) · export CSV neutralisé
+sbom.py    : CycloneDX 1.5 JSON (components.json + requirements.lock + skills live tree_hash + --provenance brew)
+packaging  : pyproject.toml + backend PEP 517 sans dépendance (pip/pipx) + formule Homebrew · KIT_ROOT relocalisable
+watch-video: rythme_audio (autocorrélation du flux d'énergie, 60–180 BPM, seuil d'amplitude anti-faux-positif)
 ```
 
 ### HyperFrames : version réellement exécutée

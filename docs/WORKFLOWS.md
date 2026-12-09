@@ -77,8 +77,17 @@ La voix `say` est une **maquette** (licence macOS : usage personnel, non commerc
 publier, remplacer la narration par une voix enregistrée (`audio` dans chaque scène) ou sous licence.
 Texte à l'écran et animations : en motion (HyperFrames, §3), puis la scène passe en `visuel: motion`.
 
-## 6. Contrôler une machine
-`bin/video-kit doctor` · `bin/video-kit status` · `bin/video-kit benchmark`.
+## 6. Contrôler une machine, les coûts et les composants
+```bash
+bin/video-kit doctor                                           # diagnostic complet (+ --integrite)
+bin/video-kit benchmark --repetitions 5 --warmup               # mesures répétées + VMAF/SSIM/PSNR
+bin/video-kit benchmark --comparer avant.json apres.json       # détection de régressions
+bin/video-kit qc export.mp4 --brief youtube --reference master.mov --vmaf-min 85
+bin/video-kit budget --rapport                                 # supervision par fournisseur et projet
+bin/video-kit budget --video ~/Videos/film                     # coût par vidéo + temps de calcul local
+bin/video-kit budget --corriger 1 --montant 1.10 --source "facture #42"
+bin/video-kit sbom --verifier --provenance --sortie sbom.cdx.json
+```
 
 ## 7. Quand une commande échoue
 ```bash

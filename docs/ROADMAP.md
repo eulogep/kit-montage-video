@@ -24,7 +24,7 @@ tests, documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
 | Tâche | Critère | Résultat |
 |---|---|---|
 | Timeline OTIO dans `silver/`, export EDL/FCPXML | réimport réel dans Resolve et Kdenlive | ⚠ exports relus **sans perte** par OpenTimelineIO 0.18.1 et ses adaptateurs CMX 3600 / FCP X ; rendu ffmpeg à l'image près (vérifié image par image). **Aucun logiciel de montage sur la machine : import réel non fait, compatibilité non revendiquée** |
-| watch-video : OCR, couleurs, mouvement, rythme | précision mesurée | ⚠ luminance, saturation, mouvement, pics audio et coupes manquées vérifiés sur vidéo synthétique à vérité connue ; OCR codé mais **non testé** (tesseract absent) ; rythme musical non fait ; pas de corpus réel autorisé |
+| watch-video : OCR, couleurs, mouvement, rythme | précision mesurée | ⚠ luminance, saturation, mouvement, pics audio et coupes manquées vérifiés sur vidéo synthétique à vérité connue ; rythme audio (BPM 60–180 + temps forts) ajouté et mesuré en P4 (90/120/140 BPM à ±0,2 BPM, son continu → `null`, impulsions synthétiques) ; OCR codé mais **non testé** (tesseract absent) ; pas de corpus réel autorisé |
 | Smart Editing non destructif | durée gagnée mesurée ; original intact | ✅ silences : 6/6 découpages corrects, bords ≤ 15 ms ; montage par le texte et hésitations : 456/456 vrais mots intacts, 7 hésitations sur 20 retirées (Whisper n'en transcrit que 14) ; `projet verifier` intact |
 | Caption Studio : mot à mot, SRT/VTT/ASS, zones de sécurité | décalage moyen mesuré | ✅ début des répliques : médiane des médianes 342 → 7,5 ms avec recalage ; 18 répliques sur 66 encore en avance de plus de 100 ms ; ASS relu par ffmpeg. ⚠ incrustation non testée (ffmpeg-full absent) ; marges « zone sûre » = choix prudents, non vérifiés sur les plateformes |
 | Audio : loudnorm 2 passes, débruitage, ducking | mesures avant/après | ✅ 2 passes ±0,2 LU (1 passe ±0,6) ; afftdn +1 à +1,9 dB de RSB, retard 25 ms compensé ; ducking −13,5 dB. ⏸ arnndn (modèle à télécharger et à épingler) et DeepFilterNet (PyTorch) non évalués |
@@ -42,9 +42,15 @@ tests, documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
 | Génération IA (ComfyUI, coûts dans `budget`) | appel réel | ⚠ `video-kit generer` et `realiser generer` : local gratuit, distant en https après `--confirmer`, coût déclaré, budget vérifié, dépense notée même en cas d'échec, provenance par fichier. **Testé seulement contre un serveur simulé** (routes lues dans ComfyUI server.py) : aucun ComfyUI réel ici |
 | Voix de l'animatique | droit de publier | ⚠ licence macOS §2.F : voix système **pour un usage personnel et non commercial**, publication exclue. Le rendu est marqué, `a-publier` le refuse ; pour publier : voix enregistrée (`audio` d'une scène) ou voix sous licence |
 
-## P4 — Industrialiser
-Benchmarks répétés (médiane, écart-type — les rendus montrent déjà une forte variabilité), coût par vidéo, SBOM,
-packaging (Homebrew tap ou pipx), supervision des coûts.
+## P4 — Industrialiser ✅ (2026-12-09)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| Benchmarks répétés (médiane, écart-type, CV%, anti-régression) | 5 répétitions + warmup, comparaison JSON | ✅ `video-kit benchmark --repetitions N --warmup` (médiane, moyenne, écart-type, IQR, CV%, drapeau d'instabilité > 15 %) + `--comparer avant.json apres.json` (code 1 en cas de régression) ; 5 essais mesurés dans `docs/benchmarks/p4-industrialisation.json` (CV 1,5 à 6,3 %) |
+| Qualité perceptuelle (VMAF / SSIM / PSNR) | courbe monotone par CRF, intégrée à `qc` | ✅ `tools/video_kit/quality.py` + `qc --reference <master> [--vmaf-min] [--ssim-min]` en un seul décodage avec alignement `AVTB` entre conteneurs ; CRF 18→42 : VMAF 98,40 → 64,72, SSIM 0,9984 → 0,9618 |
+| Supervision des coûts et coût par vidéo | seuils, plafonds, réconciliation, déduplication | ✅ `video-kit budget --rapport`, `--liste`, `--seuil-alerte`, `--plafond-projet`, `--corriger ID --montant` (conserve l'estimation initiale), `--video <dossier>` (coût monétaire dédupliqué SQLite/provenance + temps de calcul local + coût/min), `--csv` (anti-injection de formules) |
+| SBOM CycloneDX 1.5 et provenance | validation de schéma + empreintes | ✅ `video-kit sbom --verifier [--provenance] [--sortie sbom.cdx.json]` : 109 composants (70 PyPI verrouillés, 10 skills live SHA-256, 4 modèles), audit licences + lecture seule `brew info --json=v2` (`poured_from_bottle`) |
+| Packaging (`pip`/`pipx` + Homebrew) | installation et exécution hors dépôt | ✅ `pyproject.toml` + backend PEP 517 sans dépendance (`packaging/kit_build_backend.py`) + `KIT_ROOT` relocalisable + `packaging/homebrew/video-kit.rb` + `video-kit package` ; installation `pip install --no-build-isolation --no-deps .` testée dans un venv isolé et exécutée depuis `/tmp`. ⏸ publication PyPI/tap = décision du propriétaire |
+| Durcissement sécurité (`docs/SECURITY.md`) | tests AST + redirections + groupes POSIX | ✅ 0 `shutil.which` nu (`trusted_which` partout), 0 `shell=True`, liste blanche de domaines + contrôle des redirections HTTP dans `download.py`, `killpg` sur timeout dans `core.run`, `REMOTION_DISABLE_TELEMETRY=1`, tests de non-régression des consignes des skills |
 
 ## P5 — Expérience utilisateur
 Tableau de bord local seulement si les utilisateurs en ont besoin ; évaluer HyperFrames Studio et OpenCut avant

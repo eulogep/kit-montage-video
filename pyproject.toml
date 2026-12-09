@@ -1,0 +1,19 @@
+[build-system]
+requires = []
+build-backend = "kit_build_backend"
+backend-path = ["packaging"]
+
+[project]
+name = "kit-montage-video"
+version = "2.4.0"
+description = "Outillage local, déterministe et réversible pour le montage vidéo avec Claude Code (installation, QC, timeline, audio, sous-titres, réalisateur, SBOM)."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+video-kit = "video_kit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/imraninho366/kit-montage-video"
+Repository = "https://github.com/imraninho366/kit-montage-video"

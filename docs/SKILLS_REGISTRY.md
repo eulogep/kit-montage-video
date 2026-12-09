@@ -1,7 +1,7 @@
 # Registre des skills
 
 > Fichier généré par `python3 -m tools.video_kit registry --write-docs` depuis `manifests/skills.json`
-> et `manifests/components.json`. Ne pas modifier à la main. Vérifié le 2026-12-08.
+> et `manifests/components.json`. Ne pas modifier à la main. Vérifié le 2026-12-09.
 
 ## Vue d'ensemble
 

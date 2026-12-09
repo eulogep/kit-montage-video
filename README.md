@@ -22,6 +22,7 @@ git clone https://github.com/imraninho366/kit-montage-video.git ~/kit-montage-vi
 
 > Profils : `./install.sh --profil minimal|standard|montage|motion|audio|analyse|ia|complet` (défaut : `complet`).
 > `./install.sh --no-extras` reste accepté (= `--profil standard`). `./install.sh --dry-run` affiche le plan sans rien modifier.
+> Installation globale de la CLI seule (sans dépendance, Python 3.9+) : `pipx install .` ou `pip install --no-build-isolation --no-deps .` (formule Homebrew dans `packaging/homebrew/video-kit.rb`).
 > L'installation peut demander ton mot de passe Mac (pour Homebrew). Elle peut être relancée sans risque : seul ce qui manque est fait.
 > Mac Intel : ffmpeg et yt-dlp n'ont pas de binaire Homebrew précompilé, la compilation peut être longue (non testé).
 
@@ -64,17 +65,19 @@ il ajoute 328 skills, 72 agents et des hooks qui chevauchent ce kit (voir `docs/
 ```bash
 bin/video-kit doctor              # diagnostic (+ --integrite pour vérifier les SHA-256 des modèles)
 bin/video-kit status              # ce qui est installé, par quelle transaction
-bin/video-kit qc export.mp4 --brief shorts --srt st.srt   # contrôle qualité d'un export
+bin/video-kit qc export.mp4 --brief shorts --srt st.srt [--reference master.mov]   # contrôle qualité (+ VMAF/SSIM/PSNR)
 bin/video-kit rollback            # annuler la dernière installation (rien n'est effacé)
 bin/video-kit uninstall           # retirer ce que le kit a installé (annulable)
 bin/video-kit update              # réappliquer les versions épinglées (après git pull)
-bin/video-kit benchmark           # mesures sur cette machine
+bin/video-kit benchmark --repetitions 5 --warmup   # mesures répétées (médiane, écart-type, CV%, VMAF) et --comparer
 bin/video-kit profiles            # contenu de chaque profil
+bin/video-kit sbom --verifier     # nomenclature CycloneDX 1.5 (composants, SHA-256, licences, --provenance)
+bin/video-kit package --wheel dist/  # empaquetage pip/pipx sans dépendance (ou --homebrew pour un tap)
 bin/video-kit plan "coupe les silences de interview.mp4"   # skills, outils, coûts et vérifications pour une demande
 bin/video-kit projet creer ~/Videos/mon-projet             # projet raw/bronze/silver/gold, originaux vérifiables
 bin/video-kit marque creer "Ma marque"                     # identité de marque → design.md lu par HyperFrames
 bin/video-kit memoire liste                                # mémoire locale (préférences, recettes, erreurs)
-bin/video-kit budget --definir 10                          # budget mensuel des services payants (0 par défaut)
+bin/video-kit budget --definir 10                          # budget mensuel (0 par défaut) · --rapport · --video <dossier> · --corriger ID · --csv
 bin/video-kit montage silences m001 --projet ~/Videos/mon-projet   # coupe des silences → timeline + OTIO/EDL/FCPXML
 bin/video-kit montage texte m001 --projet ~/Videos/mon-projet --hesitations   # montage par le texte, « euh » retirés
 bin/video-kit sous-titres m001 --projet ~/Videos/mon-projet --preset shorts   # SRT, VTT, ASS (style de marque)

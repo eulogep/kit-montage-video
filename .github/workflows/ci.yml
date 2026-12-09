@@ -34,8 +34,11 @@ jobs:
       - name: shellcheck
         if: runner.os == 'Linux'
         run: shellcheck -S warning install.sh bin/video-kit tests/run_all.sh
-      - name: Registre des skills et documentation générée à jour
-        run: bin/video-kit registry
+      - name: Registre des skills, SBOM CycloneDX et empaquetage
+        run: |
+          bin/video-kit registry
+          bin/video-kit sbom --verifier
+          bin/video-kit package --wheel "$RUNNER_TEMP/dist"
       - name: Simulation d'installation (tous profils)
         run: |
           export VIDEO_KIT_HOME="$RUNNER_TEMP/home"

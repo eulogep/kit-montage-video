@@ -2,6 +2,35 @@
 
 Lancer tout : `tests/run_all.sh`. Machine : macOS 26.2, Apple Silicon, 16 Go, Node 26.8.1.
 
+## P4 — 2026-12-09
+
+| Suite | Fin de P3 | Fin de P4 |
+|---|---|---|
+| Tests Python du kit | 134 / 134 | **155 / 155** sous Python 3.15.2 ; 154 + 1 ignoré sous Python 3.9.6 (OpenTimelineIO, comme en P2/P3) |
+| Tests Node des skills embarquées | 498 : 456 réussis, 38 échecs connus | inchangé (aucune skill amont modifiée) |
+| Mutations (P4) | — | **18 / 18 détectées** (liste blanche de domaines, contrôle des redirections HTTP, `killpg` sur timeout, flag `--telemetrie` Remotion, alignement `AVTB` VMAF, seuil SSIM/VMAF dans `qc`, warmup des benchmarks, drapeau d'instabilité CV%, détection de régression VMAF, préservation de `montant_estime` à la réconciliation, seuil d'alerte budget, déduplication `prompt_id` coût/vidéo, neutralisation formules CSV, version `@latest` dans SBOM, regex SHA-256 dans SBOM, taille RECORD du wheel, garde d'amplitude sur son continu BPM, préférence fondamentale contre l'erreur d'octave BPM) |
+
+### Défauts réels découverts et corrigés pendant P4
+1. **`shutil.which` nu dans `installer.py`, `doctor.py`, `qc.py`, `bench.py`, `core.py`** : certains chemins passaient
+   directement le résultat de `shutil.which` à `core.run` (contournant `trusted_which` si `.` était dans le PATH ou
+   sous Windows). Tous remplacés par `trusted_which` + test AST de non-régression (0 `shutil.which` nu).
+2. **Désalignement de base de temps dans `libvmaf`** : comparer un `.mp4` (tb 1/15360) à un `.mkv` (tb 1/1000) sans
+   `settb=AVTB,setpts=N/(fps*TB)` faussait le score VMAF de ~20 points (78,94 au lieu de 98,53 sur CRF 18). Corrigé et
+   verrouillé par test + mutation.
+3. **Erreur d'octave à 140 BPM et faux positif sur son continu dans `rythme_audio`** : la grille 50 Hz quantifiait la
+   période 140 BPM (21,43 trames) au profit de sa sous-harmonique 70 BPM (42,86 trames), et un sinus continu déclenchait
+   sur le bruit numérique AAC. Passage à 100 Hz + lissage triangulaire 30 ms + seuil d'amplitude `max(flux) ≥ 0,25` :
+   90/120/140 BPM mesurés à ±0,2 BPM, sinus continu renvoyant `null`.
+4. **Portabilité `pip`/`pipx`** : `installer.py` (`claude-rules`) et `a_publier.py` (`controle_qualite`) supposaient un
+   dépôt git (`KIT_ROOT/bin/video-kit` et `tools/video_kit`). Rendus compatibles avec un wheel installé hors dépôt
+   (testé par installation réelle `pip install --no-build-isolation --no-deps .` dans un venv isolé sous Python 3.9.6
+   et exécution depuis `/tmp`).
+
+### Non testé en P4
+- Publication réelle sur PyPI ou un tap Homebrew (décision du propriétaire) ; `pip install` sous Homebrew Python 3.15
+  local (bloqué par le bogue connu `platform.mac_ver() == ''` de Homebrew Python sur macOS 26.2 — testé avec succès sous
+  Python 3.9.6 système et par extraction du wheel sous Python 3.15.2) ; rythme audio sur corpus musical réel ; Docker.
+
 ## P3 — 2026-12-09
 
 | Suite | Fin de P2 | Fin de P3 |

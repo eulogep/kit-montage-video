@@ -7,14 +7,36 @@ import json
 import os
 import platform
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-KIT_ROOT = Path(__file__).resolve().parents[2]
+
+def _find_kit_root() -> Path:
+    """Résout la racine du kit : variable VIDEO_KIT_ROOT, dépôt git, données embarquées dans le paquet
+    (pip/pipx) ou dossier partagé du préfixe Python (Homebrew / wheel data)."""
+    env_root = os.environ.get("VIDEO_KIT_ROOT")
+    if env_root:
+        p = Path(env_root).expanduser().resolve()
+        if (p / "manifests" / "components.json").is_file():
+            return p
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parents[2],
+        here.parent / "_kit_data",
+        Path(sys.prefix) / "share" / "kit-montage-video",
+    ]
+    for cand in candidates:
+        if (cand / "manifests" / "components.json").is_file():
+            return cand
+    return here.parents[2]
+
+
+KIT_ROOT = _find_kit_root()
 MANIFEST_DIR = KIT_ROOT / "manifests"
 SKILLS_SRC = KIT_ROOT / "skills"
 
@@ -102,7 +124,7 @@ class Platform:
         return self.os == "darwin" and self.arch in ("x86_64", "i386")
 
     def _find_brew(self) -> Optional[str]:
-        found = shutil.which("brew")
+        found = trusted_which("brew")
         if found:
             return found
         # Apple Silicon, Mac Intel, Linuxbrew : brew peut être installé sans être dans le PATH.
@@ -125,11 +147,11 @@ class Platform:
         if self.os == "darwin":
             return "brew" if self.brew else "none"
         if self.os == "win32":
-            return "winget" if shutil.which("winget") else "none"
+            return "winget" if trusted_which("winget") else "none"
         if self.brew:
             return "brew"
         for pm in ("apt", "dnf"):
-            if shutil.which(pm if pm != "apt" else "apt-get"):
+            if trusted_which(pm if pm != "apt" else "apt-get"):
                 return pm
         return "none"
 
@@ -157,7 +179,7 @@ def ram_gb() -> Optional[float]:
 def gpu_summary(plat: Platform) -> str:
     if plat.is_apple_silicon:
         return "Apple Silicon (Metal)"
-    if shutil.which("nvidia-smi"):
+    if trusted_which("nvidia-smi"):
         rc, out = run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], timeout=10)
         if rc == 0 and out.strip():
             return "NVIDIA " + out.strip().splitlines()[0]
@@ -197,9 +219,56 @@ def trusted_which(name: str, path_value: Optional[str] = None) -> Optional[str]:
     return None
 
 
+def _make_preexec(max_cpu_s: Optional[int], nice: Optional[int]) -> Optional[Callable[[], None]]:
+    if os.name != "posix" or (max_cpu_s is None and nice is None):
+        return None
+
+    def _apply() -> None:
+        if max_cpu_s is not None:
+            import resource
+            lim = max(1, int(max_cpu_s))
+            resource.setrlimit(resource.RLIMIT_CPU, (lim, lim))
+        if nice is not None:
+            try:
+                os.nice(int(nice))
+            except OSError:
+                pass
+    return _apply
+
+
+def _kill_process_tree(proc: subprocess.Popen) -> None:
+    if os.name == "posix":
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+            proc.wait(timeout=2)
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
+    try:
+        if proc.poll() is None:
+            proc.kill()
+    except OSError:
+        pass
+    try:
+        proc.communicate(timeout=2)
+    except Exception:
+        pass
+    if proc.stdout is not None:
+        try:
+            proc.stdout.close()
+        except OSError:
+            pass
+
+
 def run(cmd: Sequence[str], timeout: int = 600, env: Optional[Dict[str, str]] = None,
-        cwd: Optional[Path] = None) -> Tuple[int, str]:
-    """Exécute une commande sans shell. Retourne (code, sortie combinée). Jamais d'exception.
+        cwd: Optional[Path] = None, max_cpu_s: Optional[int] = None,
+        nice: Optional[int] = None) -> Tuple[int, str]:
+    """Exécute une commande sans shell, dans son propre groupe de processus (POSIX).
+    En cas de dépassement de délai ou d'interruption, tout le groupe de processus (enfants inclus) est arrêté.
     Un programme donné par son nom est cherché dans le PATH seulement (jamais dans le dossier courant)."""
     cmd = list(cmd)
     if cmd and not os.path.isabs(cmd[0]) and os.sep not in cmd[0] and "/" not in cmd[0]:
@@ -207,17 +276,29 @@ def run(cmd: Sequence[str], timeout: int = 600, env: Optional[Dict[str, str]] = 
         if not exe:
             return 127, f"commande introuvable : {cmd[0]}"
         cmd[0] = exe
+    preexec = _make_preexec(max_cpu_s, nice)
+    kw: Dict[str, Any] = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT,
+                          "text": True, "errors": "replace",
+                          "env": {**os.environ, **(env or {})}, "cwd": cwd}
+    if os.name == "posix":
+        kw["start_new_session"] = True
+        if preexec is not None:
+            kw["preexec_fn"] = preexec
     try:
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              text=True, errors="replace", timeout=timeout,
-                              env={**os.environ, **(env or {})}, cwd=cwd)
-        return proc.returncode, proc.stdout
+        proc = subprocess.Popen(cmd, **kw)
     except FileNotFoundError:
         return 127, f"commande introuvable : {cmd[0]}"
-    except subprocess.TimeoutExpired:
-        return 124, f"délai dépassé ({timeout} s) : {' '.join(cmd)}"
     except OSError as exc:
         return 126, f"{cmd[0]} : {exc}"
+    try:
+        out, _ = proc.communicate(timeout=timeout)
+        return proc.returncode, out or ""
+    except subprocess.TimeoutExpired:
+        _kill_process_tree(proc)
+        return 124, f"délai dépassé ({timeout} s) : {' '.join(cmd)}"
+    except KeyboardInterrupt:
+        _kill_process_tree(proc)
+        raise
 
 
 # --------------------------------------------------------------------- manifestes

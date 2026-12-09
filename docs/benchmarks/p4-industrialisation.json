@@ -1,0 +1,249 @@
+{
+ "date": "2026-12-09",
+ "machine": "arm64",
+ "benchmarks_repetes": {
+  "parametres": {
+   "secondes": 10,
+   "repetitions": 5,
+   "warmup": true
+  },
+  "ffmpeg_encode_1080p30_h264": {
+   "rc": 0,
+   "seconds": 2.774,
+   "max_rss_mb": 1179.1,
+   "tail": [],
+   "stats": {
+    "n": 5,
+    "mediane": 2.774,
+    "moyenne": 2.72,
+    "ecart_type": 0.099,
+    "min": 2.579,
+    "max": 2.808,
+    "iqr": 0.18,
+    "cv_pct": 3.6,
+    "instable": false
+   },
+   "essais_s": [
+    2.579,
+    2.654,
+    2.774,
+    2.786,
+    2.808
+   ],
+   "max_rss_stats_mb": {
+    "n": 5,
+    "mediane": 1179.1,
+    "moyenne": 1165.74,
+    "ecart_type": 45.968,
+    "min": 1116.2,
+    "max": 1225.4,
+    "iqr": 86.1,
+    "cv_pct": 3.9,
+    "instable": false
+   },
+   "realtime_factor": 3.6,
+   "media_seconds": 10
+  },
+  "qc": {
+   "seconds": 0.645,
+   "verdict": "CONFORME AVEC ALERTES",
+   "stats": {
+    "n": 5,
+    "mediane": 0.645,
+    "moyenne": 0.668,
+    "ecart_type": 0.042,
+    "min": 0.627,
+    "max": 0.722,
+    "iqr": 0.079,
+    "cv_pct": 6.3,
+    "instable": false
+   },
+   "essais_s": [
+    0.627,
+    0.704,
+    0.645,
+    0.722,
+    0.641
+   ],
+   "media_seconds": 10
+  },
+  "watch_video_sampling": {
+   "rc": 0,
+   "seconds": 1.573,
+   "max_rss_mb": 116.9,
+   "tail": [],
+   "stats": {
+    "n": 5,
+    "mediane": 1.573,
+    "moyenne": 1.567,
+    "ecart_type": 0.024,
+    "min": 1.531,
+    "max": 1.593,
+    "iqr": 0.042,
+    "cv_pct": 1.5,
+    "instable": false
+   },
+   "essais_s": [
+    1.581,
+    1.531,
+    1.559,
+    1.593,
+    1.573
+   ],
+   "max_rss_stats_mb": {
+    "n": 5,
+    "mediane": 116.9,
+    "moyenne": 116.96,
+    "ecart_type": 0.152,
+    "min": 116.8,
+    "max": 117.2,
+    "iqr": 0.25,
+    "cv_pct": 0.1,
+    "instable": false
+   },
+   "media_seconds": 10
+  }
+ },
+ "qualite_perceptuelle": {
+  "media_seconds": 3,
+  "resolution": "1280x720",
+  "fps": 30,
+  "courbe_crf": [
+   {
+    "crf": 18,
+    "encode_s": 0.53,
+    "taille_ko": 1774.6,
+    "vmaf": 98.4,
+    "ssim": 0.99843,
+    "psnr_db": 49.75,
+    "vmaf_disponible": true
+   },
+   {
+    "crf": 23,
+    "encode_s": 0.48,
+    "taille_ko": 1152.4,
+    "vmaf": 96.744,
+    "ssim": 0.995643,
+    "psnr_db": 44.58,
+    "vmaf_disponible": true
+   },
+   {
+    "crf": 28,
+    "encode_s": 0.436,
+    "taille_ko": 555.5,
+    "vmaf": 93.031,
+    "ssim": 0.987051,
+    "psnr_db": 39.72,
+    "vmaf_disponible": true
+   },
+   {
+    "crf": 35,
+    "encode_s": 0.39,
+    "taille_ko": 248.6,
+    "vmaf": 83.284,
+    "ssim": 0.976077,
+    "psnr_db": 36.21,
+    "vmaf_disponible": true
+   },
+   {
+    "crf": 42,
+    "encode_s": 0.356,
+    "taille_ko": 166.5,
+    "vmaf": 64.72,
+    "ssim": 0.961837,
+    "psnr_db": 33.76,
+    "vmaf_disponible": true
+   }
+  ]
+ },
+ "sbom_et_packaging": {
+  "sbom": {
+   "temps_s": 1.144,
+   "ok": true,
+   "total_composants": 109,
+   "avec_sha256": 85,
+   "par_type": {
+    "package": 13,
+    "claude-cli": 1,
+    "download": 4,
+    "skill": 10,
+    "skills-group": 5,
+    "npm": 2,
+    "mcp": 1,
+    "pypi-locked": 70,
+    "venv": 1,
+    "cask": 2
+   },
+   "licences_manquantes": [
+    "a-publier",
+    "remotion-best-practices",
+    "watch-video"
+   ],
+   "licences_attention": [
+    "@remotion/cli",
+    "@remotion/mcp",
+    "blender",
+    "claude-code",
+    "espeak-ng",
+    "ffmpeg",
+    "ffmpeg-full",
+    "git",
+    "obs",
+    "rubberband",
+    "video-venv"
+   ],
+   "paquets_systeme_non_epingles": [
+    "blender",
+    "claude-code",
+    "espeak-ng",
+    "ffmpeg",
+    "ffmpeg-full",
+    "gh",
+    "git",
+    "node",
+    "obs",
+    "openai-whisper",
+    "python",
+    "rubberband",
+    "tesseract",
+    "uv",
+    "whisper-cpp",
+    "yt-dlp"
+   ]
+  },
+  "wheel": {
+   "temps_s": 0.216,
+   "taille_ko": 2451.0,
+   "sha256": "b072471d43538434…"
+  }
+ },
+ "rythme_audio": {
+  "essais": [
+   {
+    "verite_bpm": 90.0,
+    "mesure_bpm": 89.8,
+    "ecart_bpm": -0.2,
+    "regularite": 0.928
+   },
+   {
+    "verite_bpm": 120.0,
+    "mesure_bpm": 119.9,
+    "ecart_bpm": -0.1,
+    "regularite": 0.963
+   },
+   {
+    "verite_bpm": 140.0,
+    "mesure_bpm": 139.8,
+    "ecart_bpm": -0.2,
+    "regularite": 0.975
+   },
+   {
+    "verite_bpm": null,
+    "mesure_bpm": null,
+    "ecart_bpm": null,
+    "regularite": 0.0,
+    "note": "aucune attaque rythmique marquée"
+   }
+  ]
+ }
+}

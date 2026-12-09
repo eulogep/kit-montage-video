@@ -9,9 +9,9 @@ Homebrew : prévenir l'utilisateur. Le bilan final dit exactement ce qui est ins
 le relayer tel quel, sans annoncer de succès si un composant obligatoire a échoué.
 
 ## Commandes du kit (`bin/video-kit`, depuis ce dossier)
-- `doctor` : diagnostic (composants, modèles, skills modifiées, doublons, télémétrie). `doctor --integrite` vérifie aussi les SHA-256.
-- `status` · `profiles` · `benchmark`.
-- `qc <vidéo> --brief youtube|shorts|tiktok|<brief.json> [--srt st.srt]` : contrôle qualité indépendant.
+- `doctor` : diagnostic (composants, modèles, skills modifiées, doublons, télémétrie HyperFrames/Remotion). `doctor --integrite` vérifie aussi les SHA-256.
+- `status` · `profiles` · `benchmark [--repetitions N --warmup | --comparer avant.json apres.json]`.
+- `qc <vidéo> --brief youtube|shorts|tiktok|<brief.json> [--srt st.srt] [--marque <nom>] [--reference <master> [--vmaf-min 85]]` : contrôle qualité indépendant (format, signal, sonie, sous-titres, palette, qualité perceptuelle VMAF/SSIM/PSNR).
 - `rollback` (dernière installation) · `uninstall` : rien n'est supprimé, tout est déplacé dans `~/.claude/video-kit/backups`
   (seule exception, sur demande explicite : `uninstall --modeles` efface les modèles, re-téléchargeables).
 - `update` : réapplique les versions épinglées ; `--verifier-upstream` affiche en plus les versions publiées plus récentes (information seulement).
@@ -22,7 +22,11 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
   `qc --marque <nom>` applique sa sonie et ses limites de sous-titres.
 - `memoire ajouter|liste|valider|oublier|exporter` (toujours avec `--source`) ; `memoire erreur --commande … --message …`
   après un échec : **code 3 = la même erreur se répète, arrêter de réessayer** et analyser (ou appliquer la solution connue).
-- `budget` : budget mensuel des services payants (0 par défaut = aucune action payante) ; `budget --depense` note une dépense réelle.
+- `budget` : budget mensuel des services payants (0 par défaut = aucune action payante, seuil d'alerte 80 % par défaut) ;
+  `budget --depense` note une dépense réelle ; `--corriger ID --montant … --source …` réconcilie une estimation avec la facture ;
+  `--rapport`, `--liste`, `--video <dossier>` (coût par vidéo), `--csv <fichier.csv>`, `--plafond-projet`.
+- `sbom [--profil …] [--verifier] [--provenance] [--sortie sbom.cdx.json]` : nomenclature CycloneDX 1.5 (composants, verrous Python, SHA-256, licences, bouteilles Homebrew).
+- `package --wheel <dossier> | --homebrew <formule.rb> --url … --sha256 …` : empaquetage `pip`/`pipx` (PEP 517 sans dépendance) et formule Homebrew.
 - `montage silences|texte|rendre|exporter` : montage non destructif → timeline + `.otio/.edl/.fcpxml` dans `silver/`,
   rendu dans `gold/` (`--qc`). `texte` sans option écrit un `.texte.txt` à retoucher ; `--hesitations` retire les « euh ».
   Un mot ajouté au texte est signalé, jamais fabriqué. Compatibilité Resolve/Premiere/FCP/Kdenlive **non testée** : le dire.

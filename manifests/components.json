@@ -1,7 +1,17 @@
 {
   "schema": 1,
-  "kit_version": "2.3.0-p3",
-  "verified_on": "2026-12-08",
+  "kit_version": "2.4.0-p4",
+  "verified_on": "2026-12-09",
+  "allowed_download_domains": [
+    "huggingface.co",
+    "cdn-lfs.huggingface.co",
+    "cdn-lfs-us-1.huggingface.co",
+    "cdn-lfs-eu-1.huggingface.co",
+    "cas-bridge.xethub.hf.co",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com"
+  ],
   "notes": "Source de vérité des dépendances. Homebrew/apt/winget ne permettent pas d'épingler une version exacte : 'tested' est la version vérifiée, 'min' la version minimale acceptée par `video-kit doctor`. Les téléchargements directs (modèles) sont vérifiés par taille et SHA-256. Les paquets npm et Python sont épinglés exactement.",
   "profiles": {
     "minimal": {
@@ -259,9 +269,9 @@
     },
     "shell-profile": {
       "kind": "shell-profile", "required": false,
-      "exports": {"HYPERFRAMES_NO_TELEMETRY": "1"},
+      "exports": {"HYPERFRAMES_NO_TELEMETRY": "1", "REMOTION_DISABLE_TELEMETRY": "1"},
       "pin_exports": {"HYPERFRAMES_STANDALONE_CLI_VERSION": "{npm-hyperframes.version}"},
-      "notes": "Bloc délimité dans ~/.zshrc (ou ~/.bashrc) : ffmpeg-full prioritaire, version du CLI HyperFrames lancée par les skills épinglée (sans elle, le lanceur des skills prend la dernière version publiée), télémétrie HyperFrames/media-use désactivée (sauf --telemetrie). Retiré par `video-kit uninstall`."
+      "notes": "Bloc délimité dans ~/.zshrc (ou ~/.bashrc) : ffmpeg-full prioritaire, version du CLI HyperFrames lancée par les skills épinglée (sans elle, le lanceur des skills prend la dernière version publiée), télémétrie HyperFrames/media-use et Remotion désactivée (sauf --telemetrie). Retiré par `video-kit uninstall`."
     }
   }
 }

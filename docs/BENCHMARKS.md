@@ -70,10 +70,53 @@ fausses coupes ; à re-mesurer sur un corpus autorisé en P2.
 Le temps d'une installation complète réelle (Homebrew, Blender, OBS) n'a pas été mesuré : elle aurait modifié la
 machine d'audit. Le README annonçait 15 à 40 min ; non vérifié.
 
-## Non mesuré (P2/P4)
-GPU (pas d'outil fiable de mesure GPU par processus sur macOS sans privilèges), coût par vidéo et tokens réels
-d'une session Claude (nécessite les journaux d'usage), qualité perceptuelle des exports (VMAF disponible dans
-ffmpeg : à intégrer), modèles Whisper plus gros, faster-whisper, DeepFilterNet, Real-ESRGAN.
+## Non mesuré (P4+)
+GPU (pas d'outil fiable de mesure GPU par processus sur macOS sans privilèges), tokens réels d'une session Claude
+(nécessite les journaux d'usage), modèles Whisper plus gros, faster-whisper, DeepFilterNet, Real-ESRGAN,
+compatibilité réelle Resolve/Premiere/FCP/Kdenlive, rythme audio sur musiques commerciales complexes.
+
+## P4 — Industrialisation, VMAF/SSIM/PSNR, benchmarks répétés et rythme audio (2026-12-09)
+Données brutes : `docs/benchmarks/p4-industrialisation.json`. Reproduire :
+`python3 tools/dev/bench_p4.py --work <dossier vide> --secondes 10 --repetitions 5`.
+
+### Benchmarks répétés (5 essais après 1 essai à blanc ignoré, mire 10 s 1080p30)
+| Mesure | Médiane | Moyenne | Écart-type | IQR | CV % | RSS médian |
+|---|---|---|---|---|---|---|
+| Encodage FFmpeg H.264 1080p30 (`medium`) | **2,774 s** (3,6× temps réel) | 2,720 s | 0,099 s | 0,180 s | 3,6 % | 1 179,1 Mo |
+| Contrôle qualité `video-kit qc` | **0,645 s** | 0,668 s | 0,042 s | 0,079 s | 6,3 % | — |
+| `watch-video` (plans, planches, mesures, sans cache) | **1,573 s** | 1,567 s | 0,024 s | 0,042 s | 1,5 % | 116,9 Mo |
+
+Toutes les mesures locales ont un CV ≤ 6,3 % (stables, seuil d'instabilité fixé à 15 % pour n ≥ 3).
+
+### Qualité perceptuelle H.264 contre référence sans perte FFV1 (720p30, 3 s, `testsrc2`, un seul décodage)
+| CRF | Temps encodage | Taille | VMAF (`libvmaf`) | SSIM | PSNR |
+|---|---|---|---|---|---|
+| 18 | 0,530 s | 1 774,6 Ko | **98,40** | 0,9984 | 49,75 dB |
+| 23 | 0,480 s | 1 152,4 Ko | **96,74** | 0,9956 | 44,58 dB |
+| 28 | 0,436 s | 555,5 Ko | **93,03** | 0,9871 | 39,72 dB |
+| 35 | 0,390 s | 248,6 Ko | **83,28** | 0,9761 | 36,21 dB |
+| 42 | 0,356 s | 166,5 Ko | **64,72** | 0,9618 | 33,76 dB |
+
+Note technique : la normalisation `fps=<ref>,settb=AVTB,setpts=N/(<ref>*TB)` est indispensable entre conteneurs
+différents (`.mkv` base de temps 1/1000 vs `.mp4` 1/15360) : sans elle, `libvmaf` mesurait 78,94 au lieu de 98,53
+sur un encodage CRF 18 (détecté et corrigé pendant les tests P4).
+
+### SBOM CycloneDX 1.5 et empaquetage PEP 517
+- SBOM profil `complet` (avec `--provenance` Homebrew en lecture seule) : **109 composants** (dont 70 paquets PyPI
+  verrouillés, 10 skills avec empreinte d'arborescence, 4 modèles), **85 avec SHA-256**, généré et vérifié en **1,14 s**.
+- Wheel PEP 517 sans dépendance (`kit_montage_video-2.4.0-py3-none-any.whl`) : construit en **0,22 s**, **2 451 Ko**
+  (code + `manifests/` + `skills/` + `third_party/`), installé et exécuté hors dépôt via `pip install --no-build-isolation --no-deps .`.
+
+### watch-video : périodicité rythmique audio (`rythme_audio`, pas de 10 ms + lissage triangulaire 30 ms)
+| Signal synthétique (8 s) | Vérité (BPM) | Mesuré (BPM) | Écart | Régularité |
+|---|---|---|---|---|
+| Impulsions 90 BPM | 90,0 | **89,8** | −0,2 | 0,928 |
+| Impulsions 120 BPM | 120,0 | **119,9** | −0,1 | 0,963 |
+| Impulsions 140 BPM | 140,0 | **139,8** | −0,2 | 0,975 |
+| Sinus continu 440 Hz (sans rythme) | aucun | **`null`** | — | 0,000 |
+
+Limite : impulsions synthétiques propres. Sur des morceaux réels (polyphonie, changements de tempo, parole sur musique),
+la précision n'a pas été mesurée.
 
 
 ## P3 — Couleurs de marque et réalisateur (2026-12-09)

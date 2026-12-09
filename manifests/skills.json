@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "verified_on": "2026-12-08",
+  "verified_on": "2026-12-09",
   "notes": "Registre des skills embarquées dans skills/. Provenance vérifiée par empreinte git (git hash-object) contre l'historique upstream. `update` décrit le mécanisme de mise à jour natif à respecter.",
   "upstreams": {
     "hyperframes": {

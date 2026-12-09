@@ -2,7 +2,7 @@
   "schema": 1,
   "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
   "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
-  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube"],
+  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube", "supervision-couts", "audit-sbom"],
   "capabilities": {
     "projet": {
       "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
@@ -186,12 +186,12 @@
       "confidence": "non mesuré"
     },
     "controle-qualite": {
-      "title": "Contrôle qualité d'un export (format, noir, figé, son, sous-titres, palette de marque)",
-      "keywords": ["verifie", "controle", "conforme", "qc", "pret a publier", "est-ce que c'est bon", "probleme dans mon export", "palette", "contraste"],
+      "title": "Contrôle qualité d'un export (format, noir, figé, son, sous-titres, palette, VMAF/SSIM)",
+      "keywords": ["verifie", "controle", "conforme", "qc", "pret a publier", "est-ce que c'est bon", "probleme dans mon export", "palette", "contraste", "vmaf", "ssim", "psnr", "qualite perceptuelle"],
       "skills": [], "tools": ["video-kit qc"], "components": ["ffmpeg"],
       "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["aucun"],
-      "confidence": "testé : 11 défauts types détectés, 30 s analysées en 1,6 s ; palette : ΔE00 conforme aux données de Sharma, aplats H.264 décodés à ΔE00 ≤ 3,0 de la vraie couleur",
-      "steps": ["video-kit qc <export> --brief youtube|shorts|tiktok|brief.json [--srt st.srt] [--marque <nom> [--palette-min 0.6]]", "video-kit marque verifier <nom> (contraste WCAG des couples texte/fond)"]
+      "confidence": "testé : 11 défauts types détectés, 30 s analysées en 1,6 s ; palette : ΔE00 conforme aux données de Sharma ; VMAF/SSIM/PSNR en un seul décodage",
+      "steps": ["video-kit qc <export> --brief youtube|shorts|tiktok|brief.json [--srt st.srt] [--marque <nom> [--palette-min 0.6]] [--reference <master> [--vmaf-min 85]]", "video-kit marque verifier <nom> (contraste WCAG des couples texte/fond)"]
     },
     "livraison": {
       "title": "Préparer la publication (dossier A-PUBLIER : fiche, vidéo, miniatures, sous-titres)",
@@ -231,6 +231,22 @@
       "confidence": "testé contre un ComfyUI simulé (routes lues dans server.py) ; aucun ComfyUI réel testé",
       "steps": ["video-kit generer serveur [--serveur URL]", "video-kit generer lancer --workflow wf-api.json --valeur prompt=… --sortie <dossier>"],
       "warnings": ["ComfyUI (GPL-3.0) n'est ni installé ni redistribué par le kit : il l'appelle par HTTP.", "Licences des modèles (SDXL, Flux…) à vérifier avant tout usage commercial. Contenu généré : mention « synthétique » sur YouTube."]
+    },
+    "supervision-couts": {
+      "title": "Supervision budgétaire, réconciliation de factures et coût par vidéo",
+      "keywords": ["cout par video", "cout de la video", "depenses", "facture", "reconcilie", "rapport budget", "suivi des couts", "export csv"],
+      "skills": [], "tools": ["video-kit budget"], "components": [],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["~/.claude/video-kit/memory.db", "fichier CSV optionnel"],
+      "confidence": "testé (tests automatiques et mutations)",
+      "steps": ["video-kit budget --rapport", "video-kit budget --video <dossier-film-ou-projet>", "video-kit budget --corriger <ID> --montant <reel> --source <facture>"]
+    },
+    "audit-sbom": {
+      "title": "Nomenclature logicielle SBOM (CycloneDX 1.5), licences et provenance",
+      "keywords": ["sbom", "cyclonedx", "nomenclature", "audit des licences", "provenance des paquets"],
+      "skills": [], "tools": ["video-kit sbom"], "components": [],
+      "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["fichier sbom.cdx.json optionnel"],
+      "confidence": "testé (tests automatiques et mutations)",
+      "steps": ["video-kit sbom --verifier [--provenance] [--sortie sbom.cdx.json]"]
     }
   },
   "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison", "realisateur", "generation-locale"]

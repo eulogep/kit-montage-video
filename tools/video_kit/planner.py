@@ -254,6 +254,9 @@ def render_plan(plan: Dict[str, Any]) -> str:
     b = plan["budget"]
     out.append(f"Budget : {b.get('reste', 0)} {b.get('devise', '')} disponibles ce mois-ci"
                + ("" if b.get("payant_autorise") else " (aucune action payante possible)"))
+    if b.get("alerte_seuil") and not b.get("depasse"):
+        out.append(f"⚠ Budget mensuel utilisé à {b.get('pourcentage_utilise')} % "
+                   f"(seuil d'alerte {b.get('seuil_alerte_pct')} %)")
     for h in plan["materiel"]:
         out.append("Matériel : " + h)
     if plan["etapes"]:
