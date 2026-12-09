@@ -1034,6 +1034,18 @@ def build_parser() -> argparse.ArgumentParser:
     rsp.choices["creer"].set_defaults(func=_cmd_realiser)
     for name in ("verifier", "storyboard", "etat", "rendre", "retour", "comparer"):
         rsp.choices[name].set_defaults(func=_cmd_realiser)
+    from .creative import command as creative_command
+    x = sp.add_parser("creatif", help="références créatives locales (droits non vérifiés)")
+    csp = x.add_subparsers(dest="action", required=True)
+    y = csp.add_parser("stats")
+    y.set_defaults(func=creative_command)
+    y = csp.add_parser("chercher")
+    y.add_argument("--categorie", choices=["motion", "3d", "explainer", "interactive"])
+    y.add_argument("--tag", action="append", default=[])
+    y.add_argument("--limite", type=int, default=10)
+    y.add_argument("--complet", action="store_true", help="exclure les prompts signalés partiels")
+    y.add_argument("--recreation", action="store_true")
+    y.set_defaults(func=creative_command)
     return p
 
 
