@@ -22,9 +22,13 @@
 - `animation voix` avec `qwen3-tts-mlx` rechargeait le modèle à chaque réplique.
 
 ### Preuves
-- `tests/python/test_p10_voix.py` : 9 tests (synthèse MLX simulée, toutes plateformes) ; 8/8 mutations tuées
+- `tests/python/test_p10_voix.py` : 10 tests (synthèse MLX simulée, toutes plateformes) ; 8/8 mutations tuées
   (reprise, refus en publication, péremption après changement d'ADN, référence remplacée, contrôle d'identité,
   maquette non publiable, cache du lot, filtre des ADN).
+- Film réel « Confirmation Bias » (48 répliques, 3 personnages, voix conçues en anglais, projet privé) : 223,3 s de
+  voix en 505,7 s avec 3 chargements du modèle (RSS max 2,76 Go) ; relance : 48 répliques reprises en 1,35 s ; rendu
+  247,3 s CONFORME (−14,1 LUFS, −1,4 dBTP, aucune image bloquée) ; Whisper sur 6 répliques : WER 0,01.
+  Qualité perçue **non validée** : écoute humaine en attente.
 
 ## 3.2.0-p9.2 — 2026-12-09 (branche `video-agent-os/p9-2-voix-qc`)
 
