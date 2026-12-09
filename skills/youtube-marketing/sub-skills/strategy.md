@@ -83,7 +83,7 @@ and developers who want premium results without premium complexity.
 **Minimum for algorithm favor**: 2 videos/week (vidIQ: 4x subscriber growth vs 1x/week)
 
 **Best publish days**: Monday, Tuesday, Wednesday, Thursday  
-**Best publish time**: 9:00–11:00 PM IST (3:30–5:30 PM UTC)  
+**Best publish time**: [from the channel's audience data; otherwise: not determined]  
 **Gap between uploads**: Minimum 3 days (algorithm momentum window)
 
 ## Target Audience Segments

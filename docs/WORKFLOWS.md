@@ -55,9 +55,27 @@ lance le contrôle qualité ; une vidéo non conforme n'est pas rangée. Remplir
 sans inventer (faits vérifiés, date et source).
 
 ## 5. Marketing YouTube
-Skill : `youtube-marketing` (`/youtube-*`). Limites actuelles : profil WordPress/POSIMYTH codé en dur, données
-live attendues mais non fournies par le kit. Ne jamais inventer de volume de recherche ou de statistique ; ne pas
-utiliser les commandes qui écrivent sur YouTube (`/youtube-batch-seo`, `/youtube-pin-comment`) sans accord explicite.
+Skill : `youtube-marketing` (`/youtube-*`), généralisée en P3 : ses « Règles du kit vidéo » en tête de `SKILL.md`
+priment sur le reste. Profil de chaîne lu dans la marque ou la mémoire, jamais codé en dur. Sans connecteur autorisé
+(MCP youtube-analytics, DataForSEO — non fournis par le kit) : aucune statistique, titres et tags marqués
+« hypothèses sans volume mesuré ». DataForSEO est payant (budget). Écritures (`update_video_seo`, `batch-seo`,
+`pin-comment`, WordPress) : avant/après montré, confirmation explicite élément par élément ; sinon texte à copier.
+
+## 5 bis. Réaliser une vidéo à partir d'un brief (animatique)
+1. `video-kit realiser creer ~/Videos/film --titre "…" --format shorts --marque "Ma marque" --duree 45`
+2. Claude écrit `script.json` (scènes : `narration`, `visuel` couleur|image|video|generation|motion, `texte_ecran`,
+   `duree_s`, `sources`, `audio` pour une voix enregistrée) **sans inventer** : tout chiffre porte sa source.
+3. `video-kit realiser verifier ~/Videos/film` → corriger les erreurs ; lire les alertes (chiffres sans source,
+   débit, mots interdits, durée).
+4. `video-kit realiser storyboard ~/Videos/film` → faire valider `storyboard.html` par l'utilisateur.
+5. Visuels générés (facultatif) : `video-kit realiser generer ~/Videos/film --workflow wf-api.json` (ComfyUI local ;
+   distant : `--serveur https://… --confirmer --cout-estime …` après accord et avec budget).
+6. `video-kit realiser rendre ~/Videos/film` → `rendus/vNNN/film.mp4` + sous-titres + exports + qc ; puis watch-video.
+7. Retours : `video-kit realiser retour ~/Videos/film --scene s3 --note "…"` ; corriger `script.json` ; rendre ;
+   `video-kit realiser comparer ~/Videos/film` ; l'utilisateur clôt (`--clore ID`).
+La voix `say` est une **maquette** (licence macOS : usage personnel, non commercial) : a-publier la refuse. Pour
+publier, remplacer la narration par une voix enregistrée (`audio` dans chaque scène) ou sous licence.
+Texte à l'écran et animations : en motion (HyperFrames, §3), puis la scène passe en `visuel: motion`.
 
 ## 6. Contrôler une machine
 `bin/video-kit doctor` · `bin/video-kit status` · `bin/video-kit benchmark`.

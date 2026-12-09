@@ -1,5 +1,38 @@
 # Journal des modifications
 
+## 2.3.0-p3 — 2026-12-09 (branche `video-agent-os/p3`, point de restauration : tag `restore/pre-p3`)
+
+### Ajouté
+- **Réalisateur** `video-kit realiser creer|verifier|storyboard|rendre|retour|etat|comparer|generer`
+  (`tools/video_kit/director.py`) : brief et script JSON ; vérification (durée visée, débit, chiffres sans source,
+  mots interdits de la marque, fichiers, couleurs) ; `storyboard.html` ; animatique (aplats de marque, images,
+  extraits, visuels générés ou motion déjà rendus ; voix `say` réplique par réplique, donc sous-titres exacts ;
+  SRT/VTT/ASS + piste `mov_text` ; musique baissée sous la voix ; −14 LUFS ou sonie de la marque ; exports
+  OTIO/EDL/FCPXML) ; qc automatique ; cache par scène ; versions `rendus/vNNN/`.
+- **Boucle de retours** : retours par scène ou généraux, « à vérifier » quand la scène change, clôture par
+  l'utilisateur, option mémoire (`correction`), comparaison de deux rendus.
+- **QC des couleurs de marque** (`tools/video_kit/colors.py`) : CIEDE2000, contraste WCAG (`marque verifier`), part
+  de palette et couleurs dominantes hors palette (`qc --marque`, `--palette-min`, `--tolerance`).
+- **Génération ComfyUI** `video-kit generer serveur|lancer` (`tools/video_kit/generation.py`) : workflow au format
+  API avec valeurs `{{nom}}` ; local gratuit ; distant seulement en https, avec `--confirmer`, coût déclaré et budget
+  suffisant ; dépense estimée notée ; fiche de provenance par fichier ; aucun média local envoyé.
+- Capacités `realisateur` et `generation-locale` (25 capacités) ; `controle-qualite` couvre la palette.
+- `tools/dev/bench_p3.py`, résultats dans `docs/benchmarks/p3-couleurs-realisateur.json`.
+- 26 tests (134 au total), 19 mutations, toutes détectées.
+
+### Modifié
+- **youtube-marketing généralisée** : règles du kit prioritaires (aucune statistique sans connecteur autorisé,
+  hypothèses marquées, DataForSEO sous budget, écritures après confirmation élément par élément) ; profil POSIMYTH,
+  horaires IST et produits nommés retirés ; `batch-seo`, `pin-comment`, `wp-post` (brouillon seulement) sous
+  confirmation ; chiffres de `references/` signalés comme non vérifiés.
+- **a-publier** refuse une vidéo marquée « voix système Apple » (licence macOS §2.F : usage personnel et non
+  commercial) sauf `--voix-remplacee`, déclaration de l'utilisateur.
+
+### Connu / non résolu
+- ComfyUI testé seulement contre un serveur simulé. Le texte à l'écran n'est pas incrusté (pas de drawtext).
+- Voix publiables : seulement une voix enregistrée (`audio` d'une scène) ; Kokoro (anglais) non branché au
+  réalisateur faute d'installation pour le tester.
+
 ## 2.2.0-p2 — 2026-12-08 (branche `video-agent-os/p2`, point de restauration : tag `restore/pre-p2`)
 
 ### Ajouté

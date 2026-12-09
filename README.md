@@ -79,6 +79,9 @@ bin/video-kit montage silences m001 --projet ~/Videos/mon-projet   # coupe des s
 bin/video-kit montage texte m001 --projet ~/Videos/mon-projet --hesitations   # montage par le texte, « euh » retirés
 bin/video-kit sous-titres m001 --projet ~/Videos/mon-projet --preset shorts   # SRT, VTT, ASS (style de marque)
 bin/video-kit audio normaliser voix.wav voix-14.wav        # −14 LUFS en 2 passes (aussi : mesurer, debruiter, ducking)
+bin/video-kit realiser creer ~/Videos/film --titre "Mon film" --format shorts   # brief → script → storyboard → maquette → qc
+bin/video-kit qc film.mp4 --brief youtube --marque "Ma marque"   # + couleurs de la marque (mesure ; --palette-min pour alerter)
+bin/video-kit generer lancer --workflow wf-api.json --valeur prompt="…" --sortie images/   # ComfyUI local (distant : accord + budget)
 ```
 
 Guide pour monteurs non développeurs : [docs/USER_GUIDE.md](docs/USER_GUIDE.md).

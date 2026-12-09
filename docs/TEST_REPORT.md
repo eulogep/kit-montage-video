@@ -2,6 +2,41 @@
 
 Lancer tout : `tests/run_all.sh`. Machine : macOS 26.2, Apple Silicon, 16 Go, Node 26.8.1.
 
+## P3 — 2026-12-09
+
+| Suite | Fin de P2 | Fin de P3 |
+|---|---|---|
+| Tests Python du kit | 108 / 108 | **134 / 134** sous Python 3.15.2 ; 133 + 1 ignoré sous Python 3.9.6 (OpenTimelineIO, comme en P2) |
+| Tests Node des skills embarquées | 498 : 456 réussis, 38 échecs connus | inchangé |
+| Mutations (P3) | — | **19 / 19 détectées** (terme de rotation de CIEDE2000, formule de contraste, niveau de l'alerte palette, tolérance, nom de fichier venu du serveur, confirmation distante, budget à 0, dépense non notée après échec, détection « local », http distant, chiffres à 2 chiffres, chevauchement des répliques, statut des retours, échappement HTML, clé de cache, début des répliques décalé de 100 ms, langue de la piste, marqueur de voix Apple, refus d'a-publier) |
+
+Deux mutations sont d'abord passées inaperçues (budget à 0 : le refus arrivait par une autre règle dont le message
+contenait aussi « budget » ; dépense après échec : la mutation elle-même ne touchait pas ce cas). Le test et la
+mutation ont été corrigés, puis tout a été relancé.
+
+### Comment les 26 tests P3 établissent la vérité
+- **Couleurs** : CIEDE2000 comparé aux paires de référence de Sharma, Wu et Dalal (2005), à 10⁻⁴ ; Lab de #FF0000 ;
+  contraste WCAG (21:1, #777 sur blanc 4,48:1) ; part de palette sur des pixels de composition connue ; `qc` sur
+  aplats encodés (vert pur : 0 %, information puis alerte avec `palette_min` ; orange de marque ≥ 99 %).
+- **ComfyUI** : serveur HTTP local qui reproduit les routes lues dans `server.py` (commit 58273d2) : file d'attente,
+  historique (en cours, succès, erreur, sans sortie), téléchargement. Vérifiés : valeurs `{{…}}` typées et
+  complètes, workflow au format interface refusé, fichier téléchargé + provenance, pas d'écrasement, nom de fichier
+  `../../` neutralisé, refus distant sans confirmation, sans coût déclaré, budget à 0 ou insuffisant, http distant ;
+  dépense estimée notée après succès **et** après échec ; rien n'est envoyé quand c'est refusé ; code 4 en CLI.
+- **Réalisateur** : vérification du script (chiffres à 2 chiffres ou avec unité sans source, « 3 minutes » non
+  signalé ; ids, durées, fichiers, couleurs, mots interdits) ; découpage des répliques ; répliques sans
+  chevauchement et lisibles ; cycle des retours ; storyboard échappé ; rendu muet à l'image près (30 + 45 + 21 = 96
+  images, 1920×1080), cache (0 puis 1 scène recalculée), `comparer` ; rendu avec `say` : début de chaque réplique à
+  ±50 ms du début de la parole mesuré, piste `mov_text` en `fra`, −14 LUFS ±0,5, marqueur de licence présent.
+- **a-publier** : une vidéo marquée « voix Apple » est refusée même avec `--ignorer-qc`, acceptée avec
+  `--voix-remplacee` ; une vidéo sans marqueur passe.
+- **youtube-marketing** : aucune donnée de chaîne codée en dur ; tout fichier qui cite un outil d'écriture contient
+  une confirmation ; chaque fichier de `references/` porte l'avertissement.
+
+### Non testé en P3
+- ComfyUI réel (aucun serveur ici) ; génération distante réelle (payante) ; import des exports du réalisateur dans
+  un logiciel de montage ; voix autres que Thomas ; écoute humaine de l'animatique ; `texte_ecran` en motion.
+
 ## P2 — 2026-12-08
 
 | Suite | Fin de P1 | Fin de P2 |

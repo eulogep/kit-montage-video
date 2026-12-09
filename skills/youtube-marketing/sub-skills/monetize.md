@@ -45,7 +45,7 @@ description: >
 **How**: Capture emails via a lead magnet promoted in videos
 **Lead magnet ideas for [YOUR_COMPANY]**:
 - "100 Elementor Design Templates" (free [Your Product 3] pack)
-- "Elementor Speed Checklist" (practical + drives WP Rocket or Nexter affiliate)
+- "Elementor Speed Checklist" (practical + drives a relevant affiliate offer)
 - "[Your Product] Starter Kit" (free widgets list with use cases)
 **CTA in video**: Mention at 25% mark + end screen card → link to landing page
 **Email sequence**: 5-email welcome series → Week 2 product tutorial highlight → Week 4 [YOUR_DISCOUNT_CODE] discount reminder
@@ -91,7 +91,7 @@ description: >
 | Video Type | Primary CTA | Where in Video | Secondary CTA |
 |------------|------------|----------------|---------------|
 | Widget demo | Widget pricing page | 25% mark + end | [Your Product 3] free download |
-| Broad Elementor tutorial | Plus Addons pricing | End screen | Discount code [YOUR_DISCOUNT_CODE] |
+| Broad tutorial | [Your Product] pricing | End screen | Discount code [YOUR_DISCOUNT_CODE] |
 | "Without Pro" video | Free plugin download | 25% mark | Upgrade to Pro CTA |
 | Comparison video | Demo page | Description top 5 lines | Free trial |
 | Shorts | Subscribe + "Full tutorial ↑" | Last 5s | None (too short) |

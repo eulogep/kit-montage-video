@@ -1,0 +1,176 @@
+{
+ "date": "2026-12-09",
+ "machine": "arm64",
+ "couleurs": {
+  "aplats": [
+   {
+    "etiquette": "sans_etiquette",
+    "couleur": "#FF5A1F",
+    "delta_e00": 0.63
+   },
+   {
+    "etiquette": "sans_etiquette",
+    "couleur": "#1E3A8A",
+    "delta_e00": 0.64
+   },
+   {
+    "etiquette": "sans_etiquette",
+    "couleur": "#10B981",
+    "delta_e00": 0.65
+   },
+   {
+    "etiquette": "sans_etiquette",
+    "couleur": "#F5F5F4",
+    "delta_e00": 0.67
+   },
+   {
+    "etiquette": "sans_etiquette",
+    "couleur": "#111827",
+    "delta_e00": 0.56
+   },
+   {
+    "etiquette": "sans_etiquette",
+    "couleur": "#808080",
+    "delta_e00": 0.76
+   },
+   {
+    "etiquette": "sans_etiquette",
+    "couleur": "#FFD400",
+    "delta_e00": 0.47
+   },
+   {
+    "etiquette": "bt709",
+    "couleur": "#FF5A1F",
+    "delta_e00": 0.73
+   },
+   {
+    "etiquette": "bt709",
+    "couleur": "#1E3A8A",
+    "delta_e00": 1.38
+   },
+   {
+    "etiquette": "bt709",
+    "couleur": "#10B981",
+    "delta_e00": 1.15
+   },
+   {
+    "etiquette": "bt709",
+    "couleur": "#F5F5F4",
+    "delta_e00": 1.53
+   },
+   {
+    "etiquette": "bt709",
+    "couleur": "#111827",
+    "delta_e00": 3.0
+   },
+   {
+    "etiquette": "bt709",
+    "couleur": "#808080",
+    "delta_e00": 1.73
+   },
+   {
+    "etiquette": "bt709",
+    "couleur": "#FFD400",
+    "delta_e00": 0.9
+   }
+  ],
+  "delta_e00_max": 3.0,
+  "delta_e00_median": 0.745,
+  "compositions": {
+   "moitie_primaire_secondaire": {
+    "part_palette": 1.0,
+    "verite": 1.0,
+    "par_couleur": {
+     "primaire": 0.5,
+     "secondaire": 0.5,
+     "fond": 0.0
+    },
+    "hors_palette": []
+   },
+   "vert_pur": {
+    "part_palette": 0.0,
+    "verite": 0.0,
+    "par_couleur": {
+     "primaire": 0.0,
+     "secondaire": 0.0,
+     "fond": 0.0
+    },
+    "hors_palette": [
+     {
+      "couleur": "#00FE00",
+      "part": 1.0,
+      "plus_proche": "primaire",
+      "delta_e00": 76.0
+     }
+    ]
+   },
+   "mire_testsrc2": {
+    "part_palette": 0.1422,
+    "verite": null,
+    "par_couleur": {
+     "primaire": 0.1417,
+     "secondaire": 0.0005,
+     "fond": 0.0
+    },
+    "hors_palette": [
+     {
+      "couleur": "#0000FD",
+      "part": 0.1503,
+      "plus_proche": "secondaire",
+      "delta_e00": 16.1
+     },
+     {
+      "couleur": "#FCFE00",
+      "part": 0.1456,
+      "plus_proche": "primaire",
+      "delta_e00": 55.0
+     }
+    ]
+   }
+  }
+ },
+ "realisateur": {
+  "rendu_initial_s": 18.9,
+  "rendu_sans_changement_s": 9.0,
+  "rendu_une_scene_modifiee_s": 10.4,
+  "scenes_recalculees": [
+   5,
+   0,
+   1
+  ],
+  "images_video": 812,
+  "images_attendues": 812,
+  "duree_s": 27.067,
+  "repliques": 7,
+  "ecart_debut_parole_ms": {
+   "min": 3,
+   "max": 13,
+   "mediane": 6,
+   "n": 7
+  },
+  "niveau_max_avant_replique_dbfs": -120.0,
+  "sonie_finale": {
+   "lufs": -14.0,
+   "lra": 2.1,
+   "true_peak": -1.0
+  },
+  "qc": "CONFORME AVEC ALERTES",
+  "qc_problemes": [
+   "images figées : 0.0–5.1 s, 13.4–19.5 s, 19.5–25.1 s (normal pour un plan fixe voulu)"
+  ],
+  "alertes": [
+   "voix système Apple (say) : maquette à usage personnel et non commercial seulement (licence macOS §2.F) ; remplacer la voix avant toute publication"
+  ],
+  "whisper_taux_erreur_mots": 0.054,
+  "whisper_modele": "ggml-large-v3-turbo-q5_0.bin",
+  "whisper_autres_modeles": {
+   "ggml-base.bin": 0.232
+  },
+  "temps_autre_execution_s": [
+   20.3,
+   10.0,
+   11.2
+  ]
+ },
+ "commande": "python3 tools/dev/bench_p3.py --work <dossier> --modele ggml-large-v3-turbo-q5_0.bin (puis ggml-base.bin)"
+}

@@ -96,6 +96,12 @@ def _cmd_qc(a: argparse.Namespace) -> int:
     if a.marque:
         from .brand import BrandStore, qc_overrides
         brief = {**brief, **qc_overrides(BrandStore().get(a.marque))}
+    if a.palette_min is not None:
+        if not brief.get("palette"):
+            raise ValueError("--palette-min demande --marque (avec des couleurs) ou une palette dans le brief")
+        brief["palette_min"] = a.palette_min
+    if a.tolerance is not None:
+        brief["palette_tolerance"] = a.tolerance
     rep = run_qc(Path(a.fichier), brief, Path(a.srt) if a.srt else None)
     if a.json:
         print(json.dumps(rep.to_dict(), indent=2, ensure_ascii=False, default=str))
@@ -255,9 +261,16 @@ def _cmd_marque(a: argparse.Namespace) -> int:
     elif a.action == "afficher":
         print(json.dumps(store.get(a.nom), indent=2, ensure_ascii=False))
     elif a.action == "verifier":
-        errs = validate(store.get(a.nom))
+        brand = store.get(a.nom)
+        errs = validate(brand)
         print("\n".join("✗ " + e for e in errs) or "✓ marque valide")
-        return 1 if errs else 0
+        if errs:
+            return 1
+        from .colors import brand_contrast
+        for c in brand_contrast(brand):
+            mark = "✓" if c["aa_texte"] else ("⚠" if c["aa_grand_texte"] else "✗")
+            print(f"{mark} contraste {c['couple']} : {c['rapport']:g}:1 (WCAG AA : 4,5 texte courant, 3 grand texte)")
+        return 0
     elif a.action == "exporter":
         Path(a.fichier).write_text(json.dumps(store.get(a.nom), indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"exportée : {a.fichier}")
@@ -388,6 +401,92 @@ def _cmd_audio(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_realiser(a: argparse.Namespace) -> int:
+    from . import director as D
+    film = D.Film(Path(a.dossier))
+    if a.action == "creer":
+        res = D.create(film.root, a.titre, a.format, a.marque, a.duree, a.langue, a.voix, a.objectif, a.public)
+        res["suite"] = ("écrire les scènes dans script.json, puis video-kit realiser verifier " + str(film.root))
+        _print_result(res, a.json)
+        return 0
+    if a.action == "verifier":
+        res = D.verify(film, D.say_voices() or None)
+        if a.json:
+            _print_result(res, True)
+        else:
+            for p in res["problemes"]:
+                mark = {"erreur": "✗", "alerte": "⚠", "info": "·"}[p["niveau"]]
+                print(f"{mark} [{p['scene'] or 'film'}] {p['message']}")
+            print(f"{res.get('scenes', 0)} scène(s), durée estimée {res['duree_estimee_s']} s")
+        return 1 if any(p["niveau"] == "erreur" for p in res["problemes"]) else 0
+    if a.action == "storyboard":
+        res = D.storyboard(film)
+        res["problemes"] = len(res["problemes"])
+        _print_result(res, a.json)
+        return 0
+    if a.action == "rendre":
+        res = D.render(film, fps=a.fps, qc=not a.sans_qc)
+        if a.json:
+            _print_result(res, True)
+        else:
+            print(f"rendu v{res['version']:03d} : {res['fichiers']['video']}")
+            print(f"durée {res['duree_s']:.2f} s · {len(res['scenes'])} scène(s), {res['scenes_recalculees']} recalculée(s)"
+                  f" · {res['repliques']} réplique(s) · {res['temps_calcul_s']} s de calcul")
+            for al in res["alertes"]:
+                print("⚠ " + al)
+            if res.get("qc"):
+                print(f"qc : {res['qc']['verdict']}")
+                for c in res["qc"]["problemes"]:
+                    print(f"  ✗ [{c['level']}] {c['check']} : {c['detail']}")
+        return (res.get("qc") or {}).get("code", 0)
+    if a.action == "retour":
+        if a.clore is not None:
+            _print_result(D.close_feedback(film, a.clore, "clos"), a.json)
+        else:
+            _print_result(D.add_feedback(film, a.note, a.scene, a.source, a.memoriser), a.json)
+        return 0
+    if a.action == "etat":
+        _print_result(D.status(film), True)
+        return 0
+    if a.action == "comparer":
+        res = D.compare(film, a.de, a.vers)
+        if a.json:
+            _print_result(res, True)
+        else:
+            print(f"v{res['de']:03d} → v{res['vers']:03d} : {res['duree_avant']:.2f} s → {res['duree_apres']:.2f} s ;"
+                  f" qc {res['qc_avant']} → {res['qc_apres']}")
+            for r in res["scenes"]:
+                print(f"  {r['scene']:<10} {r['etat']:<10} {r['duree_avant']} → {r['duree_apres']}")
+        return 0
+    if a.action == "generer":
+        from .generation import DEFAULT_SERVER
+        res = D.generate_visuals(film, Path(a.workflow), a.serveur or DEFAULT_SERVER, a.confirmer, a.cout_estime, a.devise,
+                                 a.fournisseur, a.graine)
+        _print_result(res, a.json)
+        return 0
+    return 2
+
+
+def _cmd_generer(a: argparse.Namespace) -> int:
+    from . import generation as G
+    a.serveur = a.serveur or G.DEFAULT_SERVER
+    if a.action == "serveur":
+        st = G.ComfyClient(a.serveur, timeout=10).system_stats()
+        sysinfo = st.get("system", {})
+        _print_result({"serveur": a.serveur, "local": G.is_local(a.serveur),
+                       "comfyui": sysinfo.get("comfyui_version"), "python": sysinfo.get("python_version"),
+                       "appareils": [d.get("name") for d in st.get("devices", [])]}, a.json)
+        return 0
+    from .memory import Memory
+    with Memory() as mem:
+        def rec(amount: float, dev: str, prov: str, detail: str) -> None:
+            mem.add_expense(prov, amount, dev, source="video-kit generer (estimation)", detail=detail)
+        res = G.generate(Path(a.workflow), G.parse_values(a.valeur), Path(a.sortie), a.serveur, a.cout_estime,
+                         a.devise, a.fournisseur, a.confirmer, mem.budget_status(), rec, timeout=a.delai)
+    _print_result(res, a.json)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="video-kit", description="Kit montage vidéo : installation, diagnostic, contrôle qualité.")
     p.add_argument("--version", action="version", version=f"video-kit {__version__}")
@@ -434,7 +533,9 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("fichier")
     x.add_argument("--brief", help="preset (youtube, shorts, tiktok) ou fichier JSON de paramètres de livraison")
     x.add_argument("--srt", help="fichier de sous-titres à vérifier")
-    x.add_argument("--marque", help="appliquer la sonie et les limites de sous-titres d'une marque")
+    x.add_argument("--marque", help="appliquer la sonie, les limites de sous-titres et la palette d'une marque")
+    x.add_argument("--palette-min", type=float, help="part minimale (0–1) de pixels proches de la palette ; sinon mesure seulement")
+    x.add_argument("--tolerance", type=float, help="écart ΔE00 maximal pour compter un pixel dans la palette (défaut 10)")
     x.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_qc)
     x = sp.add_parser("benchmark", help="mesures sur médias synthétiques")
@@ -623,6 +724,71 @@ def build_parser() -> argparse.ArgumentParser:
     y.add_argument("--ecraser", action="store_true")
     y.add_argument("--json", action="store_true")
     x.set_defaults(func=_cmd_audio)
+
+    x = sp.add_parser("realiser", help="réalisateur : brief → script → storyboard → rendu → qc → retours")
+    rsp = x.add_subparsers(dest="action", required=True)
+    y = rsp.add_parser("creer", help="nouveau film : brief.json + script.json à remplir")
+    y.add_argument("dossier")
+    y.add_argument("--titre", required=True)
+    y.add_argument("--format", default="youtube", choices=["youtube", "shorts", "tiktok"])
+    y.add_argument("--marque")
+    y.add_argument("--duree", type=float, help="durée visée (s)")
+    y.add_argument("--langue", default="fr")
+    y.add_argument("--voix", help="voix de `say` (défaut : Thomas en français, Samantha en anglais)")
+    y.add_argument("--objectif", default="")
+    y.add_argument("--public", default="")
+    y.add_argument("--json", action="store_true")
+    for name, hlp in (("verifier", "vérifier brief et script (durée, débit, chiffres sans source, interdits)"),
+                      ("storyboard", "storyboard.html (cartes, durées estimées, problèmes)"),
+                      ("etat", "état du film : vérification, dernier rendu, retours")):
+        y = rsp.add_parser(name, help=hlp)
+        y.add_argument("dossier")
+        y.add_argument("--json", action="store_true")
+    y = rsp.add_parser("rendre", help="animatique : voix locale, visuels, sous-titres exacts, sonie, qc")
+    y.add_argument("dossier")
+    y.add_argument("--fps", type=int, default=30)
+    y.add_argument("--sans-qc", action="store_true")
+    y.add_argument("--json", action="store_true")
+    y = rsp.add_parser("retour", help="noter un retour (par scène ou général) ou en clore un")
+    y.add_argument("dossier")
+    y.add_argument("--note")
+    y.add_argument("--scene")
+    y.add_argument("--source", default="utilisateur")
+    y.add_argument("--memoriser", action="store_true", help="garder aussi le retour en mémoire (correction)")
+    y.add_argument("--clore", type=int, metavar="ID")
+    y.add_argument("--json", action="store_true")
+    y = rsp.add_parser("comparer", help="différences entre deux rendus (défaut : les deux derniers)")
+    y.add_argument("dossier")
+    y.add_argument("--de", type=int)
+    y.add_argument("--vers", type=int)
+    y.add_argument("--json", action="store_true")
+    y = rsp.add_parser("generer", help="générer les visuels « generation » manquants (ComfyUI)")
+    y.add_argument("dossier")
+    gen_args = y
+
+    x = sp.add_parser("generer", help="génération IA par ComfyUI (local gratuit ; distant sous budget et confirmation)")
+    gsp = x.add_subparsers(dest="action", required=True)
+    y = gsp.add_parser("serveur", help="interroger un serveur ComfyUI (/system_stats)")
+    y.add_argument("--serveur", default=None)
+    y.add_argument("--json", action="store_true")
+    y = gsp.add_parser("lancer", help="exécuter un workflow (format API) avec des valeurs {{nom}}")
+    y.add_argument("--sortie", required=True)
+    y.add_argument("--valeur", action="append", default=[], metavar="NOM=VALEUR")
+    y.add_argument("--delai", type=float, default=900.0, help="attente maximale (s)")
+    for z in (gen_args, y):
+        z.add_argument("--workflow", required=True, help="workflow ComfyUI au format API")
+        z.add_argument("--serveur", default=None)
+        z.add_argument("--confirmer", action="store_true", help="accord explicite pour un serveur distant")
+        z.add_argument("--cout-estime", type=float, help="coût estimé par génération (0 si gratuit)")
+        z.add_argument("--devise", default="EUR")
+        z.add_argument("--fournisseur", default="ComfyUI")
+        z.add_argument("--json", action="store_true")
+    gen_args.add_argument("--graine", type=int)
+    gen_args.set_defaults(func=_cmd_realiser)
+    x.set_defaults(func=_cmd_generer)
+    rsp.choices["creer"].set_defaults(func=_cmd_realiser)
+    for name in ("verifier", "storyboard", "etat", "rendre", "retour", "comparer"):
+        rsp.choices[name].set_defaults(func=_cmd_realiser)
     return p
 
 
@@ -633,5 +799,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     except KeyboardInterrupt:
         return 130
     except (KeyError, ValueError, FileNotFoundError, FileExistsError, IOError) as exc:
+        print(f"Erreur : {exc}", file=sys.stderr)
+        return 2
+    except RuntimeError as exc:
+        from .generation import GenerationRefused
+        if isinstance(exc, GenerationRefused):
+            print(f"Refusé (rien n'a été envoyé) : {exc}", file=sys.stderr)
+            return 4
         print(f"Erreur : {exc}", file=sys.stderr)
         return 2

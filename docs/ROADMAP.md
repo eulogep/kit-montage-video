@@ -32,10 +32,15 @@ tests, documentation. Détails : `CHANGELOG.md`, `docs/TEST_REPORT.md`.
 | Remplaçant de supertonic pour la voix FR | écoute comparative | ⏸ non fait : exige une écoute humaine |
 | `plan` propose les recettes validées | test | ✅ seules les recettes validées sont proposées (test + mutation) |
 
-## P3 — Intelligence créative
-AI Film Director (brief → script → storyboard → rendu → qc), boucle de feedback, généralisation de
-youtube-marketing (aucune statistique sans connecteur autorisé ; commandes d'écriture sous confirmation), qc des
-couleurs de marque, génération IA (ComfyUI local ou distant, coûts notés dans `budget`).
+## P3 — Intelligence créative ✅ en partie (2026-12-09)
+| Tâche | Critère | Résultat |
+|---|---|---|
+| Réalisateur : brief → script → storyboard → rendu → qc | rendu vérifié de bout en bout | ✅ `video-kit realiser` : script vérifié (durée, débit, chiffres sans source, mots interdits, fichiers), `storyboard.html`, animatique (voix `say`, visuels, sous-titres en piste et en fichiers, exports OTIO/EDL/FCPXML, −14 LUFS), qc automatique. Film de 5 scènes : 812/812 images, débuts de répliques à 3–13 ms de la parole, Whisper turbo retrouve le script à 5,4 % d'erreurs de mots. ⚠ le kit n'écrit pas le script (Claude ou l'utilisateur) ; `texte_ecran` non incrusté (pas de drawtext) |
+| Boucle de retours | retour suivi jusqu'à sa prise en compte | ✅ `realiser retour/comparer/etat` : un retour passe « à vérifier » quand sa scène change, seul l'utilisateur le clôt ; option mémoire (correction) ; seules les scènes modifiées sont recalculées (rendu 18,9 s → 10,4 s après une modification) |
+| youtube-marketing généralisée | aucune statistique sans connecteur ; écritures confirmées | ✅ règles du kit prioritaires en tête de SKILL.md, profil POSIMYTH, horaires IST et produits nommés retirés, `batch-seo`, `pin-comment` et `wp-post` sous confirmation élément par élément, chiffres de `references/` signalés non vérifiés ; tests de contenu |
+| QC des couleurs de marque | précision mesurée | ✅ CIEDE2000 exact sur les paires de Sharma ; aplats H.264 décodés à ΔE00 ≤ 3,0 ; part de palette juste sur compositions connues (100 % / 0 %) ; contraste WCAG dans `marque verifier`. Mesure seulement, alerte si `--palette-min` est demandé |
+| Génération IA (ComfyUI, coûts dans `budget`) | appel réel | ⚠ `video-kit generer` et `realiser generer` : local gratuit, distant en https après `--confirmer`, coût déclaré, budget vérifié, dépense notée même en cas d'échec, provenance par fichier. **Testé seulement contre un serveur simulé** (routes lues dans ComfyUI server.py) : aucun ComfyUI réel ici |
+| Voix de l'animatique | droit de publier | ⚠ licence macOS §2.F : voix système **pour un usage personnel et non commercial**, publication exclue. Le rendu est marqué, `a-publier` le refuse ; pour publier : voix enregistrée (`audio` d'une scène) ou voix sous licence |
 
 ## P4 — Industrialiser
 Benchmarks répétés (médiane, écart-type — les rendus montrent déjà une forte variabilité), coût par vidéo, SBOM,

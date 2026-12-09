@@ -80,6 +80,19 @@ audio : mesurer · normaliser (2 passes) · debruiter (retard compensé) · duck
 ```
 Aucune écriture sur un original (`workflows.safe_dest`), aucun écrasement sans `--ecraser`, aucun envoi réseau.
 
+### Réalisateur, couleurs, génération (P3)
+```
+brief.json + script.json (écrit par Claude/l'utilisateur) ──> verifier (durée, débit, chiffres sans source, interdits)
+   ├─> storyboard.html (cartes échappées, vignettes)
+   └─> rendre : par scène, empreinte → cache/<empreinte>.mp4 (visuel mis au format + voix `say` réplique par réplique)
+          ──> Timeline (P2) ──> rendus/vNNN/ : film.mp4 (+ piste mov_text, marqueur « voix Apple »), .srt/.vtt/.ass,
+              .otio/.edl/.fcpxml, rendu.json ──> ducking, loudnorm 2 passes ──> qc (+ palette de la marque)
+retours.json : ouvert → à vérifier (scène modifiée) → clos (utilisateur) ; option mémoire « correction »
+generation.py : workflow API ComfyUI + valeurs ──> authorise (local | https + confirmation + coût ≤ budget)
+   ──> /prompt → /history → /view ──> fichiers + .provenance.json ; dépense estimée notée (même après échec)
+colors.py : sRGB → Lab → CIEDE2000 ; pixels échantillonnés par ffmpeg ; contraste WCAG
+```
+
 ### HyperFrames : version réellement exécutée
 Les skills lancent le CLI par `skills/hyperframes/scripts/plugin-cli.mjs`, qui prend **la dernière version publiée**
 sauf si `HYPERFRAMES_STANDALONE_CLI_VERSION` est défini. Le kit l'épingle (bloc du profil shell, valeur tirée de
@@ -91,6 +104,8 @@ rétabli par rollback), et met de côté les 7 skills retirées par l'amont si e
 - **watch-video** : rythme musical ; OCR testé ; corpus réel autorisé pour mesurer la précision.
 - **Boucle d'apprentissage** : correction humaine → `memoire ajouter --type correction` → recette validée, déjà
   proposée par `plan` (P2) ; reste à l'appliquer automatiquement après accord.
-- **qc** de la marque : couleurs dominantes et zones de sécurité comparées à la charte.
+- **qc** de la marque : couleurs faites en P3 ; zones de sécurité restent à comparer à la charte.
+- **Réalisateur** : voix publiable (Kokoro EN à brancher après installation testée ; voix FR sous licence à choisir
+  à l'écoute) ; incrustation du texte à l'écran (ffmpeg-full ou motion).
 - **Adaptateurs Codex / OpenCode** : seulement après installation testée dans ces outils (absents de la machine d'audit).
 - Tableau de bord local seulement si l'usage le justifie ; évaluer HyperFrames Studio et OpenCut avant de reconstruire.

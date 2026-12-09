@@ -27,7 +27,13 @@
 | Serveurs MCP trop privilégiés | voir `docs/MCP_REGISTRY.md` : le kit n'installe qu'un MCP de documentation, sans accès aux fichiers | revue |
 | Écrasement d'un original ou d'un rendu par les commandes de montage | `montage`, `sous-titres`, `audio` : décisions dans `silver/`, rendus dans `gold/` ; refus si la destination est un original du projet ou la source, refus d'écraser sans `--ecraser` ; `projet verifier` recalcule les empreintes | testé (mutation détectée) |
 | Désynchronisation son/image introduite par un filtre | le retard de afftdn (25 ms) est mesuré à chaque exécution sur une impulsion et compensé | testé (mutation détectée) |
-| Publication non voulue | règle du kit : l'utilisateur publie lui-même. **Écart connu** : `youtube-marketing` contient `/youtube-batch-seo` et `/youtube-pin-comment` qui écrivent sur YouTube si un MCP YouTube est connecté | à corriger (P3) |
+| Publication non voulue | règle du kit : l'utilisateur publie lui-même. `youtube-marketing` (P3) : règles prioritaires ; `update_video_seo`, `batch-seo`, `pin-comment` et WordPress seulement après avant/après montré et confirmation élément par élément, texte à copier par défaut | testé (contenu de la skill) ; respect par le modèle non mesurable par test |
+| Statistiques inventées | `youtube-marketing` : « non mesuré » sans connecteur ; chiffres de `references/` marqués non vérifiés ; réalisateur : tout chiffre (≥ 2 chiffres, %, unité) sans `sources` est signalé | testé |
+| Dépense non autorisée par la génération IA | `generer` : serveur distant seulement en https, avec `--confirmer`, coût déclaré ≤ reste du budget (0 par défaut) ; dépense estimée notée même après échec ; code 4 = refus sans envoi | testé (mutations détectées) ; contre un ComfyUI simulé |
+| Fichier imposé par le serveur de génération | nom réduit à son dernier composant (`../../` neutralisé), aucun écrasement, taille limitée à 4 Gio | testé |
+| Médias privés envoyés à un serveur de génération | le kit n'utilise pas `/upload` de ComfyUI : seul le texte du workflow part, et vers un serveur distant seulement après confirmation | revue de code + test (rien envoyé quand refusé) |
+| Contenu injecté dans le storyboard HTML | tout texte du script est échappé (`html.escape`) | testé (mutation détectée) |
+| Publication d'une voix sous licence restrictive | voix `say` : licence macOS §2.F (usage personnel, non commercial) ; rendu marqué, a-publier refuse sauf `--voix-remplacee` déclaré par l'utilisateur | testé (mutations détectées) |
 
 ## Instructions des skills et plugins tiers
 Les skills upstream ont été lues pour repérer : appels réseau, variables d'environnement, exécution de code.

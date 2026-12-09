@@ -50,7 +50,14 @@ reste donc sous droits réservés : personne ne peut légalement le réutiliser 
 | Outil | Licence | Usage |
 |---|---|---|
 | OpenTimelineIO 0.18.1, otio-cmx3600-adapter, otio-fcpx-xml-adapter | Apache-2.0 | relire les exports du kit dans un environnement temporaire (validation) ; le kit écrit le format OTIO lui-même, sans dépendance |
-| Voix système macOS (`say`) | conditions d'Apple | fabriquer le corpus de mesure ; aucun fichier audio n'est livré (seuls les chiffres et le texte transcrit figurent dans `docs/benchmarks/`) |
+| Voix système macOS (`say`) | licence macOS Tahoe 26, §2.F « Voices » : « personal, non-commercial use » ; publication, partage public et usage commercial exclus | fabriquer le corpus de mesure ; aucun fichier audio n'est livré (seuls les chiffres et le texte transcrit figurent dans `docs/benchmarks/`) |
+
+### Utilisés par le kit sans être installés ni redistribués (P3)
+| Élément | Licence | Ce que fait le kit | Statut |
+|---|---|---|---|
+| Voix système macOS (`say`), narration des maquettes de `video-kit realiser` | licence macOS §2.F (texte vérifié le 2026-12-09 dans https://www.apple.com/legal/sla/docs/macOSTahoe.pdf) | maquette locale seulement ; fichier marqué ; `a-publier` refuse de le ranger | **conforme si la maquette n'est pas publiée** ; publier exige une autre voix |
+| ComfyUI | GPL-3.0 | appelé par HTTP (`video-kit generer`) ; ni copié, ni lié, ni installé | conforme (aucune redistribution) |
+| Modèles utilisés dans ComfyUI (SDXL, Flux…) | variables (OpenRAIL++, licences non commerciales…) | choisis par l'utilisateur dans son workflow | **à vérifier par l'utilisateur avant tout usage commercial** ; la provenance de chaque fichier est notée |
 
 ## 4. Projets étudiés (non intégrés) — points bloquants
 - **HunyuanVideo** : la licence Tencent « ne s'applique pas dans l'Union européenne, au Royaume-Uni et en Corée

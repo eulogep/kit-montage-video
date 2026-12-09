@@ -60,6 +60,11 @@ le kit est installé. Une vidéo **non conforme** (écran noir, son saturé, fic
 sous-titres hors durée…) n'est pas rangée : corriger puis relancer. `--ignorer-qc` force le rangement ; ne l'utiliser
 que si l'utilisateur l'a demandé, et le lui signaler. Les alertes (non bloquantes) sont à lire et à mentionner.
 
+**Voix système Apple** : une maquette de `video-kit realiser` lue par `say` porte un marqueur ; `video` la refuse
+(licence macOS §2.F : voix système pour un usage personnel et non commercial, publication exclue). `--voix-remplacee`
+seulement quand l'utilisateur confirme avoir remplacé la voix (enregistrement, voix sous licence) ; ne jamais le
+passer de soi-même.
+
 Les fichiers lourds sont des **liens physiques** quand c'est possible (aucun espace disque en plus ;
 supprimer A-PUBLIER n'efface pas les originaux). Dossier racine modifiable : variable `A_PUBLIER_DIR`.
 

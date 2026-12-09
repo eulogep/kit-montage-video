@@ -3,4 +3,4 @@
 Python standard uniquement (3.9+), pour fonctionner avec le Python système de macOS,
 de Linux et de Windows avant que les dépendances ne soient installées.
 """
-__version__ = "2.2.0-p2"
+__version__ = "2.3.0-p3"

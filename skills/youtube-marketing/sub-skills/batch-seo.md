@@ -2,16 +2,16 @@
 name: youtube-batch-seo
 description: >
   Bulk SEO update for existing video library. Uses get_low_ctr_videos to find
-  lowest-performing videos, then generates optimized metadata and pushes updates
-  via batch_seo_update. Prioritises by views, age, or CTR.
+  lowest-performing videos, then proposes optimized metadata. Updates are pushed via
+  batch_seo_update only item by item after explicit user confirmation (video-kit rule).
 ---
 
 # /youtube batch-seo
 
 ## What Makes This Different From VidIQ/TubeBuddy
 - Pulls real-time keyword data from DataForSEO for every video, not cached suggestions
-- Enforces YouTube policy guardrails automatically — no manual review needed
-- Pushes updates directly to YouTube — no copy-paste
+- Checks YouTube policy guardrails, then asks the user to review every change
+- Can push updates to YouTube, but only the ones the user approved one by one
 - Prioritises by actual lowest-performing videos first, not random
 
 ## Workflow
@@ -43,16 +43,21 @@ For each video, produce:
 - New WHAT YOU'LL LEARN section if missing
 - Updated tags (remove zero-volume, add high-volume gaps)
 
-### STEP 5 — Push via MCP
-Use `youtube-marketing-mcp:batch_seo_update` with all updates array.
-Server handles rate limiting automatically (500ms delay between updates).
+### STEP 5 — **CONFIRMATION OBLIGATOIRE (règle du kit)**
+Show each video's exact before/after (title, description opening, tags added/removed). Default output is the
+report to copy; nothing is written. Without a connected analytics tool, STEP 1 cannot rank videos: ask the user
+for the list instead of guessing.
+
+### STEP 6 — Push via MCP (approved items only)
+Use `youtube-marketing-mcp:batch_seo_update` with **only the updates the user explicitly approved**, item by
+item. Server handles rate limiting automatically (500ms delay between updates).
 
 ## Prioritisation Logic
 
 | Priority | Signal | Action |
 |----------|--------|--------|
 | 🔴 Highest | Video has 0 WHAT YOU'LL LEARN section | Add immediately — biggest indexing gap |
-| 🔴 Highest | Title has no year, top competitor has year | Add 2026 |
+| 🔴 Highest | Title has no year, top competitor has year | Add the current year (check today's date) |
 | 🟡 Medium | Primary keyword not in first 40 chars of title | Reorder |
 | 🟡 Medium | Description opening doesn't start with keyword | Rewrite first 150 chars |
 | 🟢 Lower | Tags include zero-volume keywords | Replace with DataForSEO-verified terms |
@@ -84,15 +89,15 @@ Description opening: [new first 200 chars]
 Tags added: [new tags]
 Tags removed: [removed tags]
 
-Status: [QUEUED / SKIPPED — reason]
+Status: [PROPOSED — awaiting confirmation / APPROVED / SKIPPED — reason]
 
 ---
 
 [Repeat for each video]
 
 ---
-### PUSHING UPDATES...
-[Results from batch_seo_update]
+### PUSHING UPDATES (approved items only)...
+[Results from batch_seo_update, or "nothing pushed: no approval"]
 
 ### SUMMARY
 Updated: [N]

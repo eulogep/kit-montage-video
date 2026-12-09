@@ -28,6 +28,13 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
   Un mot ajouté au texte est signalé, jamais fabriqué. Compatibilité Resolve/Premiere/FCP/Kdenlive **non testée** : le dire.
 - `sous-titres <média>|--timeline <tl.json>` : SRT/VTT/ASS (`--preset`, `--marque`, `--karaoke`), contrôle intégré.
 - `audio mesurer|normaliser|debruiter|ducking` : toujours un nouveau fichier ; refus d'écrire sur un original.
+- `realiser creer|verifier|storyboard|rendre|retour|etat|comparer|generer <dossier>` : brief → script (écrit par
+  Claude, **chaque chiffre avec sa source**) → storyboard à faire valider → maquette + qc → retours (l'utilisateur
+  les clôt). Voix `say` = maquette à usage personnel (licence macOS §2.F) : ne jamais la proposer à la publication ;
+  ne jamais passer `--voix-remplacee` à a-publier sans que l'utilisateur l'ait dit.
+- `qc --marque <nom>` mesure aussi la part de la palette ; `marque verifier` le contraste WCAG.
+- `generer serveur|lancer` (ComfyUI) : local gratuit ; serveur distant seulement avec l'accord explicite de
+  l'utilisateur (`--confirmer`), un coût estimé et un budget suffisant. Code 4 = refus, rien n'a été envoyé.
 Les versions sont épinglées dans `manifests/components.json` : ne jamais remplacer une version par `@latest`.
 
 ## Façon de travailler

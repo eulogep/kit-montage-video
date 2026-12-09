@@ -1,5 +1,7 @@
 # Retention Scripting Guide
 
+> **Note du kit vidéo** : les chiffres et études cités dans ce fichier viennent de l'auteur amont et **n'ont pas été vérifiés** par le kit. Ne pas les présenter comme des faits sans source vérifiée (lien + date) ; à défaut, écrire « non vérifié ».
+
 ## The Hook Window (0:00–0:42)
 
 The first 42 seconds are the highest drop-off window. Structure them as 3 beats:

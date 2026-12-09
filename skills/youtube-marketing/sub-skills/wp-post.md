@@ -102,7 +102,13 @@ Meta description: [155-char description]
 }
 ```
 
-### STEP 6 — WordPress Publish via REST API
+### STEP 6 — **CONFIRMATION OBLIGATOIRE (règle du kit)**
+
+Default: deliver the post to paste (output below); nothing is sent. Create a WordPress post only if a WordPress
+connector is connected **and** the user explicitly confirms, after seeing the title, slug and target site.
+Always as a draft (`post_status: draft`), never published directly.
+
+### STEP 7 — WordPress draft via REST API (after confirmation only)
 
 Use `mcp__wp-[product]__mcp-adapter-execute-ability` with:
 - post_title, post_content, post_status (draft), tags, categories

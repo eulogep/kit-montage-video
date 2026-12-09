@@ -161,6 +161,10 @@ def qc_overrides(brand: Dict[str, Any]) -> Dict[str, Any]:
         out["subtitle_max_chars"] = st["max_caracteres_ligne"]
     if st.get("max_caracteres_seconde"):
         out["subtitle_max_cps"] = st["max_caracteres_seconde"]
+    from .colors import brand_palette
+    pal = brand_palette(brand)
+    if pal:
+        out["palette"] = pal
     return out
 
 

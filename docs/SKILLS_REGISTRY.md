@@ -107,15 +107,14 @@
 - Chevauchements : ECC video-editing / remotion-superpowers analyze-footage (TwelveLabs, payant) : watch-video reste l'option locale par défaut
 
 ### `youtube-marketing`
-- Rôle : SEO, scripts, hooks, miniatures, Shorts, calendrier ; 21 sous-commandes /youtube-*.
+- Rôle : SEO, scripts, hooks, miniatures, Shorts, calendrier ; 22 sous-commandes /youtube-*. Généralisée par le kit (P3) : règles prioritaires en tête de SKILL.md, profil POSIMYTH et horaires IST retirés, écritures sous confirmation, chiffres de references/ signalés comme non vérifiés (modifications locales de la copie MIT).
 - Déclencheurs : /youtube-*, marketing YouTube
 - Outils requis : MCP youtube-analytics (non fourni), DataForSEO (non fourni)
-- Écrit dans : aucun (texte)
+- Écrit dans : aucun par défaut (texte) ; YouTube/WordPress seulement après confirmation explicite élément par élément
 - Fournisseurs externes : DataForSEO, YouTube Data/Analytics API, WordPress
 - Chevauchements : a-publier (fiches de publication)
-- ⚠️ Profil codé en dur pour la chaîne POSIMYTH (WordPress/Elementor, code promo, horaires IST).
-- ⚠️ Exige des données live (MCP youtube-analytics, DataForSEO) qui ne sont pas installés par le kit : sans elles, la règle « ne jamais générer de titres sans volume de mots-clés réel » bloque ou pousse à inventer.
-- ⚠️ /youtube-batch-seo et /youtube-pin-comment écrivent sur YouTube, ce qui contredit la règle du kit « l'utilisateur publie lui-même ».
+- ⚠️ Sans connecteur (MCP youtube-analytics, DataForSEO, non fournis par le kit), les commandes d'analyse ne produisent que des hypothèses marquées « non mesuré ».
+- ⚠️ Les sous-skills restent orientées tutoriels WordPress/Elementor dans leurs exemples (texte amont) ; seules les règles du kit et les données codées en dur ont été corrigées.
 
 ## Plugins Claude Code (non embarqués)
 

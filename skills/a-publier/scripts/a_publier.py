@@ -101,6 +101,21 @@ def controle_qualite(video, srt=None):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+APPLE_VOICE_MARK = 'video-kit:voix-systeme-apple:usage-personnel-non-commercial'
+
+
+def voix_apple(video):
+    """Vrai si le fichier porte le marqueur des rendus `video-kit realiser` lus par la voix système Apple (say),
+    dont la licence macOS (§2.F) exclut la publication et tout usage commercial."""
+    try:
+        out = subprocess.check_output(
+            [find_program('ffprobe'), '-v', 'error', '-show_entries', 'format_tags=comment', '-of', 'csv=p=0',
+             str(video)], text=True)
+    except Exception:
+        return False
+    return APPLE_VOICE_MARK in out
+
+
 # ---------------------------------------------------------------- chaîne
 def cmd_chaine(a):
     d = RACINE / nom_dossier_chaine(a.nom) / '00-CHAINE'
@@ -177,6 +192,10 @@ def cmd_video(a):
     if not (chaine / '00-CHAINE').exists():
         print(f'Chaîne inconnue, je la crée d’abord : {a.chaine}')
         cmd_chaine(argparse.Namespace(nom=a.chaine, langue=a.langue, force=False, ouvrir=False))
+    if a.video and voix_apple(Path(a.video).expanduser()) and not a.voix_remplacee:
+        sys.exit('Refus : cette vidéo est lue par une voix système Apple (say). La licence macOS (§2.F « Voices ») '
+                 'la réserve à un usage personnel et non commercial et exclut toute publication. Remplacer la voix '
+                 '(enregistrement, voix sous licence), puis relancer avec --voix-remplacee.')
     if a.video:
         code, rapport = controle_qualite(Path(a.video).expanduser(), a.srt)
         print(rapport)
@@ -339,6 +358,8 @@ def main():
     v.add_argument('--force', action='store_true', help='réécrire 0-TOUT-COPIER.md s’il existe')
     v.add_argument('--ignorer-qc', action='store_true',
                    help='ranger la vidéo même si le contrôle qualité la juge non conforme')
+    v.add_argument('--voix-remplacee', action='store_true',
+                   help='la voix système Apple d’une maquette video-kit a été remplacée (déclaration de l’utilisateur)')
     v.add_argument('--ouvrir', action='store_true', help='ouvrir le dossier dans le Finder / l’Explorateur')
     sp.add_parser('index', help='mettre à jour LISEZ-MOI.md')
     o = sp.add_parser('ouvrir', help='ouvrir A-PUBLIER (ou une chaîne) dans le Finder / l’Explorateur')

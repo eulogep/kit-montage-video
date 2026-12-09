@@ -1,5 +1,7 @@
 # Monetization Guide
 
+> **Note du kit vidéo** : les chiffres et études cités dans ce fichier viennent de l'auteur amont et **n'ont pas été vérifiés** par le kit. Ne pas les présenter comme des faits sans source vérifiée (lien + date) ; à défaut, écrire « non vérifié ».
+
 ## The Product-Company YouTube Revenue Model
 
 Standard YouTube advice is built for ad revenue. If you're a product company, your model is different:

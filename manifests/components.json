@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "kit_version": "2.2.0-p2",
+  "kit_version": "2.3.0-p3",
   "verified_on": "2026-12-08",
   "notes": "Source de vérité des dépendances. Homebrew/apt/winget ne permettent pas d'épingler une version exacte : 'tested' est la version vérifiée, 'min' la version minimale acceptée par `video-kit doctor`. Les téléchargements directs (modèles) sont vérifiés par taille et SHA-256. Les paquets npm et Python sont épinglés exactement.",
   "profiles": {

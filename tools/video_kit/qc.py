@@ -296,10 +296,35 @@ def run_qc(path: Path, brief: Optional[Dict[str, Any]] = None, srt: Optional[Pat
                     f"{tp:.1f} dBTP" + (" : saturation après décodage" if tp > 0 else ""))
             if tp <= 0.0:
                 rep.add("marge de crête", tp <= -1.0, WARNING, f"{tp:.1f} dBTP (recommandé ≤ −1 dBTP)")
+    if v is not None and brief.get("palette"):
+        check_palette(rep, path, brief, {"duration": duration, "width": m["width"], "height": m["height"]})
     if srt:
         check_subtitles(rep, Path(srt), duration, int(brief.get("subtitle_max_chars", 42)),
                         float(brief.get("subtitle_max_cps", 20.0)))
     return rep
+
+
+def check_palette(rep: Report, path: Path, brief: Dict[str, Any], info: Dict[str, Any]) -> None:
+    """Part de la palette de marque dans l'image. Information seulement, sauf si `palette_min` est demandé
+    (alerte en dessous) : un tournage réel est normalement presque entièrement hors palette."""
+    from .colors import palette_report, sample_pixels
+    tol = float(brief.get("palette_tolerance", 10.0))
+    try:
+        px = sample_pixels(str(path), frames=int(brief.get("palette_frames", 12)), duration=info["duration"],
+                           src_w=info["width"], src_h=info["height"])
+        res = palette_report(px, brief["palette"], tol)
+    except (ValueError, FileNotFoundError) as e:
+        rep.add("couleurs de la marque", False, WARNING, f"mesure impossible : {e}")
+        return
+    rep.measures["palette"] = res
+    off = ", ".join(f"{d['couleur']} {d['part']:.0%}" for d in res["hors_palette_dominantes"][:3]) or "aucune ≥ 5 %"
+    detail = (f"{res['part_palette']:.0%} des pixels à ΔE00 ≤ {tol:g} d'une couleur de la marque ; "
+              f"hors palette dominantes : {off}")
+    if brief.get("palette_min") is not None:
+        mn = float(brief["palette_min"])
+        rep.add("couleurs de la marque", res["part_palette"] >= mn, WARNING, detail + f" (minimum demandé {mn:.0%})")
+    else:
+        rep.add("couleurs de la marque", True, INFO, detail + " (mesure seulement : aucun minimum demandé)")
 
 
 def load_brief(arg: Optional[str]) -> Dict[str, Any]:

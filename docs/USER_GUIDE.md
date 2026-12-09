@@ -32,6 +32,14 @@ manque, avec la commande pour corriger.
 | Préparer la publication | « Prépare la vidéo pour la publication sur ma chaîne *Nom* » |
 | Ranger un tournage | « Crée un projet *Mariage Julie* et importe mes rushes du dossier X » |
 | Garder un style | « Enregistre ma charte : couleurs #112233 et #FFCC00, police Archivo, sous-titres jaunes » |
+| Partir d'une idée | « Voici mon brief : fais le script, le storyboard, puis une maquette de 45 s pour Shorts » |
+| Donner un retour | « Scène 3 : trop longue, et retire le chiffre » (Claude note le retour, corrige, refait la maquette et compare) |
+| Vérifier les couleurs | « Est-ce que mon motion respecte ma charte ? » (mesure des couleurs ; un tournage réel est normalement hors palette) |
+| Générer une image | « Génère le fond de la scène 2 avec mon ComfyUI » (local : gratuit ; serveur distant : votre accord et un budget) |
+
+**La maquette du réalisateur** est lue par une voix système du Mac : Apple la réserve à un usage personnel et non
+commercial. Elle sert à valider le script et le rythme ; pour publier, enregistrez votre voix (ou une voix sous
+licence) : le dossier A-PUBLIER refuse la maquette telle quelle.
 
 ## 4. Le contrôle qualité
 Avant de vous dire qu'une vidéo est prête, Claude lance un contrôle automatique : durée, format, image noire ou

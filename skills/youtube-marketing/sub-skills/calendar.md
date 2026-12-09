@@ -38,7 +38,7 @@ Week 4: Widget demo OR [Your Products] feature
 
 ### Publish Schedule
 - **Best days**: Monday, Tuesday, Wednesday, Thursday
-- **Best time**: 9:00–11:00 PM IST (3:30–5:30 PM UTC)
+- **Best time**: [from the channel's audience data; otherwise: not determined]
 - **Avoid**: Friday evening, Saturday, Sunday (lower search intent on weekends for tutorials)
 - **Gap**: Minimum 3 days between uploads for algorithm momentum to build per video
 
@@ -63,7 +63,7 @@ CPM note: [Q4 = push product CTAs / Q1 = volume play]
 Title draft: [Title]
 Primary keyword: [keyword] — [X/mo]
 Product featured: [Product or none]
-Publish: [Day, Date] at 10 PM IST
+Publish: [Day, Date] at [time [from the channel's audience data; otherwise: not determined]]
 SERP opportunity: [Top competitor views + age]
 Thumbnail concept: [1 line]
 

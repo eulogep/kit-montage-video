@@ -76,6 +76,36 @@ d'une session Claude (nécessite les journaux d'usage), qualité perceptuelle de
 ffmpeg : à intégrer), modèles Whisper plus gros, faster-whisper, DeepFilterNet, Real-ESRGAN.
 
 
+## P3 — Couleurs de marque et réalisateur (2026-12-09)
+Données brutes : `docs/benchmarks/p3-couleurs-realisateur.json`. Reproduire :
+`python3 tools/dev/bench_p3.py --work <dossier vide> --modele <ggml-large-v3-turbo-q5_0.bin>`.
+
+### Fidélité des couleurs (aplat encodé en H.264 4:2:0, relu par `video-kit`)
+| Fichier | ΔE00 entre couleur relue et vraie couleur (7 couleurs) |
+|---|---|
+| sans étiquette de couleur | 0,47 à 0,76 |
+| étiqueté BT.709 | 0,73 à 3,0 (pire : #111827, très sombre) |
+
+Tolérance par défaut de la palette : ΔE00 ≤ 10, donc bien au-dessus de l'erreur de la chaîne de lecture. Part de
+palette sur compositions connues : moitié primaire / moitié secondaire → **100 %** (50 / 50) ; vert pur → **0 %**
+(listé hors palette à 100 %) ; mire testsrc2 → 14 % (sa bande orange). Un tournage réel sera presque entièrement
+« hors palette » : la mesure n'a de sens que pour du graphisme, d'où l'absence d'alerte par défaut.
+
+### Réalisateur (film de 5 scènes, 27,07 s, voix Thomas, 1920×1080, 30 i/s)
+| Mesure | Résultat |
+|---|---|
+| Images | 812 rendues pour 812 attendues |
+| Début de chaque réplique (7) contre début de parole mesuré sur le son final | +3 à +13 ms (médiane 6 ms) ; silence numérique dans les 150 ms qui précèdent |
+| Sonie finale | −14,0 LUFS, crête −1,0 dBTP |
+| Whisper relit le film et le compare au script | 5,4 % d'erreurs de mots (large-v3-turbo) ; 23,2 % (base) |
+| Temps : 1er rendu / sans changement / une scène modifiée | 18,9 / 9,0 / 10,4 s (2e essai : 20,3 / 10,0 / 11,2 s) |
+| qc | conforme avec alertes (plans fixes voulus, signalés « images figées ») |
+
+Le temps « sans changement » (≈ 9 s) est l'assemblage, la normalisation en 2 passes et le contrôle : les scènes
+viennent du cache. Deux essais seulement : ordre de grandeur, pas une mesure de performance (P4).
+Le corpus est de la voix de synthèse : le minutage exact des répliques vient de ce que chaque réplique est
+synthétisée à part ; il ne dit rien des sous-titres d'une voix enregistrée (voir P2).
+
 ## P2 — Montage, sous-titres, audio (2026-12-08)
 Données brutes : `docs/benchmarks/p2-montage-sous-titres.json`, `docs/benchmarks/p2-audio.json`.
 Reproduire : `python3 tools/dev/bench_p2.py --work <dossier> --modele <ggml-base.bin> --modele <turbo>` et

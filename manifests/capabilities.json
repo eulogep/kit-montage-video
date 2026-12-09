@@ -2,7 +2,7 @@
   "schema": 1,
   "notes": "Registre des capacités : ce que le kit sait faire, avec quoi, à quel coût et sous quelles permissions. Les mots-clés sont comparés sans accents ni majuscules, en début de mot. `video-kit plan` s'en sert pour ne charger que les skills utiles. La disponibilité est calculée sur la machine ; la confiance indique ce qui a été réellement mesuré (docs/BENCHMARKS.md, docs/TEST_REPORT.md).",
   "matching": "Un mot-clé « faible » (weak_keywords) ne retient une capacité que si aucune capacité n'a été reconnue par un mot-clé normal : « juge mon montage » est une analyse, pas un montage.",
-  "pipeline_order": ["projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube"],
+  "pipeline_order": ["realisateur", "projet", "marque", "telechargement", "analyse-video", "reverse-video", "style-episode", "nettoyage-audio", "suppression-silences", "montage-texte", "transcription", "voix-off", "montage-ffmpeg", "timeline-logiciels", "motion-hyperframes", "effets-registry", "medias-hyperframes", "motion-remotion", "generation-locale", "generation-ia", "blender-3d", "enregistrement-ecran", "controle-qualite", "livraison", "marketing-youtube"],
   "capabilities": {
     "projet": {
       "title": "Projet vidéo organisé (raw/bronze/silver/gold), originaux intacts",
@@ -186,12 +186,12 @@
       "confidence": "non mesuré"
     },
     "controle-qualite": {
-      "title": "Contrôle qualité d'un export (format, noir, figé, son, sous-titres)",
-      "keywords": ["verifie", "controle", "conforme", "qc", "pret a publier", "est-ce que c'est bon", "probleme dans mon export"],
+      "title": "Contrôle qualité d'un export (format, noir, figé, son, sous-titres, palette de marque)",
+      "keywords": ["verifie", "controle", "conforme", "qc", "pret a publier", "est-ce que c'est bon", "probleme dans mon export", "palette", "contraste"],
       "skills": [], "tools": ["video-kit qc"], "components": ["ffmpeg"],
       "cost": "gratuit", "network": "aucun", "uploads_media": false, "writes": ["aucun"],
-      "confidence": "testé : 11 défauts types détectés, 30 s analysées en 1,6 s",
-      "steps": ["video-kit qc <export> --brief youtube|shorts|tiktok|brief.json [--srt st.srt]"]
+      "confidence": "testé : 11 défauts types détectés, 30 s analysées en 1,6 s ; palette : ΔE00 conforme aux données de Sharma, aplats H.264 décodés à ΔE00 ≤ 3,0 de la vraie couleur",
+      "steps": ["video-kit qc <export> --brief youtube|shorts|tiktok|brief.json [--srt st.srt] [--marque <nom> [--palette-min 0.6]]", "video-kit marque verifier <nom> (contraste WCAG des couples texte/fond)"]
     },
     "livraison": {
       "title": "Préparer la publication (dossier A-PUBLIER : fiche, vidéo, miniatures, sous-titres)",
@@ -207,9 +207,31 @@
       "skills": ["youtube-marketing"], "tools": [], "components": ["skills-marketing"],
       "cost": "gratuit sans connecteur ; DataForSEO payant", "providers": ["DataForSEO (payant, optionnel)", "YouTube Data/Analytics API"],
       "network": "API YouTube/DataForSEO si connectées", "uploads_media": false, "writes": ["texte"],
-      "confidence": "non mesuré",
-      "warnings": ["Aucun volume de recherche ni statistique sans donnée réelle fournie (connecteur ou export de YouTube Studio).", "Profil de chaîne codé en dur upstream (WordPress/POSIMYTH) : l'ignorer.", "Commandes qui écrivent sur YouTube (/youtube-batch-seo, /youtube-pin-comment) : accord explicite obligatoire."]
+      "confidence": "non mesuré (règles du kit ajoutées à la skill, vérifiées par des tests de contenu)",
+      "warnings": ["Aucune statistique (vues, CTR, rétention, volumes, horaires) sans connecteur autorisé ou donnée de l'utilisateur : sinon « non mesuré ».", "Toute écriture (YouTube, commentaire, WordPress) : avant/après montré et confirmation explicite élément par élément ; par défaut, texte à copier.", "DataForSEO est payant : budget vérifié avant tout appel. Les chiffres de references/ sont des affirmations amont non vérifiées."]
+    },
+    "realisateur": {
+      "title": "Réalisateur : brief → script → storyboard → animatique → contrôle → retours",
+      "keywords": ["realisateur", "realise", "storyboard", "story-board", "animatique", "maquette video", "du brief", "brief video", "decoupage", "film director"],
+      "skills": [], "tools": ["video-kit realiser"], "components": ["ffmpeg"],
+      "cost": "gratuit (voix `say` locale ; génération ComfyUI locale gratuite, distante sous budget)",
+      "network": "aucun (sauf génération distante confirmée)", "uploads_media": false,
+      "writes": ["dossier du film : brief, script, storyboard.html, cache/, rendus/vNNN/ (vidéo, sous-titres, OTIO/EDL/FCPXML, qc)"],
+      "confidence": "mesuré (film de 5 scènes) : 812/812 images, débuts de répliques à 3–13 ms de la parole, −14,0 LUFS, Whisper turbo retrouve le script à 5,4 % d'erreurs de mots ; scènes inchangées réutilisées",
+      "steps": ["video-kit realiser creer <dossier> --titre … --format youtube|shorts|tiktok [--marque …] [--duree …]", "écrire script.json (Claude ou l'utilisateur), puis video-kit realiser verifier <dossier>", "video-kit realiser storyboard <dossier> (storyboard.html à faire valider)", "video-kit realiser rendre <dossier> (animatique + qc), puis watch-video", "video-kit realiser retour <dossier> --scene sN --note … ; corriger script.json ; rendre ; video-kit realiser comparer <dossier>"],
+      "warnings": ["Voix `say` : licence macOS §2.F, usage personnel et non commercial seulement : maquette, jamais publiée (a-publier la refuse). Pour publier : voix enregistrée (champ audio d'une scène) ou voix sous licence.", "Le kit n'écrit aucun texte ; chiffres sans source signalés ; texte_ecran non incrusté (à faire en motion)."]
+    },
+    "generation-locale": {
+      "title": "Génération d'images ou de vidéos par ComfyUI (serveur local ou distant)",
+      "keywords": ["comfyui", "comfy", "stable diffusion", "sdxl", "flux", "generation locale"],
+      "skills": [], "tools": ["video-kit generer", "video-kit realiser generer"], "components": [],
+      "cost": "gratuit en local ; distant : coût déclaré, budget obligatoire, dépense notée",
+      "network": "serveur ComfyUI (local par défaut ; distant en https après --confirmer)", "uploads_media": false,
+      "writes": ["fichiers générés + <fichier>.provenance.json"],
+      "confidence": "testé contre un ComfyUI simulé (routes lues dans server.py) ; aucun ComfyUI réel testé",
+      "steps": ["video-kit generer serveur [--serveur URL]", "video-kit generer lancer --workflow wf-api.json --valeur prompt=… --sortie <dossier>"],
+      "warnings": ["ComfyUI (GPL-3.0) n'est ni installé ni redistribué par le kit : il l'appelle par HTTP.", "Licences des modèles (SDXL, Flux…) à vérifier avant tout usage commercial. Contenu généré : mention « synthétique » sur YouTube."]
     }
   },
-  "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison"]
+  "production": ["montage-ffmpeg", "motion-hyperframes", "motion-remotion", "suppression-silences", "montage-texte", "nettoyage-audio", "transcription", "voix-off", "blender-3d", "generation-ia", "reverse-video", "style-episode", "livraison", "realisateur", "generation-locale"]
 }

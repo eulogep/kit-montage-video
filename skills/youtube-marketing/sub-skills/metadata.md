@@ -56,7 +56,7 @@ Chapters auto-activate if:
 | Language | English |
 | License | Standard YouTube License |
 | Visibility | Public (or Unlisted for review) |
-| Publish date/time | Mon–Thu, 9:00–11:00 PM IST |
+| Publish date/time | [from the channel's audience data; otherwise: not determined] |
 | Audience | Not made for kids |
 | Age restriction | None |
 | Allow embedding | Yes |
@@ -127,7 +127,7 @@ Character count: [N]/100
 Category: Science & Technology
 Language: English
 Visibility: Public
-Scheduled publish: [Day, Date] at [9–11 PM IST]
+Scheduled publish: [Day, Date] at [time [from the channel's audience data; otherwise: not determined]] — the user publishes
 Audience: Not made for kids
 Notify subscribers: Yes
 
@@ -147,7 +147,7 @@ See `/youtube thumbnail` for full brief.
 - [ ] Subscribe link has ?sub_confirmation=1
 - [ ] Chapters start at 0:00
 - [ ] Thumbnail uses dark background + result shown
-- [ ] Publish time is 9–11 PM IST, Mon–Thu
+- [ ] Publish time chosen from the channel's own audience data (or marked "not determined")
 - [ ] Not made for kids is selected
 - [ ] Notify subscribers is ON
 ```
