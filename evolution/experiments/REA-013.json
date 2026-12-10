@@ -1,0 +1,16 @@
+{
+  "id": "REA-013",
+  "phase": "P10 Visual Storytelling — diagnostic et runtime",
+  "date": "2026-12-10",
+  "probleme_observe": "Une vidéo animée conforme au QC (format, sonie, voix calée) raconte mal : les personnages parlent mais ce qu'ils disent n'est jamais montré. Aucun contrôle de P0–P9 ne le mesure.",
+  "preuve": "Film pilote privé de 48 scènes (247 s) : 28 compositions distinctes, 8 fonds unis, 0 accessoire, 0 caméra, 79 % de scènes « parole seule », aucun événement visuel en 247 s, 10 faits dits non montrés, 12 scènes rendues quasi identiques à la précédente ; planche contact vérifiée à l'œil.",
+  "hypothese": "Cause racine double : (1) pas de couche « que doit-on voir ? » entre réplique et animation ; (2) vocabulaire du moteur trop pauvre (1 accessoire, fonds unis, pas de caméra) et rendu temps réel non déterministe.",
+  "solution_proposee": "Visual Critic (visual_critic.py, animation critique) : signaux objectifs à examiner ; runtime de scène déterministe (scene_runtime/runtime.js + scene_render.py) : image = f(t), événements calés sur les mots (échec si mot absent), bouches par enveloppe précalculée, réseau bloqué, provenance ; champs optionnels visual/camera/plan_fixe dans le storyboard.",
+  "risques": "Le critique mesure l'activité, pas la qualité : un plan fixe voulu doit être déclaré. Le Studio ne rend pas encore `camera`. Rendu runtime ≈ temps réel (PNG dans Chrome).",
+  "baseline": "Aucun diagnostic visuel ; rendu Studio en temps réel (MediaRecorder), non reproductible à l'image près.",
+  "methode_test": "test_p10_visual (11 tests : storyboard synthétique, vidéo synthétique, enveloppe, rendu réel playwright si présent) ; 9 mutations ; suite complète ; 3 prototypes réels (11,8 s, même voix) comparés à la V1 sur le même moment.",
+  "critere_acceptation": "Le critique retrouve les défauts vus à l'œil sur le pilote ; deux rendus du même instant = mêmes pixels ; un mot absent fait échouer le rendu ; tests verts sur 3 OS.",
+  "resultat": "VALIDE techniquement : 9/9 mutations tuées ; check déterministe vrai ; prototypes : 5–6 événements calés sur les mots contre 0 ; différence moyenne entre images à 0,5 s : 1,66–11,61 contre 0,29 ; intervalles quasi statiques : 4–8/21 contre 20/21 ; rendu 9,8–16,2 s pour 11,8 s. Qualité artistique NON validée (choix humain en attente).",
+  "decision": "ADOPT pour le diagnostic et le runtime ; la direction artistique et la V2 attendent la validation humaine.",
+  "rollback": "git checkout restore/pre-p10-visuel (ou git revert) ; modules nouveaux et champs optionnels : aucun projet existant n'en dépend."
+}

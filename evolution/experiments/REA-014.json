@@ -1,0 +1,16 @@
+{
+  "id": "REA-014",
+  "phase": "P10 extension Rust — profilage",
+  "date": "2026-12-10",
+  "probleme_observe": "Le cahier P10 propose un cœur Rust pour les parties lentes, sous condition de gain démontré.",
+  "preuve": "Profilage réel (Mac M1) : par image 1080p du runtime, dessin 2,0 ms, dessin+PNG+transfert base64 dans Chrome 28,1 ms, x264 8,5 ms (en flux) ; enveloppe audio Python 41 ms pour 9,2 s d'audio (une fois par piste) ; voix MLX 505,7 s pour 48 répliques ; QC ffmpeg 34,5 s pour 247 s ; Visual Critic 6,7 s pour 48 scènes. cargo/rustc absents.",
+  "hypothese": "Un module Rust n'accélérerait que du code Python ; or le temps est dans Chrome (encodage PNG), le modèle vocal (MLX) et ffmpeg (C).",
+  "solution_proposee": "Aucun prototype Rust. Pistes sans Rust à mesurer avant adoption : pixels bruts au lieu de PNG base64, plusieurs onglets en parallèle.",
+  "risques": "Aucun (rien n'est ajouté). Installer une chaîne Rust demanderait l'accord de l'utilisateur.",
+  "baseline": "Mesures ci-dessus.",
+  "methode_test": "Chronométrage par étape (perf_counter) sur 120 images de la scène A et sur la plus longue piste du film pilote.",
+  "critere_acceptation": "Un goulot dans du code Python remplaçable représentant une part significative du temps total.",
+  "resultat": "Critère non atteint : la part Python mesurée est négligeable devant Chrome, MLX et ffmpeg.",
+  "decision": "REJECT pour P10 (différé) ; réévaluer si un profilage futur montre un goulot Python.",
+  "rollback": "Sans objet."
+}

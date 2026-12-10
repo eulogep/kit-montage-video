@@ -1,5 +1,32 @@
 # Journal des modifications
 
+## 3.4.0-p10 — 2026-12-10 (branche `video-agent-os/p10-visual-storytelling`, tag avant : `restore/pre-p10-visuel`)
+
+### Ajouté
+- **Visual Critic** (`tools/video_kit/visual_critic.py`, `video-kit animation critique <dossier> [--video] [--json]`) :
+  signaux objectifs de plans pauvres, à examiner (jamais un défaut automatique ni un score artistique) :
+  compositions répétées (≥ 3 scènes), scènes « parole seule », faits dits mais non montrés, plus longue durée sans
+  événement visuel ; sur la vidéo rendue, scènes quasi identiques à la précédente + planche de toutes les scènes.
+- **Runtime de scène déterministe** (`tools/video_kit/scene_runtime/runtime.js`, `tools/video_kit/scene_render.py
+  video|images|check`) : image = f(t), rendu image par image (sans capture temps réel), événements calés sur les
+  mots (un mot absent fait échouer le rendu), bouches par enveloppe audio précalculée, réseau bloqué, provenance
+  (empreintes scène/runtime/modules/pistes, événements, images, temps).
+- Champs optionnels du storyboard `visual` (intention visuelle) et `camera`, lus par le critique ; le Studio ne rend
+  pas encore `camera`. Storyboards existants inchangés.
+- `docs/P10_VISUAL_STORYTELLING.md` : baseline, cause racine, runtime, comparaison, décision Rust, suite.
+
+### Décidé
+- **Rust différé** (REA-014) : le profilage ne montre aucun goulot dans du code Python remplaçable (le temps est dans
+  Chrome, le modèle vocal et ffmpeg).
+
+### Preuves
+- `tests/python/test_p10_visual.py` : 11 tests (storyboard et vidéo synthétiques, enveloppe ; rendu réel avec
+  playwright si présent, sinon ignoré) ; 9/9 mutations tuées.
+- Pilote privé (48 scènes) : le critique retrouve les défauts vus à l'œil (79 % de parole seule, 0 événement visuel,
+  10 faits non montrés, 12 scènes quasi identiques). Trois directions artistiques prototypées sur le même moment de
+  11,8 s : 5 à 6 événements calés sur les mots contre 0 ; intervalles de 0,5 s quasi statiques 4–8/21 contre 20/21 ;
+  rendu 9,8–16,2 s. Direction artistique **non validée** : choix humain en attente.
+
 ## 3.3.0-p10.0 — 2026-12-10 (branche `video-agent-os/p10-0-voix-adn`, tag avant : `restore/pre-p10-0`)
 
 ### Ajouté

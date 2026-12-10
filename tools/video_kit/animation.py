@@ -537,6 +537,27 @@ def _studio_index(data: Dict[str, Any]) -> Path:
     return idx
 
 
+def critique(root: Path, video: Optional[Path] = None, sheet: bool = True) -> Dict[str, Any]:
+    """Visual Critic : signaux de plans pauvres (storyboard + images du dernier rendu ou de `video`). Lecture seule
+    sauf la planche écrite dans bronze/critique/."""
+    from . import visual_critic as VC
+    root = Path(root).expanduser().resolve()
+    data = load(root)
+    sb = load_storyboard(root)
+    res = build_project(sb, _valid_voice_durations(data, sb)["durees"])
+    durations = [float(sc["duration"]) for sc in res["project"]["scenes"]]
+    if video is None and (data.get("dernier_rendu") or {}).get("fichier"):
+        cand = root / data["dernier_rendu"]["fichier"]
+        video = cand if cand.is_file() else None
+    out_sheet = None
+    if video is not None and sheet:
+        (root / "bronze" / "critique").mkdir(parents=True, exist_ok=True)
+        out_sheet = root / "bronze" / "critique" / "planche-scenes.png"
+    rep = VC.critique(sb, durations, Path(video) if video else None, out_sheet)
+    rep["video"] = str(video) if video else None
+    return rep
+
+
 def _render_note(has_voice: bool, v: Dict[str, Any]) -> Optional[str]:
     """Pourquoi un rendu n'est pas publiable, en termes exacts (droits de la voix ou validation à l'écoute)."""
     if has_voice and v.get("publiable"):

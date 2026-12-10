@@ -163,6 +163,14 @@ def _cmd_animation(a: argparse.Namespace) -> int:
                 print(f"✗ {exc}\n  Faire écouter l'échantillon, puis valider l'ADN vocal du personnage ; rien n'a été "
                       "synthétisé.", file=sys.stderr)
             return 3
+    elif a.action == "critique":
+        from . import visual_critic as VC
+        rep = AN.critique(root, Path(a.video) if a.video else None)
+        if a.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        else:
+            print(VC.to_text(rep))
+        return 0
     elif a.action == "apercu":
         res = AN.render(root, preview=True, scenes=a.scenes)
     elif a.action == "rendre":
@@ -2324,6 +2332,10 @@ def build_parser() -> argparse.ArgumentParser:
     y.add_argument("--usage", choices=("maquette", "publication"), default="maquette",
                    help="publication : seulement des voix validées à l'écoute (sinon code 3, rien n'est synthétisé)")
     y.add_argument("--vitesse", type=float, default=1.0)
+    y.add_argument("--json", action="store_true")
+    y = asp.add_parser("critique", help="Visual Critic : signaux de plans pauvres (storyboard + images rendues)")
+    y.add_argument("dossier")
+    y.add_argument("--video", help="vidéo à analyser (défaut : dernier rendu)")
     y.add_argument("--json", action="store_true")
     y = asp.add_parser("apercu", help="images de scènes + planche contact (Chrome sans interface)")
     y.add_argument("dossier")

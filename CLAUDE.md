@@ -44,6 +44,10 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
   storyboard → une voix par réplique (durées calées dessus) → vidéo parlée, bouches synchronisées, −14 LUFS, provenance.
   `say` = maquette non publiable ; `--dossier-audio` pour une voix enregistrée ou ElevenLabs (payant : accord + budget).
   Chaînes et médias dans `projets/` (jamais versionnés). What Mind Shows : `projets/what-mind-shows/`.
+- `animation critique <dossier> [--video v.mp4]` : Visual Critic (P10) — signaux de plans pauvres (parole seule,
+  compositions répétées, faits dits mais non montrés, scènes rendues quasi identiques) ; alertes à examiner, pas un
+  jugement artistique. Runtime de scène déterministe : `tools/video_kit/scene_render.py video|images|check` (voir
+  `docs/P10_VISUAL_STORYTELLING.md`). Choix de direction artistique = validation humaine.
 - `voix choisir <adn.json> --usage maquette|publication` : routeur de voix d'un personnage (ADN vocal dans le
   projet privé, `voix adn <dossier>` pour le vérifier) ; code 3 = la voix n'est pas celle validée : la faire écouter
   et valider, ne jamais la publier en silence. `voix echec <fournisseur> --message …` note un compte bloqué ou un quota.

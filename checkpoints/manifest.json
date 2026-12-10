@@ -362,6 +362,60 @@
         "P10.1 : production.json + production etat|suivant|valider"
       ],
       "procedure_restauration": "git checkout restore/pre-p10-0"
+    },
+    {
+      "id": "p10-visual-storytelling",
+      "version": "3.4.0-p10",
+      "commit": "voir git log de video-agent-os/p10-visual-storytelling",
+      "branche": "video-agent-os/p10-visual-storytelling",
+      "date": "2026-12-10T12:00:00+00:00",
+      "fonctionnalites_terminees": [
+        "Visual Critic : animation critique (storyboard + images rendues)",
+        "Runtime de scène déterministe : scene_render video|images|check, événements calés sur les mots, provenance",
+        "Champs optionnels visual / camera dans le storyboard",
+        "Profilage et décision Rust (différé, REA-014)"
+      ],
+      "fonctionnalites_non_validees": [
+        "Choix humain de la direction artistique (3 prototypes privés)",
+        "camera non rendue par le Studio ; runtime non branché sur animation rendre",
+        "Étude des chaînes de référence : principes seulement, pas d'analyse image par image",
+        "Écoute humaine des voix (héritée de P10.0)"
+      ],
+      "tests_executes": [
+        "tests/run_all.sh",
+        "test_p10_visual (11 tests) + 9 mutations",
+        "3 rendus réels de 11,8 s + QC + mosaïque comparée à la V1"
+      ],
+      "resultats": {
+        "mutations": "9/9 tuées",
+        "deterministe": "check vrai (mêmes pixels au même instant)",
+        "prototypes": "5–6 événements calés sur les mots contre 0 ; quasi statiques 4–8/21 contre 20/21 ; rendu 9,8–16,2 s pour 11,8 s",
+        "profilage": "par image : dessin 2,0 ms, PNG+transfert 28,1 ms, x264 8,5 ms"
+      },
+      "decisions_architecturales": [
+        "Le runtime de scène est autonome (n'importe rien du kit) et tourne avec le Python qui a playwright",
+        "Le critique produit des alertes, jamais un score artistique ; un plan fixe voulu se déclare",
+        "Le pilote, ses scènes et ses rendus restent dans projets/ (privé)"
+      ],
+      "incidents": [
+        "ffmpeg 9 refuse -vsync : remplacé par -fps_mode vfr",
+        "ffmpeg sans drawtext : étiquettes en PNG + overlay"
+      ],
+      "hypotheses": [
+        "Une couche d'intention visuelle par scène suffit à sortir du « personnage qui parle » si le moteur a le vocabulaire"
+      ],
+      "blocages": [
+        "Validation artistique humaine avant la V2"
+      ],
+      "risques": [
+        "Rendu ≈ temps réel (encodage PNG dans Chrome)",
+        "Le critique mesure l'activité, pas la qualité"
+      ],
+      "prochaines_actions": [
+        "Faire choisir la direction (A, B, C ou hybride)",
+        "Prototype vertical 3 séquences dans la direction choisie"
+      ],
+      "procedure_restauration": "git checkout restore/pre-p10-visuel"
     }
   ]
 }
