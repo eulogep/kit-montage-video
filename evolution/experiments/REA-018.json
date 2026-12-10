@@ -1,0 +1,16 @@
+{
+  "id": "REA-018",
+  "phase": "P10 — Spatial Intelligence et cycle de vie",
+  "date": "2026-12-10",
+  "probleme_observe": "Extrait V2 : cartes sur le visage, gros plans qui coupent les personnages, titres hors cadre, résidus entre scènes, annotations trop petites ; repérés à l'œil sur des planches, sans mesure ni test.",
+  "preuve": "Planches à 1 image/s de l'extrait v2a ; relevé spatial v2a : 52 défauts critiques au pas de 0,25 s.",
+  "hypothese": "Les défauts viennent de quatre causes (aucun modèle spatial à l'écran, cadrage sur un point, fondus qui ne finissent pas à 0, tailles en pixels de scène) ; un relevé des boîtes après caméra les détecte tous et guide des corrections de cause, sans masquer les symptômes.",
+  "solution_proposee": "Runtime : mark() (boîte écran via la matrice du canvas), marquage automatique des textes, sous-titres et visages, life(), shotOn(), bornes exactes d'outBack ; spatial.py (règles, intervalles, transitoire/passage/voulu) ; scene_render.py spatial.",
+  "risques": "Faux positifs qui pousseraient vers des images plates ; déclarations (voulu, bord, deco) utilisées pour faire taire l'outil.",
+  "baseline": "v2a : 52 critiques ; dissonance : 4 ; attention : 3.",
+  "methode_test": "17 tests (règles positives/négatives, scène réelle reproduisant chaque défaut observé et sa correction, cycle de vie vérifié en échec sans la correction) ; contrôle sur 3 extraits ; planches et vidéo rendue regardées.",
+  "critere_acceptation": "0 critique sur l'extrait corrigé au pas de 0,1 s ; aucune régression de la suite ; les défauts observés à l'œil sont tous détectés sur v2a.",
+  "resultat": "v2b : 0 critique, 8 alertes justifiées (pas 0,1 s), QC conforme ; dissonance v2b : 0 critique, barres rendues quantitatives ; attention : 3 critiques détectées sans réglage. Suite : 302 tests Python OK. Deux défauts invisibles à l'œil trouvés par l'outil (étiquette MAQUETTE au bord, enseigne coupée).",
+  "decision": "ADOPT.",
+  "rollback": "git switch -c retour restore/pre-p10-polish ; les rendus v2a restent dans gold/."
+}

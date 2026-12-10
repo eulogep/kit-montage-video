@@ -52,6 +52,10 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
   (famille visuelle, plan et caméra, transitions, qui parle / qui écoute, ancres, sons, chaque choix justifié). Les
   scènes du runtime suivent ce plan ; rendu : `scene_render.py video <scene.js> <sortie> --workers 3 --sons <sons>`
   (sons procéduraux : `python -m video_kit.sfx bibliotheque|musique`), puis `audio normaliser … --crete -1.5` et `qc`.
+- `scene_render.py spatial <scene.js> --module …` : contrôle spatial à l'écran après caméra (code 1 = critique :
+  texte hors cadre ou masqué, visage coupé ou masqué, sous-titre sur une information, résidu). À lancer avant tout
+  rendu d'une scène, puis regarder les planches. Exceptions déclarées dans la scène (`voulu`, `bord`, `porte`,
+  `deco`) : voir `docs/P10_SPATIAL.md`. Un fondu finit à 0 (`life`), un gros plan se cadre sur la tête (`shotOn`).
 - Rust : décision et mesures dans `docs/RUST.md` (pilote hors du chemin d'exécution) ; ne rien réécrire en Rust sans
   un gain mesuré sur le workflow complet.
 - `voix choisir <adn.json> --usage maquette|publication` : routeur de voix d'un personnage (ADN vocal dans le

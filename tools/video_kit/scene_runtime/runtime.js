@@ -24,7 +24,8 @@
     outCubic: x => 1 - Math.pow(1 - x, 3),
     inOutCubic: x => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
     inOutSine: x => -(Math.cos(Math.PI * x) - 1) / 2,
-    outBack: x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+    // bornes exactes : outBack(0) valait 2,2e-16 > 0 et les gardes « p <= 0 » laissaient dessiner un élément à l'échelle ~0
+    outBack: x => { if (x <= 0) return 0; if (x >= 1) return 1; const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
     outElastic: x => (x === 0 || x === 1 ? x : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1)
   };
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -79,6 +80,12 @@
     ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.baseline || 'middle';
     if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
     ctx.fillText(s, x, y);
+    if (VK._els && !o.nomark) {
+      const sz = o.size || 48, tw_ = ctx.measureText(s).width, al = ctx.textAlign;
+      const x0 = al === 'center' ? x - tw_ / 2 : (al === 'right' || al === 'end' ? x - tw_ : x);
+      const y0 = ctx.textBaseline === 'middle' ? y - sz * 0.6 : (ctx.textBaseline === 'top' ? y : y - sz);
+      mark(ctx, 'texte', x0, y0, tw_, sz * 1.2, { label: o.label || s.slice(0, 24), size: sz, deco: o.deco, ghost: o.ghost, focus: o.focus });
+    }
     ctx.restore();
   }
   /** sous-titre dans la zone de sécurité basse (jamais sous un élément clé : la scène réserve cette bande) */
@@ -98,6 +105,7 @@
     lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + 14 + lh * (i + 0.5)));
     ctx.restore();
     VK._subtitleBox = { x: (W - w) / 2, y: y0, w, h };
+    if (VK._els) VK._els.push({ kind: 'sous-titre', label: 'sous-titre', x: (W - w) / 2, y: y0, w, h, alpha: 1, seq: _seq++, shot: 'overlay' });
   }
   /** caméra : transforme le monde (x, y = point visé, zoom) ; tout ce qui est dessiné ensuite la suit */
   function camera(ctx, c) {
@@ -121,10 +129,21 @@
     const tg = target || { x: W / 2, y: H / 2 };
     return frameCam({ x: tg.x + (o.dx || 0), y: tg.y - (o.headroom || 0) + (o.dy || 0), zoom: z });
   }
+  /** plan cadré sur un **sujet** (anc = {x, y, R} rendu par le dessin du personnage) et non sur un point :
+      l'échelle vient de la taille de la tête et le visage est placé sous le tiers haut (air au-dessus). */
+  const HEAD_RATIO = { 'tres-gros-plan': 0.62, 'gros-plan': 0.42, moyen: 0.27, large: 0 };
+  function shotOn(type, anc, o = {}) {
+    const r = HEAD_RATIO[type];
+    if (!r) return frameCam({ x: W / 2, y: H / 2, zoom: 1 });
+    const z = Math.max(1, (r * H) / (2 * anc.R)) * (o.scale || 1);
+    const yFace = o.yFace || 0.46;                       // hauteur du centre du visage à l'écran (fraction)
+    return frameCam({ x: anc.x + (o.dx || 0), y: anc.y + (0.5 - yFace) * H / z, zoom: z });
+  }
   /** trajectoire de caméra : [{t, shot|zoom, x, y, ease}] → caméra interpolée (zoom en échelle log : vitesse perçue constante) */
   function camPath(t, list) {
     const pts = list.map(k => {
-      const c = k.shot ? shot(k.shot, { x: k.x, y: k.y }, k) : frameCam({ x: k.x, y: k.y, zoom: k.zoom || 1 });
+      const c = k.on ? shotOn(k.shot || 'gros-plan', k.on, k)
+        : (k.shot ? shot(k.shot, { x: k.x, y: k.y }, k) : frameCam({ x: k.x, y: k.y, zoom: k.zoom || 1 }));
       return { t: k.t, x: c.x, y: c.y, lz: Math.log(c.zoom), ease: k.ease };
     });
     const v = keys(t, pts);
@@ -197,7 +216,40 @@
     if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
     ctx.fillText(s, x0, y);
     ctx.restore();
+    if (VK._els && !o.nomark) {
+      ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
+      const sz = o.size || 48;
+      mark(ctx, 'texte', x0, y - sz * 0.6, w, sz * 1.2, { label: o.label || s.slice(0, 24), size: sz, deco: o.deco, ghost: o.ghost, focus: o.focus });
+      ctx.restore();
+    }
   }
+
+  // ---------------------------------------------------------------- intelligence spatiale
+  /* Chaque élément relevé l'est en coordonnées d'ÉCRAN : la matrice courante du canvas (caméra, jeu, zoom) est
+     appliquée à sa boîte. Un élément bien placé dans le décor mais coupé par le cadrage est donc vu coupé. */
+  let _seq = 0, _shotId = null, _inTrans = false;
+  function mark(ctx, kind, x, y, w, h, o = {}) {
+    if (!VK._els) return;
+    const m = ctx.getTransform();
+    const pts = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([px, py]) => [m.a * px + m.c * py + m.e, m.b * px + m.d * py + m.f]);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const sc = Math.hypot(m.a, m.b);
+    const bx = Math.min(...xs), by = Math.min(...ys);
+    VK._els.push({ kind, label: o.label || kind, x: bx, y: by, w: Math.max(...xs) - bx, h: Math.max(...ys) - by,
+      alpha: ctx.globalAlpha * (o.alpha === undefined ? 1 : o.alpha), seq: _seq++, shot: _shotId, trans: _inTrans,
+      size: o.size ? o.size * sc : undefined, ghost: !!o.ghost, focus: !!o.focus, deco: !!o.deco, porte: !!o.porte,
+      voulu: !!o.voulu, bord: !!o.bord });
+  }
+  /** cycle de vie d'un élément : 0 avant t0, fondu d'entrée, 1, fondu de sortie, puis **exactement 0** après t1
+      (un élément « effacé » à 10 % reste un résidu à l'écran) */
+  function life(t, t0, t1, fin = 0.3, fout = 0.3) {
+    if (t < t0 || t > t1) return 0;
+    return Math.min(fin > 0 ? cl((t - t0) / fin) : 1, fout > 0 ? cl((t1 - t) / fout) : 1);
+  }
+  VK.spatial = function (t) {
+    VK._els = []; _seq = 0;
+    try { VK.renderAt(t); return VK._els; } finally { VK._els = null; }
+  };
 
   // ---------------------------------------------------------------- scène
   let S = null, ctx = null;
@@ -220,6 +272,17 @@
     cv.width = W; cv.height = H;
     ctx = cv.getContext('2d');
     VK.events = []; VK.cues = [];
+    // visages relevés automatiquement si un module de personnages fournit drawCharacter (rend {x, y, R})
+    if (typeof window.drawCharacter === 'function' && !window.drawCharacter._vk) {
+      const dc = window.drawCharacter;
+      const wrapped = function (c, ch, ...rest) {
+        const r = dc(c, ch, ...rest);
+        if (r && VK._els && r.R) mark(c, 'visage', r.x - r.R, r.y - r.R, 2 * r.R, 1.9 * r.R, { label: ch.id || ch.type, bord: !!ch.bord });
+        return r;
+      };
+      wrapped._vk = true;
+      window.drawCharacter = wrapped;
+    }
   };
   /** instant absolu d'un mot : at('01', 'five') = début de la réplique 01 + début du mot ; at('01', 3) = 4e mot */
   function at(line, word, which = 'debut') {
@@ -336,6 +399,7 @@
   TRANS.coupe = TRANS.cut;
 
   function drawShot(c, sh, t) {
+    _shotId = sh.id || null;
     c.save();
     c.fillStyle = sh.background || S.background || '#FFFFFF'; c.fillRect(0, 0, W, H);
     sh.draw(c, t - sh.start, api, t);
@@ -351,22 +415,25 @@
       event(cur.start, 'transition', `${tr.type}:${cur.id || k}`);
       if (tr.son) cue(cur.start + (tr.sonDecalage || 0), tr.son, tr.gain || 0);
       const [A, ax] = buffer(0), [B, bx] = buffer(1);
+      _inTrans = true;
       drawShot(ax, sh[k - 1], t);
       drawShot(bx, cur, t);
+      _inTrans = false;
       (TRANS[tr.type] || TRANS.crossfade)(ctx, A, B, p, tr);
     } else {
       drawShot(ctx, cur, t);
     }
+    _shotId = 'overlay';
     if (S.overlay) { ctx.save(); S.overlay(ctx, t, api); ctx.restore(); }
   }
 
   const api = { E, tw, keys, mix, cl, rng, rrect, star, text, subtitle, camera, at, mouth, event, cue, W, H, FONT,
-                SHOTS, shot, frameCam, camPath, parallax, antic, pulse, gaze, act, ink, write, caption };
+                SHOTS, shot, shotOn, frameCam, camPath, parallax, antic, pulse, gaze, act, ink, write, caption, mark, life };
   VK.api = api;
   VK.transitions = Object.keys(TRANS);
 
   VK.renderAt = function (t) {
-    VK._subtitleBox = null;
+    VK._subtitleBox = null; _shotId = null; _inTrans = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = S.background || '#FFFFFF'; ctx.fillRect(0, 0, W, H);

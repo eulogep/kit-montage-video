@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## 3.6.0-p10 — 2026-12-10 (polish : Spatial Intelligence, tag avant : `restore/pre-p10-polish`)
+
+### Ajouté
+- **Spatial Intelligence** (`tools/video_kit/spatial.py`, `scene_render.py spatial <scene.js> [--pas|--instants]
+  [--json] [--sortie] [--releves]`) : boîtes relevées **à l'écran** après caméra ; textes hors cadre ou masqués,
+  visages coupés ou masqués, sous-titres sur une information, résidus, textes trop petits, collisions, points
+  focaux ; transitoires, passages et continuités voulues distingués d'une coupe fixe. Voir `docs/P10_SPATIAL.md`.
+- Runtime : `mark`, `life` (fin à 0), `shotOn` (cadrage sur la tête du sujet), `camPath` accepte `on:`.
+- 17 tests (`tests/python/test_spatial.py`), dont une scène qui reproduit chacun des défauts observés et un test de
+  cycle de vie (montage, démontage, transitions).
+
+### Corrigé
+- `outBack(0)` valait 2,2e-16 : des éléments étaient dessinés (échelle ~0) avant leur entrée.
+- État de plan remis à zéro à chaque image ; une erreur de chargement de scène est dite telle quelle.
+
 ## 3.5.0-p10 — 2026-12-10 (branche `video-agent-os/p10-visual-storytelling`, tag avant : `restore/pre-p10-director`)
 
 ### Ajouté

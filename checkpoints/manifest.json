@@ -434,6 +434,24 @@
       "risques": ["Scènes du runtime écrites à la main : coût par minute élevé tant qu'il n'y a pas de bibliothèque de plans"],
       "prochaines_actions": ["Faire valider l'extrait hybride et les deux extraits de généralisation", "Si validé : V2 complète des 48 scènes, à côté de la V1", "Brancher le runtime sur animation rendre ; bibliothèque de plans réutilisables"],
       "procedure_restauration": "git switch -c retour restore/pre-p10-director"
+    },
+    {
+      "id": "p10-polish-spatial",
+      "version": "3.6.0-p10",
+      "commit": "voir git log de video-agent-os/p10-visual-storytelling",
+      "branche": "video-agent-os/p10-visual-storytelling",
+      "date": "2026-12-10T23:30:00+00:00",
+      "fonctionnalites_terminees": ["Spatial Intelligence : relevé à l'écran après caméra (mark, textes, sous-titres, visages), spatial.py, scene_render.py spatial", "Cycle de vie : life(), outBack borné, état par image remis à zéro, erreur de chargement dite telle quelle", "shotOn : cadrage sur la tête du sujet", "Extrait V2 corrigé aux causes (v2b) : 0 critique ; dissonance v2b : barres quantitatives sourcées"],
+      "fonctionnalites_non_validees": ["Validation artistique humaine de v2b", "Voix", "Extrait attention : 3 critiques non corrigés", "Participants de Wason 1960 non vérifiés"],
+      "tests_executes": ["tests/run_all.sh : 302 tests Python, 4 ignorés ; Node 498 dont 38 échecs connus", "test de cycle de vie vérifié en échec sans la correction"],
+      "resultats": {"spatial_v2": "v2a 52 critiques → v2b 0 (8 alertes justifiées), pas 0,1 s", "dissonance": "4 → 0", "attention": "3 détectées", "qc": "v2b 59,5 s −14,1 LUFS −1,4 dBTP ; dissonance v2b 24 s −14,2 LUFS −1,3 dBTP"},
+      "decisions_architecturales": ["Le contrôle spatial mesure à l'écran ; les exceptions sont des déclarations visibles dans la scène (voulu, bord, porte, deco, ghost)", "Passage et transitoire distingués d'une coupe fixe par la durée et la monotonie de la part visible"],
+      "incidents": ["Commentaire avalant une accolade dans une scène : erreur masquée par VK.info, corrigé dans open_scene"],
+      "hypotheses": ["Seuils (30 px, 5 %, 0,5 s, 90 % de visage) adaptés au 1080p ; à revoir pour le vertical"],
+      "blocages": ["Validation artistique humaine"],
+      "risques": ["Usage abusif des déclarations pour faire taire l'outil : à relire en revue"],
+      "prochaines_actions": ["Corriger l'extrait attention", "Environnements, jeu des personnages, grammaire narrative, caméra dans animation rendre, lip sync", "V2 complète par groupes de scènes"],
+      "procedure_restauration": "git switch -c retour restore/pre-p10-polish"
     }
   ]
 }

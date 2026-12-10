@@ -6,6 +6,8 @@ Autonome (n'importe rien du kit) : tourne avec le Python qui a playwright (voir 
                          (fps et durée : ceux de VK.scene ; --image jpeg : transfert plus léger)
   scene_render.py images <scene.js> <dossier> --instants 1.0,4.5 [--module m.js …]
   scene_render.py check  <scene.js> [--module m.js …] --instants 2.0   (même image rendue deux fois → mêmes pixels)
+  scene_render.py spatial <scene.js> [--module m.js …] [--pas 0.25 | --instants …] [--json] [--sortie r.json] [--releves]
+                         (intelligence spatiale : boîtes à l'écran après caméra → spatial.analyze ; code 1 = critique)
 
 Garanties : chaque image = VK.renderAt(i / fps), sans horloge ni capture temps réel ; réseau bloqué (seuls les
 fichiers locaux déclarés sont lus) ; bouches pilotées par l'enveloppe de chaque piste précalculée ici ; une
@@ -99,6 +101,8 @@ async def open_scene(p, scene_js: Path, modules):
         await page.goto(html.as_uri())
     finally:
         shutil.rmtree(td, ignore_errors=True)   # scripts déjà chargés : la page HTML n'est plus utile
+    if errors:      # une erreur au chargement d'un script : la dire telle quelle (et non « VK.info » qui échoue ensuite)
+        raise SystemExit("erreur dans la scène : " + "; ".join(errors))
     info = await page.evaluate("VK.info()")
     if errors:
         raise SystemExit("erreur dans la scène : " + "; ".join(errors))
@@ -303,10 +307,47 @@ async def cmd_images(a, check=False):
         raise SystemExit(1)
 
 
+def _spatial_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("vk_spatial", Path(__file__).with_name("spatial.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+async def cmd_spatial(a):
+    from playwright.async_api import async_playwright
+    SP = _spatial_module()
+    scene_js = Path(a.scene).resolve()
+    async with async_playwright() as p:
+        browser, page, info, _ = await open_scene(p, scene_js, a.module)
+        await inject_audio(page, scene_js, info)
+        dur = float(info["duration"])
+        if a.instants:
+            inst = [float(x) for x in a.instants.split(",") if x.strip()]
+        else:
+            n = int(dur / a.pas)
+            inst = [round(k * a.pas, 4) for k in range(n + 1) if k * a.pas <= dur - 1e-6]
+        samples = []
+        for t in inst:
+            els = await page.evaluate("(t) => VK.spatial(t)", t)
+            samples.append({"t": t, "elements": els})
+        await browser.close()
+    rep = SP.analyze(samples)
+    rep["scene"] = scene_js.name
+    if a.releves:
+        rep["releves"] = samples
+    if a.sortie:
+        Path(a.sortie).write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(rep, ensure_ascii=False, indent=1) if a.json else SP.to_text(rep))
+    if rep.get("critiques"):
+        raise SystemExit(1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("video", "images", "check"):
+    for name in ("video", "images", "check", "spatial"):
         x = sp.add_parser(name)
         x.add_argument("scene")
         if name == "video":
@@ -317,12 +358,20 @@ def main():
             x.add_argument("--sons", help="bibliothèque de sons (index.json) pour les indices sonores de la scène")
         if name == "images":
             x.add_argument("dossier")
-        if name != "video":
+        if name == "spatial":
+            x.add_argument("--instants", help="instants précis (sinon tous les --pas secondes)")
+            x.add_argument("--pas", type=float, default=0.25)
+            x.add_argument("--json", action="store_true")
+            x.add_argument("--sortie")
+            x.add_argument("--releves", action="store_true", help="joint les relevés bruts (éléments par instant)")
+        elif name != "video":
             x.add_argument("--instants", required=True)
         x.add_argument("--module", action="append", default=[])
     a = ap.parse_args()
     if a.cmd == "video":
         asyncio.run(cmd_video(a))
+    elif a.cmd == "spatial":
+        asyncio.run(cmd_spatial(a))
     else:
         asyncio.run(cmd_images(a, check=a.cmd == "check"))
 

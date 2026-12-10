@@ -48,6 +48,8 @@ Le dépôt contient les tags de restauration vérifiés :
 - `git checkout restore/pre-p10-director` (état `3.4.0-p10` @ `8392035`, avant le Director, la caméra, les sons, le
   rendu parallèle et le pilote Rust). Le pilote Rust n'est pas installé par le kit : `rustup self uninstall` retire
   la chaîne si on ne la veut plus.
+- `git checkout restore/pre-p10-polish` (état `3.5.0-p10` @ `d3eb9a0`, avant la Spatial Intelligence, `life`,
+  `shotOn` et la borne exacte d'`outBack`). Les rendus v2a et v2b des extraits sont dans `projets/` (non versionné).
 
 Tous ces retours se font sur une branche (`git switch -c retour <tag>`), jamais par `push --force` sur `main`.
 
