@@ -10,7 +10,7 @@
   "baseline": "v2a : 52 critiques ; dissonance : 4 ; attention : 3.",
   "methode_test": "17 tests (règles positives/négatives, scène réelle reproduisant chaque défaut observé et sa correction, cycle de vie vérifié en échec sans la correction) ; contrôle sur 3 extraits ; planches et vidéo rendue regardées.",
   "critere_acceptation": "0 critique sur l'extrait corrigé au pas de 0,1 s ; aucune régression de la suite ; les défauts observés à l'œil sont tous détectés sur v2a.",
-  "resultat": "v2b : 0 critique, 8 alertes justifiées (pas 0,1 s), QC conforme ; dissonance v2b : 0 critique, barres rendues quantitatives ; attention : 3 critiques détectées sans réglage. Suite : 302 tests Python OK. Deux défauts invisibles à l'œil trouvés par l'outil (étiquette MAQUETTE au bord, enseigne coupée).",
+  "resultat": "v2b : 0 critique, 8 alertes justifiées (pas 0,1 s), QC conforme ; dissonance v2b : 0 critique, barres rendues quantitatives ; attention : 3 critiques détectées sans réglage, corrigées en v2b (0). Suite : 302 tests Python OK. Deux défauts invisibles à l'œil trouvés par l'outil (étiquette MAQUETTE au bord, enseigne coupée).",
   "decision": "ADOPT.",
   "rollback": "git switch -c retour restore/pre-p10-polish ; les rendus v2a restent dans gold/."
 }

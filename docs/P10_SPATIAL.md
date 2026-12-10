@@ -56,7 +56,7 @@ Les déclarations sont visibles dans le code de la scène, à côté de l'élém
 |---|---|---|---|
 | Confirmation, répliques 01–12 (59,5 s) | v2a : 52 critiques (au pas 0,25 s, toutes règles) | v2b : **0 critique**, 8 alertes justifiées | QC conforme (−14,1 LUFS, −1,4 dBTP) ; v2a conservée |
 | Généralisation « dissonance » (24 s) | 4 critiques (jamais vus à l'œil) | v2b : **0 critique**, 6 alertes | barres rendues quantitatives (ci-dessous) ; QC conforme |
-| Généralisation « attention » (16,2 s) | 3 critiques | non corrigé à ce stade | détecté sans réglage : l'outil se généralise |
+| Généralisation « attention » (16,2 s) | 3 critiques (détectés sans réglage) | v2b : **0 critique**, 4 alertes | visage coupé par le **bas** dans le plan moyen, date sous le bord ; QC conforme |
 
 Les règles se valident sur 17 tests (`tests/python/test_spatial.py`) : relevés synthétiques positifs et négatifs
 pour chaque règle, une scène réelle qui reproduit chacun des défauts observés à côté de sa version corrigée, et
