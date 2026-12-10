@@ -1,5 +1,52 @@
 # Journal des modifications
 
+## 3.5.0-p10 — 2026-12-10 (branche `video-agent-os/p10-visual-storytelling`, tag avant : `restore/pre-p10-director`)
+
+### Ajouté
+- **Adaptive Visual Director** (`tools/video_kit/visual_director.py`, `video-kit animation diriger <dossier>
+  [--grammaire g.json] [--json]` → `silver/plan-visuel.json`) : pour chaque scène, famille visuelle (théâtre
+  narratif, carnet scientifique, immersion cognitive) choisie selon le sens par programmation dynamique, plan et
+  mouvement de caméra avec leur intention, transition et sa raison (grandes transitions espacées ≥ 8 s), qui parle /
+  qui écoute bouche fermée, ancres à montrer, sons, recettes ; chaque choix justifié ; grammaire JSON remplaçable ;
+  déterministe ; aucune règle propre à un sujet.
+- **Runtime** : caméra (`shot`, `camPath`, `parallax`), jeu des personnages (`antic`, `pulse`, `gaze`, `act`), plans
+  enchaînés (`shots`) et transitions rendues (plongée, retour d'échelle, lumière-en-page, encre-vers-ombre,
+  page-devient-scène, objet-vers-croquis…), écriture à l'encre (`ink`, `write`), sous-titres par morceaux
+  (`caption`), indices sonores (`cue`).
+- **Sons procéduraux** (`tools/video_kit/sfx.py`) : 9 bruitages et un lit musical par humeur, synthétisés (aucun
+  échantillon tiers), et mixage dans `scene_render.py video --sons` (voix + musique atténuée sous les voix +
+  bruitages).
+- **Rendu parallèle** `scene_render.py video --workers N` (+ `--image jpeg`) : vidéo identique quel que soit N.
+- **Visual Critic avancé** (`visual_critic.advanced`) : ancres du dialogue montrées, densité d'événements, son
+  synchrone, transitions, profil de mouvement ; grille artistique de 10 critères laissée au jugement humain.
+- **Pilote Rust** `rust/pilote-dsp/` (hors du chemin d'exécution) et `docs/RUST.md` : profil du workflow, audit de
+  38 dépôts (Smelter et Kerf exclus par leur licence), protocole fixé avant mesure, banc, décision.
+
+### Modifié
+- `sfx.music` : même sortie à l'octet, 36–42 % plus rapide (constantes hors de la boucle).
+- Lexique par défaut du Director sans mot propre à un sujet (plan du film pilote inchangé).
+
+### Corrigé
+- Mixage ffmpeg bloqué par intermittence (`apad` infini + `atrim`) : `apad=whole_dur` + délai maximal ; 12/12 contre
+  1/3 avant. Révélé par le nouveau test de rendu parallèle.
+- Rendu parallèle : l'échec d'un navigateur arrête l'encodeur et remonte l'erreur au lieu d'attendre sans fin.
+- Director : le personnage qui parle était parfois pris par défaut (premier personnage) au lieu du nom du locuteur.
+
+### Décidé
+- **Rust : intégration rejetée** (REA-017). Lit musical 5 min : Rust 0,651 s contre 13,39 s (meilleur Python),
+  sortie identique, mais gain sur le workflow ≤ 4,2 % (< seuil de 5 % fixé d'avance).
+- Lip sync : audit Rhubarb (MIT), WhisperX (BSD-2), MFA (MIT) ; enveloppe de volume conservée (pas de visèmes
+  affichables aujourd'hui).
+- REA-015 (Director, ADOPT), REA-016 (rendu parallèle, ADOPT), REA-017 (Rust, REJECT ; Python optimisé ADOPT).
+
+### Preuves
+- `tests/python/test_p10_director.py` : 17 tests (sens → famille, locuteur, espacement, déterminisme, grammaire
+  générique, commande, sons reproductibles, Rust = Python, critique avancée, caméra et plongée déterministes, rendu
+  1 navigateur = 2 navigateurs, échec franc, confidentialité du dépôt). Suite complète : 285 tests Python (268 + 17).
+- Pilote privé : extrait hybride de 59,5 s (35/41 ancres montrées contre 0/41 en V1 ; 28/118 intervalles quasi
+  statiques contre 101/118) ; généralisation sur deux sujets non liés (8/8 et 5/5 ancres, QC conformes).
+  Validation artistique humaine **en attente** : aucune production complète avant.
+
 ## 3.4.0-p10 — 2026-12-10 (branche `video-agent-os/p10-visual-storytelling`, tag avant : `restore/pre-p10-visuel`)
 
 ### Ajouté

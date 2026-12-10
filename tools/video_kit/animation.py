@@ -558,6 +558,24 @@ def critique(root: Path, video: Optional[Path] = None, sheet: bool = True) -> Di
     return rep
 
 
+def direct(root: Path, grammar: Optional[Path] = None) -> Dict[str, Any]:
+    """Adaptive Visual Director : plan de réalisation justifié scène par scène (familles, plans et caméra,
+    transitions, jeu des personnages, ancres, sons), calé sur les durées réelles des voix. Écrit
+    silver/plan-visuel.json ; ne dessine rien et ne modifie ni le storyboard ni les voix."""
+    from . import visual_director as VD
+    root = Path(root).expanduser().resolve()
+    data = load(root)
+    sb = load_storyboard(root)
+    res = build_project(sb, _valid_voice_durations(data, sb)["durees"])
+    durations = [float(sc["duration"]) for sc in res["project"]["scenes"]]
+    plan = VD.direct(sb, durations, VD.load_grammar(Path(grammar)) if grammar else None)
+    out = root / "silver" / "plan-visuel.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    plan["fichier"] = str(out)
+    return plan
+
+
 def _render_note(has_voice: bool, v: Dict[str, Any]) -> Optional[str]:
     """Pourquoi un rendu n'est pas publiable, en termes exacts (droits de la voix ou validation à l'écoute)."""
     if has_voice and v.get("publiable"):

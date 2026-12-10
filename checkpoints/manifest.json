@@ -416,6 +416,24 @@
         "Prototype vertical 3 séquences dans la direction choisie"
       ],
       "procedure_restauration": "git checkout restore/pre-p10-visuel"
+    },
+    {
+      "id": "p10-director",
+      "version": "3.5.0-p10",
+      "commit": "voir git log de video-agent-os/p10-visual-storytelling",
+      "branche": "video-agent-os/p10-visual-storytelling",
+      "date": "2026-12-10T20:30:00+00:00",
+      "fonctionnalites_terminees": ["Adaptive Visual Director : visual_director.py + animation diriger (plan justifié, grammaire remplaçable, déterministe)", "Runtime : caméra (plans, chemins, parallaxe), jeu des personnages, plans enchaînés et 12 transitions, sous-titres par morceaux, indices sonores", "Sons procéduraux (sfx.py) et mixage voix + musique (ducking) + bruitages", "Rendu parallèle ordonné (--workers N), sortie identique ; échec d'un navigateur = arrêt net", "Visual Critic avancé : mesures objectives séparées de la grille artistique humaine", "Extrait hybride réel de 59,5 s + deux extraits de généralisation (dissonance, attention), QC conformes", "Pilote Rust réel (rejeté sur le seuil workflow, REA-017) ; Python optimisé adopté pour sfx.music"],
+      "fonctionnalites_non_validees": ["Validation artistique humaine de l'extrait hybride (bloque la V2 complète)", "Écoute et validation des voix de Mindo, Cortex, Milo", "Studio et animation rendre : caméra non rendue (runtime séparé)", "Lip sync par visèmes (audit fait, rien intégré)", "Références audiovisuelles : principes seulement"],
+      "tests_executes": ["tests/run_all.sh : 285 tests Python (268 + 17), 4 ignorés ; Node 498 dont 38 échecs connus", "registry --write-docs, sbom --verifier, conformite --verifier, emp verifier, fiabilite --evaluer", "banc Rust/Python (7 mesures + échauffement, 2 charges)"],
+      "resultats": {"extrait_v2": "35/41 ancres montrées (V1 0/41), 40 événements, 4 transitions, quasi statiques 28/118 (V1 101/118)", "generalisation": "dissonance 8/8 ancres, attention 5/5 ; rendus 17,7 s et 12,9 s ; QC conformes", "rust": "lit musical 0,651 s contre 13,39 s (meilleur Python) pour 5 min, identique à l'octet ; gain workflow ≤ 4,2 % < 5 %", "rendu_parallele": "3 navigateurs −34 %, sortie identique"},
+      "decisions_architecturales": ["Le Director décide et justifie ; il ne dessine pas : les scènes suivent son plan, les écarts d'auteur sont notés", "Grammaire par défaut sans aucun nom de sujet ni de chaîne ; table locuteurs par projet", "Rust hors du chemin d'exécution tant qu'un goulot Python ne dépasse pas 10 % d'une vidéo"],
+      "incidents": ["Mixage ffmpeg bloqué par intermittence (apad infini + atrim) : révélé par le test de rendu parallèle, corrigé (apad=whole_dur + délai maximal), 12/12 après contre 1/3 avant", "Director : locuteur pris par défaut au lieu du nom (corrigé, test)"],
+      "hypotheses": ["Les lexiques EN/FR suffisent aux sujets de psychologie de la chaîne ; à revoir pour d'autres domaines"],
+      "blocages": ["Validation artistique humaine"],
+      "risques": ["Scènes du runtime écrites à la main : coût par minute élevé tant qu'il n'y a pas de bibliothèque de plans"],
+      "prochaines_actions": ["Faire valider l'extrait hybride et les deux extraits de généralisation", "Si validé : V2 complète des 48 scènes, à côté de la V1", "Brancher le runtime sur animation rendre ; bibliothèque de plans réutilisables"],
+      "procedure_restauration": "git switch -c retour restore/pre-p10-director"
     }
   ]
 }

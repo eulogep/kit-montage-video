@@ -48,6 +48,12 @@ le relayer tel quel, sans annoncer de succès si un composant obligatoire a éch
   compositions répétées, faits dits mais non montrés, scènes rendues quasi identiques) ; alertes à examiner, pas un
   jugement artistique. Runtime de scène déterministe : `tools/video_kit/scene_render.py video|images|check` (voir
   `docs/P10_VISUAL_STORYTELLING.md`). Choix de direction artistique = validation humaine.
+- `animation diriger <dossier> [--grammaire g.json]` : Adaptive Visual Director (P10) → `silver/plan-visuel.json`
+  (famille visuelle, plan et caméra, transitions, qui parle / qui écoute, ancres, sons, chaque choix justifié). Les
+  scènes du runtime suivent ce plan ; rendu : `scene_render.py video <scene.js> <sortie> --workers 3 --sons <sons>`
+  (sons procéduraux : `python -m video_kit.sfx bibliotheque|musique`), puis `audio normaliser … --crete -1.5` et `qc`.
+- Rust : décision et mesures dans `docs/RUST.md` (pilote hors du chemin d'exécution) ; ne rien réécrire en Rust sans
+  un gain mesuré sur le workflow complet.
 - `voix choisir <adn.json> --usage maquette|publication` : routeur de voix d'un personnage (ADN vocal dans le
   projet privé, `voix adn <dossier>` pour le vérifier) ; code 3 = la voix n'est pas celle validée : la faire écouter
   et valider, ne jamais la publier en silence. `voix echec <fournisseur> --message …` note un compte bloqué ou un quota.

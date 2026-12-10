@@ -12,5 +12,6 @@
   "critere_acceptation": "Un goulot dans du code Python remplaçable représentant une part significative du temps total.",
   "resultat": "Critère non atteint : la part Python mesurée est négligeable devant Chrome, MLX et ffmpeg.",
   "decision": "REJECT pour P10 (différé) ; réévaluer si un profilage futur montre un goulot Python.",
-  "rollback": "Sans objet."
+  "rollback": "Sans objet.",
+  "suite": "Remplacé par REA-017 (2026-12-10) : chaîne Rust installée sur autorisation explicite, pilote réel mesuré, intégration rejetée sur le seuil workflow."
 }

@@ -171,6 +171,11 @@ def _cmd_animation(a: argparse.Namespace) -> int:
         else:
             print(VC.to_text(rep))
         return 0
+    elif a.action == "diriger":
+        from . import visual_director as VD
+        plan = AN.direct(root, Path(a.grammaire) if a.grammaire else None)
+        print(json.dumps(plan, indent=2, ensure_ascii=False) if a.json else VD.to_text(plan) + f"\n→ {plan['fichier']}")
+        return 0
     elif a.action == "apercu":
         res = AN.render(root, preview=True, scenes=a.scenes)
     elif a.action == "rendre":
@@ -2336,6 +2341,10 @@ def build_parser() -> argparse.ArgumentParser:
     y = asp.add_parser("critique", help="Visual Critic : signaux de plans pauvres (storyboard + images rendues)")
     y.add_argument("dossier")
     y.add_argument("--video", help="vidéo à analyser (défaut : dernier rendu)")
+    y.add_argument("--json", action="store_true")
+    y = asp.add_parser("diriger", help="Adaptive Visual Director : plan de réalisation justifié → silver/plan-visuel.json")
+    y.add_argument("dossier")
+    y.add_argument("--grammaire", help="grammaire visuelle du projet (JSON) à la place de la grammaire par défaut")
     y.add_argument("--json", action="store_true")
     y = asp.add_parser("apercu", help="images de scènes + planche contact (Chrome sans interface)")
     y.add_argument("dossier")

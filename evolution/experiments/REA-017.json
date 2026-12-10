@@ -1,0 +1,16 @@
+{
+  "id": "REA-017",
+  "phase": "P10 extension Rust — pilote comparatif réel",
+  "date": "2026-12-10",
+  "probleme_observe": "Rust est autorisé, à condition d'un gain démontré : il faut un prototype mesuré, pas une opinion.",
+  "preuve": "Profil du workflow (extrait de 24 s) : voix MLX 58 %, rendu Chrome 21 %, Whisper MLX 13 %, ffmpeg ≈ 5 % ; plus gros calcul en Python pur = lit musical procédural (2,1 s, 2,4 %). Audit de 38 dépôts candidats (Smelter exclu : intégration dans un logiciel distribué interdite sans licence commerciale ; Kerf exclu : PolyForm Noncommercial).",
+  "hypothese": "Un portage Rust du lit musical est bien plus rapide ; mais son effet sur le workflow reste sous le seuil, car le calcul pèse peu.",
+  "solution_proposee": "Crate sans dépendance rust/pilote-dsp (portage fidèle de sfx.music), banc reproductible (Python d'origine / Python optimisé / Rust), seuils écrits avant mesure dans docs/RUST.md §1.",
+  "risques": "Chaîne Rust à installer (469 Mo) ; binaire par plateforme si intégré.",
+  "baseline": "Python d'origine : 2,109 s (24 s de musique), 22,952 s (5 min), RSS 69 / 606 Mo.",
+  "methode_test": "7 mesures + 1 échauffement par variante et par charge, médiane et P95, RSS /usr/bin/time -l, comparaison PCM à la référence ; test unitaire Rust = Python (ignoré sans binaire).",
+  "critere_acceptation": "Opération ≥ 30 % vs meilleur Python ; exact ; P95 ≤ 1,5 × médiane ; RSS ≤ Python ; workflow complet ≥ 5 %.",
+  "resultat": "Rust : 0,070 s et 0,651 s (−94,8 % et −95,1 % vs meilleur Python), sortie identique à l'octet, RSS 10–108 Mo. Workflow : 2,4 % (extrait mesuré) et ≤ 4,2 % (film de 5 min, borne haute). Python optimisé : −36 à −42 %, identique à l'octet.",
+  "decision": "REJECT de l'intégration Rust (seuil workflow non atteint) ; prototype conservé hors du chemin d'exécution ; ADOPT de la variante Python optimisée dans sfx.music.",
+  "rollback": "sfx.music : revenir à la version précédente (git) ; la sortie est identique, rien d'autre ne change. Rust : rien d'intégré."
+}

@@ -102,30 +102,106 @@ Les principes viennent de chaînes éducatives animées connues. Méthode :
 
 Cette étude reste **partielle** : aucune analyse image par image n'a été faite.
 
-## Rust : décision (REA-014)
-Mesures, par image de 1080p dans le runtime (Mac M1, scène A) :
+## Adaptive Visual Director (P10, suite)
+`tools/video_kit/visual_director.py` ; commande `video-kit animation diriger <dossier> [--grammaire g.json] [--json]`
+→ `silver/plan-visuel.json` (`video-kit-visual-plan/1`). Il ne dessine rien : il décide et **justifie**.
 
-| Étape | Coût |
-|---|---|
-| Dessin canvas | 2,0 ms |
-| Dessin + encodage PNG + transfert base64 (dans Chrome) | 28,1 ms |
-| Encodage x264 | 8,5 ms, en flux parallèle |
-| Enveloppe audio en Python | 41 ms pour 9,2 s d'audio, par piste et une seule fois |
+- **Analyse** de chaque réplique : situation concrète, contenu scientifique (étude, nombres), mécanisme, révélation,
+  dialogue, interjection, abstraction, rôle narratif (ouverture, preuve, révélation, réaction, conclusion), durée.
+- **Familles** (grammaire JSON remplaçable par projet ; celle par défaut ne nomme aucun sujet ni chaîne) :
+  théâtre narratif (situations, interactions, humour), carnet scientifique (expériences, chiffres, démonstrations),
+  immersion cognitive (mécanismes, révélations). Parts indicatives 45/30/25 % **jamais forcées**.
+- **Choix de la suite** par programmation dynamique : changer de famille coûte (`cout_bascule`), sauf à un
+  changement de section ; une réplique de réaction ou un échange entre les mêmes personnages garde la famille
+  → pas de ping-pong de styles.
+- **Pour chaque scène** : plan (large, moyen, gros plan, insert, champ-contrechamp) et mouvement avec son
+  intention ; transition d'entrée et sa raison (plongée, retour d'échelle, lumière-en-page, encre-vers-ombre,
+  page-devient-scène, objet-vers-croquis, coupe) ; grandes transitions espacées d'au moins 8 s, priorité aux
+  ouvertures de section, sinon « raccord » motivé ; personnages : **qui parle** (table `locuteurs` de la grammaire,
+  nom du personnage, correspondance du Studio) et **qui écoute, bouche fermée**, avec son jeu et son regard ;
+  ancres visuelles (mots à montrer) ; sons ; recettes créatives compatibles ; moteur.
+- Déterministe : même storyboard et mêmes durées → même plan.
 
-Ailleurs, le temps va au modèle vocal (MLX, 505,7 s pour 48 répliques), à Chrome et à ffmpeg (QC : 34,5 s pour
-247 s). **Aucun goulot n'est dans le code Python remplaçable par Rust** : Rust est différé, sans prototype.
+## Caméra, jeu et transitions du runtime
+- Caméra : `shot(type, cible)` (très large → très gros plan), `camPath(t, [...])` (zoom interpolé en log, cadrage
+  borné à l'image), `parallax(...)`. Un mouvement n'est écrit que s'il a une intention (lire avec le personnage,
+  révéler, isoler une réaction).
+- Jeu des personnages **sans changer leur identité** : le module de dessin du Studio est réutilisé tel quel ;
+  le runtime ajoute anticipation, pulsation, regard, inclinaison (`antic`, `pulse`, `gaze`, `act`). La bouche ne bouge
+  que si le personnage dit sa propre réplique.
+- Plans enchaînés (`shots`) avec transitions rendues image par image (`VK.transitions`), sous-titres découpés aux
+  ponctuations (`caption`), indices sonores calés sur l'image (`cue`).
 
-Piste d'optimisation sans Rust, à mesurer avant d'adopter :
-- lire les pixels bruts plutôt que de passer par du PNG en base64 ;
-- ou lancer plusieurs onglets en parallèle.
+## Sons procéduraux et mixage
+`tools/video_kit/sfx.py` : bruitages (pop, tic, crayon, coup sourd, souffles, page, accord, montée) et lit musical
+par humeur, **synthétisés** (bibliothèque standard, aucun échantillon tiers, mêmes octets à chaque fois).
+`scene_render.py video … --sons <bibliothèque>` mixe voix + musique (ducking par compression latérale) + bruitages
+aux instants déclarés par la scène. C'est une **maquette sonore** honnête (rythme, accents, silences voulus) ;
+une musique composée ou une banque libre vérifiée peut la remplacer.
 
-## Suite (dans l'ordre, chaque étape avec rendu réel et benchmark avant/après)
-1. **Choix humain** de la direction (ou d'un hybride).
-2. Prototype vertical sur 3 séquences : mise en situation, expérience, métaphore.
-3. Bibliothèque de scènes réutilisables : figures récurrentes, transitions, accessoires.
-4. Production de la V2 complète, rendue **à côté** de la V1, jamais par-dessus.
-5. Généralisation à un second film.
-6. Intégration au Studio et à `animation rendre`.
-7. Industrialisation.
+## Rendu parallèle
+`--workers N` : N navigateurs se partagent les images (i ≡ k mod N), un seul encodeur les écrit dans l'ordre.
+La vidéo est **identique** quel que soit N (même empreinte de sortie). Scène de 354 images (M1) : 1 navigateur PNG
+12,85 s ; 3 navigateurs PNG 8,46 s ; 4 navigateurs 9,0 s (pas mieux) ; 3 navigateurs JPEG 6,94 s (PSNR 47,2 dB
+contre PNG). Défaut conservé : PNG (sans perte).
 
-Fusion dans `main` seulement après validation artistique humaine.
+## Visual Critic avancé
+`visual_critic.advanced(plan, provenance, mots, pistes, vidéo)` : **mesures objectives** séparées de la grille
+**artistique** (10 critères : pertinence image/dialogue, métaphore, fidélité scientifique, lisibilité, composition,
+cohérence, répétition, transitions, narration, charge cognitive), toujours remplie par un humain (`note: null`
+par défaut, jamais devinée). Mesures : ancres du dialogue montrées à ±0,8 s, densité et pic d'événements, son
+synchrone (±0,15 s), transitions, profil de mouvement (une passe ffmpeg).
+
+## Extrait hybride (pilote privé, répliques 1–12, 59,5 s, mêmes voix de maquette)
+| | V1 (Studio) | V2 (Director + runtime) |
+|---|---|---|
+| Événements visuels déclarés | 0 | 40 |
+| Mots-clés du dialogue montrés (±0,8 s) | 0/41 | 35/41 |
+| Événements avec son synchrone | — | 29/40 |
+| Transitions | 0 | 4 |
+| Différence moyenne entre images à 0,5 s (0–255) | 2,38 | 10,12 |
+| Intervalles de 0,5 s quasi statiques | 101/118 | 28/118 |
+
+Limite de la comparaison : la V1 ne déclare aucun événement (elle vient du Studio) ; seules les mesures de
+mouvement sont strictement comparables. **Ces chiffres mesurent l'activité et le calage, pas la qualité** :
+validation artistique humaine en attente.
+
+## Généralisation (deux autres sujets, même code, aucune règle propre au sujet)
+| Sujet (4 répliques) | Familles choisies | Ancres montrées | Événements | Durée | Rendu (3 navigateurs) | QC |
+|---|---|---|---|---|---|---|
+| Dissonance cognitive | théâtre → immersion (plongée) → carnet | 8/8 | 30 | 24,0 s | 17,7 s | conforme |
+| Cécité attentionnelle | théâtre → carnet (objet-vers-croquis) → immersion | 5/5 | 15 | 16,2 s | 12,9 s | conforme |
+
+Le Director, le runtime, les sons et le critique sont ceux du premier film ; seules les scènes sont écrites pour
+chaque sujet. Faits sourcés (Festinger & Carlsmith 1959 ; Simons & Chabris 1999), aucune valeur inventée
+(barres relatives, « about half » sans pourcentage).
+
+## Lip sync : audit (rien d'intégré)
+| Outil | Licence | Coût d'installation | Apport |
+|---|---|---|---|
+| Rhubarb Lip Sync 1.14 | MIT | binaire 87 Mo, hors ligne | formes de bouche (visèmes) |
+| WhisperX | BSD-2 | torch 2.8 + pyannote (plusieurs Go, modèles à accès restreint) | alignement de mots |
+| Montreal Forced Aligner | MIT | conda + Kaldi | alignement de phonèmes |
+
+Les personnages ne savent afficher qu'une **ouverture** de bouche : un gain des visèmes ne serait mesurable
+qu'après l'ajout de formes de bouche au module de dessin et une évaluation A/B à l'œil. Décision : enveloppe de
+volume conservée (déjà nulle dans le silence, et seul le locuteur bouge les lèvres) ; Rhubarb est le candidat
+du prochain pilote. Les horodatages de mots viennent déjà de Whisper (MLX).
+
+## Rust
+Voir `docs/RUST.md` : profil du workflow, audit des dépôts candidats, protocole fixé avant mesure, pilote réel
+et décision (REA-017).
+
+## Limites connues
+- Le **Studio** et `animation rendre` ne rendent toujours pas la caméra : la caméra, les transitions et les sons
+  vivent dans le runtime (`scene_render.py`). Intégration prévue : `animation rendre` sur une scène du runtime.
+- Les scènes du runtime sont écrites à la main (par Claude) en suivant le plan ; le Director ne les génère pas.
+- Références audiovisuelles : principes généraux seulement, aucune analyse image par image (rien téléchargé).
+- Voix de maquette non validées à l'écoute : rien n'est publiable en l'état.
+
+## Suite
+1. **Validation artistique humaine** de l'extrait hybride (et des deux extraits de généralisation).
+2. Si validée : V2 complète (48 scènes) avec les mêmes principes, rendue à côté de la V1.
+3. Intégration du runtime à `animation rendre` ; bibliothèque de plans réutilisables.
+
+Fusion dans `main` seulement après validation des résultats critiques.

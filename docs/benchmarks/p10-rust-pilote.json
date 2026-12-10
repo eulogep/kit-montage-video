@@ -1,0 +1,70 @@
+{
+ "protocole": "docs/RUST.md §1",
+ "repetitions": 7,
+ "charges": {
+  "24s": {
+   "python": {
+    "mediane_s": 2.1086,
+    "p95_s": 2.2529,
+    "min_s": 1.9876,
+    "rss_max_mo": 69.0,
+    "sha256": "7a093f9d366f2bdd"
+   },
+   "python-optimise": {
+    "mediane_s": 1.3508,
+    "p95_s": 1.5365,
+    "min_s": 1.3348,
+    "rss_max_mo": 108.5,
+    "sha256": "7a093f9d366f2bdd",
+    "echantillons_differents": 0,
+    "ecart_max_lsb": 0,
+    "identique_octets": true,
+    "gain_vs_python": 0.359
+   },
+   "rust": {
+    "mediane_s": 0.07,
+    "p95_s": 0.0917,
+    "min_s": 0.065,
+    "rss_max_mo": 10.2,
+    "sha256": "7a093f9d366f2bdd",
+    "echantillons_differents": 0,
+    "ecart_max_lsb": 0,
+    "identique_octets": true,
+    "gain_vs_python": 0.967,
+    "gain_vs_meilleur_python": 0.948
+   }
+  },
+  "5min": {
+   "python": {
+    "mediane_s": 22.952,
+    "p95_s": 25.2025,
+    "min_s": 21.905,
+    "rss_max_mo": 606.1,
+    "sha256": "6c54dc3755acc8e3"
+   },
+   "python-optimise": {
+    "mediane_s": 13.3905,
+    "p95_s": 13.68,
+    "min_s": 13.3468,
+    "rss_max_mo": 1096.7,
+    "sha256": "6c54dc3755acc8e3",
+    "echantillons_differents": 0,
+    "ecart_max_lsb": 0,
+    "identique_octets": true,
+    "gain_vs_python": 0.417
+   },
+   "rust": {
+    "mediane_s": 0.651,
+    "p95_s": 0.6589,
+    "min_s": 0.636,
+    "rss_max_mo": 107.6,
+    "sha256": "6c54dc3755acc8e3",
+    "echantillons_differents": 0,
+    "ecart_max_lsb": 0,
+    "identique_octets": true,
+    "gain_vs_python": 0.972,
+    "gain_vs_meilleur_python": 0.951
+   }
+  }
+ }
+}

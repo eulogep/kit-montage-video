@@ -159,3 +159,89 @@ def to_text(rep: Dict[str, Any]) -> str:
     for a in s["alertes"]:
         lines.append(f"  ⚠ {a['type']} — scènes {a['scenes'][0]}–{a['scenes'][1]} : {a['detail']}")
     return "\n".join(lines)
+
+
+# ================================================================ Visual Critic avancé (P10) : plan + rendu
+# Mesures objectives seulement ; l'appréciation artistique est une grille à remplir par un humain (ou un agent qui
+# signe son avis), jamais un nombre calculé ici. Un plan fixe voulu n'est pas un défaut ; beaucoup de mouvement
+# n'est pas une réussite.
+ARTISTIC_CRITERIA = ["pertinence de l'image par rapport au dialogue", "clarté de la métaphore", "fidélité scientifique",
+                     "lisibilité", "composition", "cohérence des personnages", "transitions", "qualité narrative",
+                     "charge cognitive", "cohérence artistique"]
+
+
+def motion_profile(video: Path, fps: float = 2.0, size=(32, 18)) -> Dict[str, Any]:
+    """Une seule passe ffmpeg (et non un processus par image) : miniatures en niveaux de gris à `fps` images/s,
+    différence moyenne entre miniatures consécutives (0–255)."""
+    import subprocess
+    w, h = size
+    p = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"fps={fps},scale={w}:{h},format=gray",
+                        "-f", "rawvideo", "-"], capture_output=True, timeout=1800)
+    n = w * h
+    data = p.stdout if p.returncode == 0 else b""
+    frames = [data[i:i + n] for i in range(0, len(data) - n + 1, n)]
+    diffs = [round(sum(abs(a - b) for a, b in zip(x, y)) / n, 2) for x, y in zip(frames, frames[1:])]
+    return {"images": len(frames), "pas_s": round(1 / fps, 3), "differences": diffs,
+            "difference_moyenne": round(sum(diffs) / len(diffs), 2) if diffs else 0.0,
+            "intervalles_quasi_statiques": sum(1 for d in diffs if d < 1.0)}
+
+
+def _word_time(words: Dict[str, List[Dict[str, Any]]], audio: List[Dict[str, Any]], line: str, mot: str):
+    tr = next((a for a in audio if a.get("id") == line), None)
+    for w in (words or {}).get(line, []):
+        if re.sub(r"[^a-z0-9à-ÿ'-]", "", w["mot"].lower()).startswith(mot.lower()) and tr:
+            return float(tr["debut"]) + float(w["debut"])
+    return None
+
+
+def plan_signals(plan: Dict[str, Any], provenance: Dict[str, Any], words: Dict[str, Any],
+                 audio: List[Dict[str, Any]], window: float = 0.8) -> Dict[str, Any]:
+    """Compare le plan de réalisation au rendu (événements et indices sonores de la provenance)."""
+    ev = sorted(provenance.get("evenements", []), key=lambda e: e["t"])
+    cues = sorted(provenance.get("indices_sonores", []), key=lambda c: c["t"])
+    dur = float(provenance.get("duree_s") or plan["bilan"]["duree_s"])
+    anchored, missing, total = 0, [], 0
+    ids = [a["id"] for a in audio if not a.get("musique")]
+    for k, s in enumerate(plan["scenes"]):
+        line = ids[k] if k < len(ids) else None
+        for an in s.get("ancres", []):
+            t = _word_time(words, audio, line, an["mot"]) if line else None
+            if t is None:
+                continue
+            total += 1
+            if any(abs(e["t"] - t) <= window for e in ev) or any(abs(c["t"] - t) <= window for c in cues):
+                anchored += 1
+            else:
+                missing.append({"scene": s["scene"], "mot": an["mot"], "t": round(t, 2)})
+    peak = 0
+    for e in ev:
+        peak = max(peak, sum(1 for x in ev if e["t"] <= x["t"] < e["t"] + 2.0))
+    synced = sum(1 for e in ev if any(abs(c["t"] - e["t"]) <= 0.15 for c in cues))
+    trans = [e for e in ev if e["type"] == "transition"]
+    shots = [s["plan"]["type"] for s in plan["scenes"]]
+    runs, cur = 1, 1
+    for a, b in zip(shots, shots[1:]):
+        cur = cur + 1 if a == b else 1
+        runs = max(runs, cur)
+    return {
+        "ancres_du_dialogue_montrees": f"{anchored}/{total}", "part_ancres_montrees": round(anchored / total, 2) if total else None,
+        "ancres_sans_image": missing[:20],
+        "evenements": len(ev), "evenements_par_10_s": round(10 * len(ev) / dur, 2) if dur else 0.0,
+        "pic_evenements_en_2_s": peak,
+        "evenements_avec_son_synchrone": f"{synced}/{len(ev)}",
+        "transitions": [e["label"] for e in trans],
+        "types_de_plan": len(set(shots)), "plus_longue_suite_meme_plan": runs,
+        "parts_familles": plan["bilan"]["parts_temps"],
+        "note": "mesures objectives ; la pertinence artistique se juge avec la grille « appreciation »",
+    }
+
+
+def advanced(plan: Dict[str, Any], provenance: Dict[str, Any], words: Dict[str, Any], audio: List[Dict[str, Any]],
+             video: Optional[Path] = None) -> Dict[str, Any]:
+    rep = {"schema": "video-kit-visual-critic-avance/1",
+           "mesures_objectives": {"plan_vs_rendu": plan_signals(plan, provenance, words, audio)},
+           "appreciation": {c: {"note": None, "commentaire": None, "auteur": None} for c in ARTISTIC_CRITERIA},
+           "rappel": "un plan fixe intentionnel n'est pas un défaut ; un plan très animé n'est pas une réussite"}
+    if video is not None:
+        rep["mesures_objectives"]["mouvement"] = motion_profile(Path(video))
+    return rep

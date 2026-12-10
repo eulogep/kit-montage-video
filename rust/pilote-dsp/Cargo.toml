@@ -1,0 +1,15 @@
+[package]
+name = "vk-pilote-dsp"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pilote P10 (non intégré) : lit musical procédural de video_kit.sfx porté en Rust, pour mesure comparative"
+publish = false
+
+# Aucune dépendance : build hors ligne, rien à auditer au-delà de la bibliothèque standard.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

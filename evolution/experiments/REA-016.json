@@ -1,0 +1,16 @@
+{
+  "id": "REA-016",
+  "phase": "P10 — rendu parallèle ordonné",
+  "date": "2026-12-10",
+  "probleme_observe": "Le rendu image par image passe 28 ms par image dans Chrome (dessin + PNG + transfert), séquentiellement.",
+  "preuve": "REA-014 : dessin 2,0 ms, PNG+transfert 28,1 ms par image 1080p.",
+  "hypothese": "Plusieurs navigateurs en parallèle, avec un encodeur unique qui écrit dans l'ordre, accélèrent sans changer un seul pixel ; un découpage en segments concaténés, lui, déplace les durées.",
+  "solution_proposee": "`scene_render.py video --workers N` (images i ≡ k mod N, emplacements + événement asyncio, un seul ffmpeg) ; `--image jpeg` en option.",
+  "risques": "Mémoire (un Chrome par navigateur) ; au-delà de 3 navigateurs sur M1, pas de gain.",
+  "baseline": "Scène de 354 images : 1 navigateur PNG 12,85 s.",
+  "methode_test": "Même scène, 1/3/4 navigateurs, PNG/JPEG ; empreinte de sortie comparée ; test unitaire 1 vs 2 navigateurs (empreintes et indices sonores identiques).",
+  "critere_acceptation": "Sortie identique à 1 navigateur ; gain ≥ 30 % sur le rendu.",
+  "resultat": "3 navigateurs PNG 8,46 s (−34 %), sortie identique ; 4 navigateurs 9,0 s ; 3 navigateurs JPEG 6,94 s (PSNR 47,2 dB, non adopté par défaut). Première approche par segments rejetée (durées arrondies, SSIM 0,992 seulement).",
+  "decision": "ADOPT (option `--workers`, défaut 1 ; PNG par défaut).",
+  "rollback": "`--workers 1` redonne le chemin séquentiel d'origine."
+}

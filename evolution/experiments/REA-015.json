@@ -1,0 +1,16 @@
+{
+  "id": "REA-015",
+  "phase": "P10 — Adaptive Visual Director",
+  "date": "2026-12-10",
+  "probleme_observe": "Direction hybride validée (théâtre / carnet / immersion) mais refus d'une combinaison mécanique de trois gabarits : il faut choisir, scène par scène, selon le sens, et justifier chaque choix.",
+  "preuve": "Plan du film pilote (48 scènes) : V1 = 79 % de parole seule, 0 événement visuel (REA-013).",
+  "hypothese": "Des indices lexicaux et narratifs mesurables, pondérés par une grammaire remplaçable, et un choix de suite par programmation dynamique (coût de bascule) donnent des plans cohérents sans ping-pong de styles, transférables à d'autres sujets.",
+  "solution_proposee": "visual_director.py + `animation diriger` : familles, plans et intention, transitions espacées (≥ 8 s), qui parle / qui écoute bouche fermée, ancres, sons, recettes ; déterministe ; grammaire JSON par projet.",
+  "risques": "Lexiques trop pauvres pour un autre sujet ou une autre langue ; un plan reste une proposition que l'auteur des scènes peut contredire (choix notés « AUTEUR »).",
+  "baseline": "V1 Studio : 0 événement, 0/41 ancres montrées sur les répliques 1–12.",
+  "methode_test": "Extrait réel de 59,5 s rendu selon le plan ; critique avancée (ancres ±0,8 s, événements, son synchrone, mouvement) ; transfert sur deux sujets non liés (dissonance cognitive, cécité attentionnelle) sans modifier le code ; 8 tests unitaires (sens → famille, locuteur, espacement, déterminisme, grammaire générique, commande).",
+  "critere_acceptation": "Plans justifiés et cohérents sur 3 sujets ; ancres montrées ≥ 80 % ; aucune règle propre à un sujet dans la grammaire par défaut ; validation artistique humaine pour la qualité.",
+  "resultat": "Extrait hybride : 35/41 ancres (0/41 en V1), 40 événements, 4 transitions. Généralisation : 8/8 et 5/5 ancres, familles choisies selon le sens (plongée vers le mécanisme, objet-vers-croquis vers l'étude). Bogue trouvé et corrigé par les tests : le locuteur était pris par défaut (premier personnage) au lieu d'être lu dans le nom ; plan des 48 scènes inchangé. Mots propres au premier sujet retirés du lexique par défaut (plan inchangé).",
+  "decision": "ADOPT pour l'outil ; la qualité artistique attend la validation humaine de l'extrait.",
+  "rollback": "Le Director est un module et une commande en lecture seule (écrit seulement silver/plan-visuel.json) : les retirer ne change aucun rendu existant."
+}
